@@ -1,4 +1,5 @@
 import '../../../core/providers/daily_pnl.dart';
+import '../../personal_debt/flow_status_card.dart';
 import '../../personal_debt/personal_debt_card.dart';
 import '../../personal_debt/personal_debt_form.dart';
 import 'package:flutter/material.dart';
@@ -167,10 +168,8 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
-                        for (final (value, label) in [
-                          ('all', 'All'),
-                          ..._subCategories,
-                        ]) ...[
+                        // No "All" chip: each deposit type has its own list.
+                        for (final (value, label) in _subCategories) ...[
                           ChoiceChip(
                             label: Text(label),
                             selected: _subFilter == value,
@@ -183,6 +182,11 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
                   ),
                 ],
                 const SizedBox(height: AppSpacing.md),
+
+                if (isMoneyLentCategory) ...[
+                  FlowStatusCard(kind: FlowKind.lent, items: filteredItems),
+                  const SizedBox(height: AppSpacing.sm),
+                ],
 
                 // 2. Compact Portfolio Summary Card
                 FinCard(
@@ -630,12 +634,23 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
   static final _tabOrder = [for (final g in assetGroups) g.value];
   final _pillKeys = {for (final v in _tabOrder) v: GlobalKey()};
 
+  /// First chip of a category that has sub-categories (FD for Deposits), else 'all'.
+  String _defaultSub(String category) {
+    for (final g in assetGroups) {
+      if (g.value == category && g.children.isNotEmpty) {
+        return g.children.first.$1;
+      }
+    }
+    return 'all';
+  }
+
   void _select(String category) {
+    final sub = _defaultSub(category);
     ref.read(assetsActiveCategoryProvider.notifier).state = category;
-    ref.read(assetsSubCategoryProvider.notifier).state = 'all';
+    ref.read(assetsSubCategoryProvider.notifier).state = sub;
     setState(() {
       _selectedCategoryFilter = category;
-      _subFilter = 'all';
+      _subFilter = sub;
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final ctx = _pillKeys[category]?.currentContext;

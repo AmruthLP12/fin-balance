@@ -147,7 +147,11 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
           }
 
           // Category filter
-          if (_selectedCategoryId != null &&
+          if (_selectedCategoryId == _allInvestments) {
+            if (categoriesMap[txn.categoryId]?.classification != 'asset') {
+              return false;
+            }
+          } else if (_selectedCategoryId != null &&
               txn.categoryId != _selectedCategoryId) {
             return false;
           }
@@ -471,13 +475,23 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
     );
   }
 
+  /// Menu value meaning "every investment category".
+  static const _allInvestments = -1;
+
   Widget _buildCategoryFilterChip(
       List<FinancialCategory> categories, bool isDark) {
     String label = 'All Categories';
-    if (_selectedCategoryId != null) {
+    if (_selectedCategoryId == _allInvestments) {
+      label = 'All Investments';
+    } else if (_selectedCategoryId != null) {
       final match = categories.where((c) => c.id == _selectedCategoryId);
       if (match.isNotEmpty) label = match.first.name;
     }
+    // Every asset category is an investment; they sit under one "Investment" heading.
+    final investments =
+        categories.where((c) => c.classification == 'asset').toList();
+    final others =
+        categories.where((c) => c.classification != 'asset').toList();
 
     return PopupMenuButton<int?>(
       initialValue: _selectedCategoryId,
@@ -490,7 +504,28 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
           child: Text('All Categories'),
         ),
         const PopupMenuDivider(),
-        ...categories.map(
+        PopupMenuItem<int?>(
+          enabled: false,
+          height: 28,
+          child: Text('INVESTMENT',
+              style: AppTypography.labelSmall
+                  .copyWith(fontWeight: FontWeight.bold, letterSpacing: 0.8)),
+        ),
+        const PopupMenuItem<int?>(
+          value: _allInvestments,
+          child: Text('All Investments'),
+        ),
+        ...investments.map(
+          (c) => PopupMenuItem<int?>(
+            value: c.id,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 16),
+              child: Text(c.name),
+            ),
+          ),
+        ),
+        const PopupMenuDivider(),
+        ...others.map(
           (c) => PopupMenuItem<int?>(
             value: c.id,
             child: Text(c.name),
@@ -564,13 +599,25 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      categoryName,
-                      style: AppTypography.titleMedium.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            categoryName,
+                            style: AppTypography.titleMedium.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        // Every asset (MF, FD, RD, PPF, SSS...) is tagged as an investment.
+                        if (category?.classification == 'asset') ...[
+                          const SizedBox(width: 6),
+                          const StatusBadge(
+                              label: 'INVESTMENT', type: BadgeType.scheduled),
+                        ],
+                      ],
                     ),
                     const SizedBox(height: 2),
                     Row(
@@ -1215,9 +1262,8 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen>
           const SizedBox(height: AppSpacing.md),
           ...sortedEntries.map((entry) {
             final category = categoriesMap[entry.key];
-            final name = entry.key == -1
-                ? 'Loan Repayments'
-                : category?.name ?? 'General';
+            final name =
+                labelForCategoryKey(entry.key) ?? category?.name ?? 'General';
             final amount = entry.value;
             final percentage = totalPaise > 0 ? (amount / totalPaise) : 0.0;
 

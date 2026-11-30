@@ -181,6 +181,12 @@ void main() {
     await tester.tap(find.text('Deposits'));
     await tester.pumpAndSettle();
 
+    // Deposits open on FD; there is no "All" chip, and each card shows its maturity.
+    expect(find.widgetWithText(ChoiceChip, 'All'), findsNothing);
+    expect(find.widgetWithText(ChoiceChip, 'FD'), findsOneWidget);
+    expect(
+        find.textContaining('Matures'), findsNWidgets(3)); // undated has none
+
     double y(String name) => tester.getTopLeft(find.text(name)).dy;
     expect(y('Near FD'), lessThan(y('Far FD')));
     expect(y('Far FD'), lessThan(y('Undated FD')));

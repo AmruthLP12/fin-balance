@@ -11,6 +11,7 @@ import '../../../core/widgets/finbalance_logo.dart';
 import '../../../core/widgets/status_badge.dart';
 import '../../../database/app_database.dart';
 import '../../profile/widgets/profile_menu_button.dart';
+import '../../personal_debt/flow_status_card.dart';
 import '../../personal_debt/personal_debt_card.dart';
 import '../../personal_debt/personal_debt_form.dart';
 import '../loan_calculator.dart';
@@ -129,6 +130,10 @@ class _LiabilitiesScreenState extends ConsumerState<LiabilitiesScreen> {
                   ),
                   const SizedBox(height: AppSpacing.md),
                   _SummaryCard(ongoing: ongoing, isDark: isDark),
+                  const SizedBox(height: AppSpacing.sm),
+                  FlowStatusCard(
+                      kind: isLoans ? FlowKind.loans : FlowKind.borrowed,
+                      items: all),
                   const SizedBox(height: AppSpacing.md),
                   Wrap(
                     spacing: AppSpacing.sm,

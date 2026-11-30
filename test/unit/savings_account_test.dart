@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 import 'package:finbalance/data/assets/recurring_deposit_service.dart';
+import 'package:finbalance/data/assets/savings_plan.dart';
 import 'package:finbalance/database/app_database.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -83,8 +84,7 @@ void main() {
       subType: 'sss',
       name: 'SSS',
       openedOn: DateTime(2026, 1, 1),
-      deductionPaise: 100000,
-      nextDeduction: DateTime(2026, 2, 10),
+      plan: SavingsPlan(amountPaise: 100000, first: DateTime(2026, 2, 10)),
     );
     final posted =
         await applyDueDepositTransactions(db, today: DateTime(2026, 4, 15));
@@ -97,7 +97,10 @@ void main() {
     expect(
         await applyDueDepositTransactions(db, today: DateTime(2026, 4, 15)), 0);
 
-    await db.transactionsDao.setSavingsDeduction(itemId: id);
+    final plan =
+        (await db.recurringTransactionsDao.getSchedulesByItem(profileId, id))
+            .single;
+    await db.transactionsDao.stopSavingsPlan(plan.id);
     expect(
         await applyDueDepositTransactions(db, today: DateTime(2026, 8, 1)), 0);
     a = await account(id);
@@ -111,9 +114,8 @@ void main() {
       name: 'Old PPF',
       openedOn: DateTime(2025, 1, 15),
       openingPaise: 50000,
-      deductionPaise: 50000,
-      nextDeduction: DateTime(2025, 2, 15), // same amount and day, one month on
-      deductionDay: 15,
+      // same amount and day as the opening deposit, one month on
+      plan: SavingsPlan(amountPaise: 50000, first: DateTime(2025, 2, 15)),
     );
     final posted =
         await applyDueDepositTransactions(db, today: DateTime(2025, 5, 20));
@@ -173,5 +175,58 @@ void main() {
           ..where((t) => t.financialItemId.equals(id)))
         .getSingle();
     expect(txn.categoryId, ppfCat);
+  });
+
+  test('a plan can end after a number of installments or on a date', () async {
+    final id = await db.transactionsDao.openSavingsAccount(
+      profileId: profileId,
+      subType: 'ppf',
+      name: 'PPF',
+      openedOn: DateTime(2025, 1, 1),
+    );
+    await db.transactionsDao.addSavingsPlan(
+        id,
+        SavingsPlan(
+            amountPaise: 10000, first: DateTime(2025, 1, 31), installments: 3));
+    await db.transactionsDao.addSavingsPlan(
+        id,
+        SavingsPlan(
+            amountPaise: 20000,
+            first: DateTime(2025, 6, 10),
+            until: DateTime(2025, 8, 10)));
+    await applyDueDepositTransactions(db, today: DateTime(2026, 1, 1));
+    // 31 Jan, 28 Feb, 31 Mar (month-end kept) = 3 x 100; then 10 Jun, Jul, Aug = 3 x 200
+    expect((await account(id)).initialValuePaise, 3 * 10000 + 3 * 20000);
+    final plans =
+        await db.recurringTransactionsDao.getSchedulesByItem(profileId, id);
+    expect(plans.every((p) => p.status == 'completed'), isTrue);
+    final dates = (await (db.select(db.transactions)
+              ..where((t) => t.financialItemId.equals(id)))
+            .get())
+        .map((t) => t.transactionDate)
+        .toList()
+      ..sort();
+    expect(dates[2], DateTime(2025, 3, 31));
+  });
+
+  test('a stopped plan can be replaced by another amount and day', () async {
+    final id = await db.transactionsDao.openSavingsAccount(
+      profileId: profileId,
+      subType: 'sss',
+      name: 'SSS',
+      openedOn: DateTime(2025, 1, 1),
+      plan: SavingsPlan(amountPaise: 10000, first: DateTime(2025, 1, 5)),
+    );
+    await applyDueDepositTransactions(db,
+        today: DateTime(2025, 3, 6)); // Jan-Mar
+    final first =
+        (await db.recurringTransactionsDao.getSchedulesByItem(profileId, id))
+            .single;
+    await db.transactionsDao.stopSavingsPlan(first.id);
+    await db.transactionsDao.addSavingsPlan(
+        id, SavingsPlan(amountPaise: 50000, first: DateTime(2025, 4, 20)));
+    await applyDueDepositTransactions(db,
+        today: DateTime(2025, 6, 25)); // Apr-Jun
+    expect((await account(id)).initialValuePaise, 3 * 10000 + 3 * 50000);
   });
 }

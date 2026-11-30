@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/calculations/financial_calculator.dart';
 import '../../../core/formatting/currency_formatter.dart';
+import '../../../core/formatting/date_formatter.dart';
 import '../../../core/providers/database_provider.dart';
 import '../../../core/providers/nav_providers.dart';
 import '../../../core/theme/app_colors.dart';
@@ -186,10 +187,54 @@ class HoldingCard extends ConsumerWidget {
                 ),
               ],
             ),
+            if (item.maturityDate != null &&
+                _datedDeposits.contains(item.subType)) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Row(
+                children: [
+                  Icon(Icons.event_rounded,
+                      size: 14,
+                      color: isDark
+                          ? AppColors.darkTextMuted
+                          : AppColors.lightTextMuted),
+                  const SizedBox(width: 4),
+                  Text(
+                    'Matures ${DateFormatter.formatDate(item.maturityDate!)}'
+                    '${_maturityIn(item.maturityDate!)}',
+                    style: AppTypography.labelSmall.copyWith(
+                      color: isDark
+                          ? AppColors.darkTextMuted
+                          : AppColors.lightTextMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
     );
+  }
+
+  /// Deposits that run to a maturity date.
+  static const _datedDeposits = {
+    'fixed_deposit',
+    'recurring_deposit',
+    'ppf',
+    'sss'
+  };
+
+  /// " · in 2y 3m" / " · in 12 days" / " · matured".
+  static String _maturityIn(DateTime date) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final end = DateTime(date.year, date.month, date.day);
+    if (end.isBefore(today)) return ' · matured';
+    final days = end.difference(today).inDays;
+    if (days < 60) return ' · in $days day${days == 1 ? '' : 's'}';
+    final months = (end.year - today.year) * 12 + end.month - today.month;
+    final y = months ~/ 12, m = months % 12;
+    return ' · in ${y > 0 ? '${y}y ' : ''}${m}m';
   }
 
   Widget _buildCompactMetric({

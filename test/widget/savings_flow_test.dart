@@ -63,6 +63,24 @@ void main() {
     expect((await db.financialItemsDao.getItemById(1))!.currentValuationPaise,
         105000);
 
+    // A monthly plan limited to 3 installments, then stop it.
+    await tester.tap(find.text('Add plan'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, '500');
+    await tester.tap(find.text('Installments'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Number of installments'), '3');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('(3 installments)'), findsOneWidget);
+    expect(find.text('Running'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'Stop'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Stop'));
+    await tester.pumpAndSettle();
+    expect(find.text('Stopped'), findsOneWidget);
+
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(milliseconds: 100));
   });

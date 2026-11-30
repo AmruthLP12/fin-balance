@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import '../../data/assets/savings_plan.dart';
 import '../app_database.dart';
 import '../precision/financial_precision.dart';
 import '../tables/transactions.dart';
@@ -19,6 +20,16 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
           ..where((tbl) => tbl.profileId.equals(profileId))
           ..orderBy([(t) => OrderingTerm.desc(t.transactionDate)])
           ..limit(limit))
+        .watch();
+  }
+
+  /// Every transaction of a profile dated on or after [from] (no 50-row cap).
+  Stream<List<Transaction>> watchTransactionsFrom(
+      int profileId, DateTime from) {
+    return (select(transactions)
+          ..where((tbl) =>
+              tbl.profileId.equals(profileId) &
+              tbl.transactionDate.isBiggerOrEqualValue(from)))
         .watch();
   }
 
@@ -523,9 +534,7 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
     String? bank,
     DateTime? maturityDate,
     String? notes,
-    int? deductionPaise,
-    DateTime? nextDeduction,
-    int? deductionDay,
+    SavingsPlan? plan,
   }) async {
     return transaction(() async {
       final categoryId = await db.categoriesDao.categoryIdForSubType(subType);
@@ -553,69 +562,59 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
             date: openedOn,
             notes: 'Opening deposit');
       }
-      await setSavingsDeduction(
-          itemId: itemId,
-          amountPaise: deductionPaise,
-          nextDate: nextDeduction,
-          day: deductionDay);
+      if (plan != null) {
+        await addSavingsPlan(itemId, plan);
+      }
       return itemId;
     });
   }
 
-  /// Sets, changes or (with a null/zero amount) stops the monthly deduction.
-  /// The first deduction is on [nextDate]; later ones follow on [day]
-  /// (default: the day of [nextDate]). A past [nextDate] is caught up by the
-  /// auto-poster.
-  Future<void> setSavingsDeduction({
-    required int itemId,
-    int? amountPaise,
-    DateTime? nextDate,
-    int? day,
-  }) async {
-    final item = await db.financialItemsDao.getItemById(itemId);
-    if (item == null) return;
-    final dao = db.recurringTransactionsDao;
-    final existing = (await dao.getSchedulesByItem(item.profileId, itemId))
-        .where((s) => s.recurringType == 'savings_deposit')
-        .firstOrNull;
-    final on = amountPaise != null && amountPaise > 0 && nextDate != null;
-    if (!on) {
-      if (existing != null) {
-        await dao.updateSchedule(existing.copyWith(
-            status: 'cancelled',
-            nextDueDate: const Value(null),
-            updatedAt: DateTime.now().toUtc()));
-      }
-      return;
+  /// Adds a monthly deduction plan. Several can exist (one after another, with
+  /// different amounts or days). Deductions dated up to today are posted by
+  /// [applyDueDepositTransactions], which callers run right after.
+  Future<int> addSavingsPlan(int itemId, SavingsPlan plan) async {
+    if (plan.amountPaise <= 0) {
+      throw ArgumentError('Amount must be above zero.');
     }
-    final first = DateTime(nextDate.year, nextDate.month, nextDate.day);
-    if (existing == null) {
-      await dao.insertSchedule(RecurringTransactionsCompanion(
+    final end = plan.end;
+    if ((plan.installments ?? 1) < 1) {
+      throw ArgumentError('Installments must be at least 1.');
+    }
+    if (end != null && end.isBefore(plan.first)) {
+      throw ArgumentError('The end date is before the first deduction.');
+    }
+    final item = await db.financialItemsDao.getItemById(itemId);
+    if (item == null) throw ArgumentError('Account does not exist.');
+    final first = DateTime(plan.first.year, plan.first.month, plan.first.day);
+    return db.recurringTransactionsDao.insertSchedule(
+      RecurringTransactionsCompanion(
         profileId: Value(item.profileId),
         name: Value(item.name),
         recurringType: const Value('savings_deposit'),
         financialItemId: Value(itemId),
         categoryId: Value(item.categoryId),
-        amountPaise: Value(amountPaise),
+        amountPaise: Value(plan.amountPaise),
         frequency: const Value('monthly'),
-        scheduledDay: Value(day ?? first.day),
+        scheduledDay: Value(first.day),
         startDate: Value(first),
-        endDate: Value(item.maturityDate),
+        endDate: Value(end),
         nextDueDate: Value(first),
-      ));
-    } else {
-      await dao.updateSchedule(existing.copyWith(
-        name: item.name,
-        amountPaise: amountPaise,
-        scheduledDay: day ?? first.day,
-        startDate: first,
-        endDate: Value(item.maturityDate),
-        nextDueDate: Value(first),
-        lastProcessedDate: const Value(null),
-        status: 'active',
-        updatedAt: DateTime.now().toUtc(),
-      ));
-    }
+        notes: plan.installments == null
+            ? const Value.absent()
+            : Value('${plan.installments} installments'),
+      ),
+    );
+  }
+
+  /// Stops a plan. Deductions already posted stay; no more are added.
+  Future<void> stopSavingsPlan(int scheduleId) async {
+    final dao = db.recurringTransactionsDao;
+    final s = await dao.getScheduleById(scheduleId);
+    if (s == null || s.status != 'active') return;
+    await dao.updateSchedule(s.copyWith(
+        status: 'cancelled',
+        nextDueDate: const Value(null),
+        updatedAt: DateTime.now().toUtc()));
   }
 
   /// Deletes an informal debt and every ledger entry belonging to it.
