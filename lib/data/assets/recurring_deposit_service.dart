@@ -40,13 +40,16 @@ Future<int> applyDueDepositTransactions(AppDatabase db,
       var lastProcessed = schedule.lastProcessedDate;
       var status = schedule.status;
       final paysInterest = schedule.recurringType == fixedDepositInterestType;
+      // Interest and savings plans include their end date; an RD stops before maturity.
+      final inclusiveEnd =
+          paysInterest || schedule.recurringType == savingsDepositType;
       final intervalMonths =
           paysInterest ? await _itemCompoundingMonths(schedule, db) ?? 1 : 1;
 
       while (due != null &&
           !due.isAfter(day) &&
           (maturityDate == null ||
-              (paysInterest
+              (inclusiveEnd
                   ? !due.isAfter(maturityDate)
                   : due.isBefore(maturityDate)))) {
         final dueDay = DateTime(due.year, due.month, due.day);
@@ -130,7 +133,7 @@ Future<int> applyDueDepositTransactions(AppDatabase db,
 
       if (maturityDate != null &&
           due != null &&
-          (paysInterest
+          (inclusiveEnd
               ? due.isAfter(maturityDate)
               : !due.isBefore(maturityDate))) {
         status = 'completed';

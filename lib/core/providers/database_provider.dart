@@ -224,6 +224,15 @@ final activeProfileTransactionsProvider =
       .watchRecentTransactionsForProfile(activeId);
 });
 
+/// The active profile's transactions dated this calendar month.
+final thisMonthTransactionsProvider = StreamProvider<List<Transaction>>((ref) {
+  final activeId = ref.watch(activeProfileIdProvider);
+  final now = DateTime.now();
+  return ref
+      .watch(transactionsDaoProvider)
+      .watchTransactionsFrom(activeId, DateTime(now.year, now.month, 1));
+});
+
 /// Stream provider for all transactions belonging to a specific item and profile.
 final transactionsByItemProvider =
     StreamProvider.family<List<Transaction>, ({int profileId, int itemId})>(

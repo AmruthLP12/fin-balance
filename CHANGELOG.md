@@ -5,6 +5,21 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.31.0] - 2026-11-30
+
+### Added
+
+- **PPF / SSS monthly deduction plans.** Add a plan with an amount, a first date (any date, including years ago) and how it ends: no end, **to a date**, or after a **number of installments**. Deductions from the first date up to today are added automatically and then one each month. **Stop** a plan and add another with a different amount or day; deductions already added stay. Plans are managed on the account page and can be set up when adding the account ("Same as the opening deposit" fills the amount and next month's date). They update the Activity ledger, cash flow and balance.
+- **Status cards** at the top of **Lent to Others** (interest receiving per month, lent this month), **Other Borrowings** (interest paying per month, borrowed this month) and **Loans** (interest paying per month, total EMI per month, loans taken this month).
+- **Auto-hiding navigation bar** on phones: it slides away while you scroll down and returns when you scroll up. On by default; turn it off in Settings.
+- Deposit cards (FD, RD, PPF, SSS) show their **maturity date** and the time left.
+- Activity: every asset transaction carries an **Investment** tag, and the category filter groups all asset categories under **Investment** (with "All Investments").
+
+### Changed
+
+- The **All** chip is gone from Deposits; it opens on FD.
+- Fixed the cash flow breakdown showing "General" for loan and lending entries other than repayments.
+
 ## [0.30.1] - 2026-11-27
 
 ### Fixed

@@ -13,6 +13,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/formatting/date_formatter.dart';
 import '../../../core/providers/database_provider.dart';
 import '../../../core/providers/nav_providers.dart';
+import '../../../core/providers/nav_bar_provider.dart';
 import '../../../core/providers/theme_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -230,6 +231,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: _showThemePicker,
+                ),
+                SwitchListTile(
+                  secondary: const Icon(Icons.swipe_down_alt_rounded),
+                  title: const Text('Auto-hide navigation bar',
+                      style: AppTypography.titleMedium),
+                  subtitle: const Text(
+                      'Slides away while you scroll down and returns when you scroll up (phones).',
+                      style: AppTypography.bodyMedium),
+                  value: ref.watch(autoHideNavBarProvider),
+                  onChanged: (v) =>
+                      ref.read(autoHideNavBarProvider.notifier).set(v),
                 ),
               ],
             ),

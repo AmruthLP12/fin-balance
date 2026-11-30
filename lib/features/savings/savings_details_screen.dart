@@ -6,10 +6,12 @@ import '../../core/providers/database_provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
+import '../../data/assets/recurring_deposit_service.dart';
 import '../../core/widgets/fin_card.dart';
 import '../../database/app_database.dart';
 import '../../database/precision/financial_precision.dart';
 import 'savings_form.dart';
+import 'savings_plan_dialog.dart';
 
 const _depositType = 'investment_purchase';
 const _interestType = 'interest_received';
@@ -43,14 +45,14 @@ class SavingsDetailsScreen extends ConsumerWidget {
         final d = b.transactionDate.compareTo(a.transactionDate);
         return d != 0 ? d : b.id.compareTo(a.id);
       });
-    final schedule = (ref
+    final plans = (ref
                 .watch(schedulesByItemProvider(
                     (profileId: item.profileId, itemId: item.id)))
                 .value ??
             const <RecurringTransaction>[])
-        .where(
-            (s) => s.recurringType == 'savings_deposit' && s.status == 'active')
-        .firstOrNull;
+        .where((s) => s.recurringType == savingsDepositType)
+        .toList()
+      ..sort((a, b) => b.startDate.compareTo(a.startDate));
     final interest = entries
         .where((t) => t.transactionType == _interestType)
         .fold<int>(0, (s, t) => s + t.amountPaise);
@@ -93,12 +95,6 @@ class SavingsDetailsScreen extends ConsumerWidget {
                   _row('Opened', DateFormatter.formatDate(item.startDate!)),
                 if (item.maturityDate != null)
                   _row('Matures', DateFormatter.formatDate(item.maturityDate!)),
-                _row(
-                    'Monthly deduction',
-                    schedule == null
-                        ? 'None'
-                        : '${CurrencyFormatter.formatPaise(schedule.amountPaise)} on day ${schedule.scheduledDay}'
-                            '${schedule.nextDueDate == null ? '' : ' · next ${DateFormatter.formatDate(schedule.nextDueDate!)}'}'),
                 if (item.notes != null && item.notes!.isNotEmpty)
                   _row('Notes', item.notes!),
               ],
@@ -121,6 +117,39 @@ class SavingsDetailsScreen extends ConsumerWidget {
               ),
             ],
           ),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            children: [
+              const Expanded(
+                  child: Text('Monthly deductions',
+                      style: AppTypography.titleMedium)),
+              TextButton.icon(
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('Add plan'),
+                onPressed: () => _addPlan(context, ref, item),
+              ),
+            ],
+          ),
+          if (plans.isEmpty)
+            const Text('None. Add a plan to deposit automatically every month.')
+          else
+            for (final p in plans)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(planSummary(p.amountPaise, p.startDate, p.endDate,
+                    installments: int.tryParse(
+                        (p.notes ?? '').replaceAll(' installments', '')))),
+                subtitle: Text(switch (p.status) {
+                  'active' => 'Running',
+                  'completed' => 'Completed',
+                  _ => 'Stopped',
+                }),
+                trailing: p.status == 'active'
+                    ? TextButton(
+                        onPressed: () => _stopPlan(context, ref, p),
+                        child: const Text('Stop'))
+                    : null,
+              ),
           const SizedBox(height: AppSpacing.md),
           const Text('History', style: AppTypography.titleMedium),
           const SizedBox(height: AppSpacing.xs),
@@ -308,6 +337,44 @@ class SavingsDetailsScreen extends ConsumerWidget {
         ),
       ) ??
       false;
+
+  Future<void> _addPlan(
+      BuildContext context, WidgetRef ref, FinancialItem item) async {
+    final plan = await showSavingsPlanDialog(context);
+    if (plan == null || !context.mounted) return;
+    await _run(context, () async {
+      await ref.read(transactionsDaoProvider).addSavingsPlan(item.id, plan);
+      // Deductions dated up to today are added to the account right away.
+      final posted =
+          await applyDueDepositTransactions(ref.read(databaseProvider));
+      if (context.mounted && posted > 0) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Added $posted past deduction(s).')));
+      }
+    });
+  }
+
+  Future<void> _stopPlan(
+      BuildContext context, WidgetRef ref, RecurringTransaction plan) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Stop this plan?'),
+        content: const Text(
+            'No more deductions are added. Entries already added stay. You can add a new plan with another amount or date.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Stop')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await ref.read(transactionsDaoProvider).stopSavingsPlan(plan.id);
+  }
 
   Future<void> _deleteEntry(
       BuildContext context, WidgetRef ref, Transaction entry) async {
