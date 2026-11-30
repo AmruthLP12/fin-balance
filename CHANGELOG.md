@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **PPF / SSS monthly deduction plans.** Add a plan with an amount, a first date (any date, including years ago) and how it ends: no end, **to a date**, or after a **number of installments**. Deductions from the first date up to today are added automatically and then one each month. **Stop** a plan and add another with a different amount or day; deductions already added stay. Plans are managed on the account page and can be set up when adding the account ("Same as the opening deposit" fills the amount and next month's date). They update the Activity ledger, cash flow and balance.
 - **Status cards** at the top of **Lent to Others** (interest receiving per month, lent this month), **Other Borrowings** (interest paying per month, borrowed this month) and **Loans** (interest paying per month, total EMI per month, loans taken this month).
-- **Auto-hiding navigation bar** on phones: it slides away while you scroll down and returns when you scroll up. On by default; turn it off in Settings.
+- **Hide status bar**: the phone's own status bar (clock, battery, signal) is hidden while the app is open; swipe down from the top to peek. On by default; turn it off in Settings.
 - Deposit cards (FD, RD, PPF, SSS) show their **maturity date** and the time left.
 - Activity: every asset transaction carries an **Investment** tag, and the category filter groups all asset categories under **Investment** (with "All Investments").
 

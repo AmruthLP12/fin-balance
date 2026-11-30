@@ -2,7 +2,7 @@ import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 import 'package:finbalance/app.dart';
 import 'package:finbalance/core/providers/database_provider.dart';
-import 'package:finbalance/core/providers/nav_bar_provider.dart';
+import 'package:finbalance/core/providers/status_bar_provider.dart';
 import 'package:finbalance/database/app_database.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -37,49 +37,14 @@ Future<void> _end(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('navigation bar hides on scroll down, shows on scroll up',
-      (tester) async {
-    await tester.binding.setSurfaceSize(const Size(500, 800));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final (db, pId) = await _db(tester);
-    final cat = await (db.select(db.financialCategories)..limit(1)).getSingle();
-    for (var i = 0; i < 14; i++) {
-      await db.financialItemsDao.insertItem(FinancialItemsCompanion(
-        profileId: drift.Value(pId),
-        name: drift.Value('Fund $i'),
-        itemType: const drift.Value('asset'),
-        subType: const drift.Value('mutual_fund'),
-        categoryId: drift.Value(cat.id),
-        currentValuationPaise: const drift.Value(500000),
-        initialValuePaise: const drift.Value(400000),
-        unitCountMicroUnits: const drift.Value(1000000),
-      ));
-    }
+  testWidgets('status bar setting defaults on and persists', (tester) async {
+    final (db, _) = await _db(tester);
     await _boot(tester, db);
-    await tester.tap(find.widgetWithText(NavigationDestination, 'Assets'));
-    await tester.pumpAndSettle();
-
-    final bar = find.ancestor(
-        of: find.byType(NavigationBar), matching: find.byType(AnimatedAlign));
-    expect(tester.getSize(bar).height, greaterThan(0));
-
-    await tester.drag(find.byType(ListView).first, const Offset(0, -400));
-    await tester.pumpAndSettle();
-    expect(tester.getSize(bar).height, 0);
-
-    await tester.drag(find.byType(ListView).first, const Offset(0, 150));
-    await tester.pumpAndSettle();
-    expect(tester.getSize(bar).height, greaterThan(0));
-
-    // Switched off in settings: scrolling never hides it.
     final container =
-        ProviderScope.containerOf(tester.element(find.byType(NavigationBar)));
-    await container.read(autoHideNavBarProvider.notifier).set(false);
-    await tester.drag(find.byType(ListView).first, const Offset(0, -400));
-    await tester.pumpAndSettle();
-    expect(tester.getSize(bar).height, greaterThan(0));
-    expect(await db.appSettingsDao.getSetting('auto_hide_navbar'), 'false');
-
+        ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
+    expect(container.read(hideStatusBarProvider), true);
+    await container.read(hideStatusBarProvider.notifier).set(false);
+    expect(await db.appSettingsDao.getSetting('hide_status_bar'), 'false');
     await _end(tester);
   });
 

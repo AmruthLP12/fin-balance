@@ -3,7 +3,6 @@ import '../../../data/loan/emi_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/database_provider.dart';
-import '../../../core/providers/nav_bar_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/finbalance_logo.dart';
@@ -36,31 +35,6 @@ class MainScaffold extends ConsumerStatefulWidget {
 }
 
 class _MainScaffoldState extends ConsumerState<MainScaffold> {
-  /// False while the bottom bar is slid away (scrolling down).
-  bool _navVisible = true;
-
-  void _setNavVisible(bool v) {
-    if (_navVisible != v) setState(() => _navVisible = v);
-  }
-
-  /// Hide the bar when the user scrolls down, bring it back on any scroll up
-  /// or at the top. (The user-scroll notification fires at the start of a drag,
-  /// before there is any offset, so the updates are used instead.)
-  bool _onScroll(ScrollNotification n) {
-    if (n is! ScrollUpdateNotification ||
-        n.metrics.axis != Axis.vertical ||
-        !ref.read(autoHideNavBarProvider)) {
-      return false;
-    }
-    final delta = n.scrollDelta ?? 0;
-    if (delta > 0 && n.metrics.pixels > 56) {
-      _setNavVisible(false);
-    } else if (delta < 0 || n.metrics.pixels <= 0) {
-      _setNavVisible(true);
-    }
-    return false;
-  }
-
   int get _currentIndex => ref.read(mainTabProvider);
   set _currentIndex(int v) => ref.read(mainTabProvider.notifier).state = v;
 
@@ -86,9 +60,6 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
   @override
   Widget build(BuildContext context) {
     ref.watch(mainTabProvider);
-    // A new tab always starts with the bar showing.
-    ref.listen(mainTabProvider, (prev, next) => _setNavVisible(true));
-    final showNav = _navVisible || !ref.watch(autoHideNavBarProvider);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
@@ -209,53 +180,43 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
           // Mobile layout with bottom NavigationBar
           return Scaffold(
             floatingActionButton: _buildContextualFab(context, isDark),
-            body: NotificationListener<ScrollNotification>(
-              onNotification: _onScroll,
-              child: IndexedStack(
-                index: _currentIndex,
-                children: _screens,
-              ),
+            body: IndexedStack(
+              index: _currentIndex,
+              children: _screens,
             ),
-            bottomNavigationBar: ClipRect(
-                child: AnimatedAlign(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOut,
-              alignment: Alignment.topCenter,
-              heightFactor: showNav ? 1 : 0,
-              child: NavigationBar(
-                selectedIndex: _currentIndex,
-                onDestinationSelected: (index) {
-                  _currentIndex = index;
-                },
-                destinations: const [
-                  NavigationDestination(
-                    icon: Icon(Icons.account_balance_wallet_outlined),
-                    selectedIcon: Icon(Icons.account_balance_wallet_rounded),
-                    label: 'Overview',
-                  ),
-                  NavigationDestination(
-                    icon: Icon(Icons.trending_up_rounded),
-                    selectedIcon: Icon(Icons.trending_up_rounded),
-                    label: 'Assets',
-                  ),
-                  NavigationDestination(
-                    icon: Icon(Icons.credit_card_outlined),
-                    selectedIcon: Icon(Icons.credit_card_rounded),
-                    label: 'Liabilities',
-                  ),
-                  NavigationDestination(
-                    icon: Icon(Icons.receipt_long_outlined),
-                    selectedIcon: Icon(Icons.receipt_long_rounded),
-                    label: 'Activity',
-                  ),
-                  NavigationDestination(
-                    icon: Icon(Icons.tune_outlined),
-                    selectedIcon: Icon(Icons.tune_rounded),
-                    label: 'Settings',
-                  ),
-                ],
-              ),
-            )),
+            bottomNavigationBar: NavigationBar(
+              selectedIndex: _currentIndex,
+              onDestinationSelected: (index) {
+                _currentIndex = index;
+              },
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Icons.account_balance_wallet_outlined),
+                  selectedIcon: Icon(Icons.account_balance_wallet_rounded),
+                  label: 'Overview',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.trending_up_rounded),
+                  selectedIcon: Icon(Icons.trending_up_rounded),
+                  label: 'Assets',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.credit_card_outlined),
+                  selectedIcon: Icon(Icons.credit_card_rounded),
+                  label: 'Liabilities',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.receipt_long_outlined),
+                  selectedIcon: Icon(Icons.receipt_long_rounded),
+                  label: 'Activity',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.tune_outlined),
+                  selectedIcon: Icon(Icons.tune_rounded),
+                  label: 'Settings',
+                ),
+              ],
+            ),
           );
         },
       ),
