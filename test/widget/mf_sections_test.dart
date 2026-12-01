@@ -130,7 +130,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('+ Add SSS'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(ChoiceChip, 'NSC'));
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'KVP'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'KVP'));
     await tester.pumpAndSettle();
     expect(find.text('Coming soon'), findsOneWidget);
     expect(find.textContaining('+ Add'), findsNothing);

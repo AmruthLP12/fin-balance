@@ -84,7 +84,12 @@ class DepositDetailsScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      recurring ? 'Recurring Deposit' : 'Fixed Deposit',
+                      switch (item.subType) {
+                        'recurring_deposit' => 'Recurring Deposit',
+                        'nsc' => 'NSC',
+                        'bond' => 'Floating Rate Savings Bond',
+                        _ => 'Fixed Deposit',
+                      },
                       style: AppTypography.labelSmall,
                     ),
                     const SizedBox(height: AppSpacing.xs),
@@ -181,10 +186,10 @@ class DepositDetailsScreen extends ConsumerWidget {
                                 title: Text(
                                   transaction.source ==
                                           fixedDepositInterestAutoPostSource
-                                      ? 'FD interest'
+                                      ? 'Interest'
                                       : (recurring
                                           ? 'RD installment'
-                                          : 'FD deposit'),
+                                          : 'Deposit'),
                                 ),
                                 subtitle: Text(
                                   '${DateFormatter.formatDate(transaction.transactionDate)}'

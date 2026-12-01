@@ -17,17 +17,24 @@ class DepositFormScreen extends ConsumerStatefulWidget {
   final bool recurring;
   final FinancialItem? holding;
 
+  /// 'fixed_deposit', 'nsc' or 'bond' for a new one (the holding's own type
+  /// when editing). Recurring deposits use [recurring].
+  final String? subType;
+
   const DepositFormScreen({
     super.key,
     required this.recurring,
     this.holding,
+    this.subType,
   });
 
   /// Opens the form for one kind of deposit directly.
-  static Future<void> show(BuildContext context, {required bool recurring}) =>
+  static Future<void> show(BuildContext context,
+          {bool recurring = false, String? subType}) =>
       Navigator.of(context).push<void>(MaterialPageRoute(
         fullscreenDialog: true,
-        builder: (_) => DepositFormScreen(recurring: recurring),
+        builder: (_) =>
+            DepositFormScreen(recurring: recurring, subType: subType),
       ));
 
   @override
@@ -52,6 +59,35 @@ class _DepositFormScreenState extends ConsumerState<DepositFormScreen> {
   String? _scheduleLoadError;
 
   bool get _recurring => widget.recurring;
+
+  /// What is being added: fixed_deposit, recurring_deposit, nsc or bond.
+  String get _sub =>
+      widget.holding?.subType ??
+      widget.subType ??
+      (_recurring ? 'recurring_deposit' : 'fixed_deposit');
+
+  /// RBI Floating Rate Savings Bond: half-yearly interest, no cumulative
+  /// option, minimum ₹1,000, 7 years.
+  bool get _bond => _sub == 'bond';
+
+  String get _kind => switch (_sub) {
+        'recurring_deposit' => 'Recurring Deposit',
+        'nsc' => 'NSC',
+        'bond' => 'RBI Floating Rate Savings Bond 2020',
+        _ => 'Fixed Deposit',
+      };
+
+  /// Start of the opening ledger note, used to find it again when editing.
+  String get _openingPrefix => switch (_sub) {
+        'nsc' => 'NSC deposit · ',
+        'bond' => 'Bond purchase · ',
+        _ => 'FD deposit · ',
+      };
+  static const _openingPrefixes = [
+    'FD deposit · ',
+    'NSC deposit · ',
+    'Bond purchase · '
+  ];
   int get _tenureValue => int.tryParse(_tenure.text.trim()) ?? 0;
 
   /// Whole months stored on the deposit (a tenure in days is rounded, at least 1).
@@ -75,7 +111,17 @@ class _DepositFormScreenState extends ConsumerState<DepositFormScreen> {
   void initState() {
     super.initState();
     final holding = widget.holding;
-    if (holding == null) return;
+    if (holding == null) {
+      if (_bond) {
+        _cumulative = false;
+        _compoundingMonths = 6;
+        _tenure.text = '7';
+      } else if (_sub == 'nsc') {
+        _compoundingMonths = 12;
+        _taxSaving = true;
+      }
+      return;
+    }
 
     _startDate = holding.startDate ?? DateTime.now();
     _rate.text = holding.interestRateBasisPoints == null
@@ -185,20 +231,12 @@ class _DepositFormScreenState extends ConsumerState<DepositFormScreen> {
       if (old != null) {
         categoryId = old.categoryId;
       } else {
-        final categories =
-            await db.categoriesDao.getCategoriesByClassification('asset');
-        final depositCategory = categories
-            .where((category) => category.name == 'Fixed & Recurring Deposits')
-            .firstOrNull;
-        if (depositCategory == null) {
-          throw StateError('The deposits category is not available.');
-        }
-        categoryId = depositCategory.id;
+        categoryId = await db.categoriesDao.categoryIdForSubType(_sub);
       }
 
-      final kind = _recurring ? 'Recurring Deposit' : 'Fixed Deposit';
-      final bank = _bank.text.trim();
-      final name = bank.isEmpty ? kind : '$bank $kind';
+      final kind = _kind;
+      final bank = _bond ? 'RBI' : _bank.text.trim();
+      final name = bank.isEmpty || _bond ? kind : '$bank $kind';
       await db.transaction(() async {
         if (old != null) {
           await _updateExistingDeposit(
@@ -220,8 +258,7 @@ class _DepositFormScreenState extends ConsumerState<DepositFormScreen> {
                 profileId: drift.Value(ref.read(activeProfileIdProvider)),
                 name: drift.Value(name),
                 itemType: const drift.Value('asset'),
-                subType: drift.Value(
-                    _recurring ? 'recurring_deposit' : 'fixed_deposit'),
+                subType: drift.Value(_sub),
                 categoryId: drift.Value(categoryId),
                 initialValuePaise: drift.Value(_recurring ? 0 : amountPaise),
                 currentValuationPaise:
@@ -270,7 +307,7 @@ class _DepositFormScreenState extends ConsumerState<DepositFormScreen> {
               amountPaise: drift.Value(amountPaise),
               netAmountPaise: drift.Value(amountPaise),
               source: const drift.Value('manual'),
-              notes: drift.Value('FD deposit · $name'),
+              notes: drift.Value('$_openingPrefix$name'),
             ),
           );
           if (!_cumulative && rate > 0) {
@@ -298,7 +335,7 @@ class _DepositFormScreenState extends ConsumerState<DepositFormScreen> {
                       ? maturityDate
                       : nextInterestDate,
                 ),
-                notes: drift.Value('FD interest for $name'),
+                notes: drift.Value('Interest for $name'),
               ),
             );
           }
@@ -384,7 +421,8 @@ class _DepositFormScreenState extends ConsumerState<DepositFormScreen> {
             .where((transaction) =>
                 transaction.transactionType == 'investment_purchase' &&
                 transaction.source == 'manual' &&
-                (transaction.notes ?? '').startsWith('FD deposit · '))
+                _openingPrefixes
+                    .any((p) => (transaction.notes ?? '').startsWith(p)))
             .firstOrNull;
     if (opening == null) {
       await db.transactionsDao.insertTransaction(TransactionsCompanion(
@@ -396,14 +434,14 @@ class _DepositFormScreenState extends ConsumerState<DepositFormScreen> {
         amountPaise: drift.Value(amountPaise),
         netAmountPaise: drift.Value(amountPaise),
         source: const drift.Value('manual'),
-        notes: drift.Value('FD deposit · $name'),
+        notes: drift.Value('$_openingPrefix$name'),
       ));
     } else {
       await db.transactionsDao.updateTransaction(opening.copyWith(
         transactionDate: startDate,
         amountPaise: amountPaise,
         netAmountPaise: drift.Value(amountPaise),
-        notes: drift.Value('FD deposit · $name'),
+        notes: drift.Value('$_openingPrefix$name'),
         updatedAt: DateTime.now().toUtc(),
       ));
     }
@@ -573,8 +611,13 @@ class _DepositFormScreenState extends ConsumerState<DepositFormScreen> {
           tooltip: 'Close',
           onPressed: _saving ? null : () => Navigator.of(context).pop(),
         ),
-        title: Text(
-            '${widget.holding == null ? 'Add' : 'Edit'} ${_recurring ? 'Recurring' : 'Fixed'} Deposit'),
+        title:
+            Text('${widget.holding == null ? 'Add' : 'Edit'} ${switch (_sub) {
+          'recurring_deposit' => 'Recurring Deposit',
+          'nsc' => 'NSC',
+          'bond' => 'Bond',
+          _ => 'Fixed Deposit',
+        }}'),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: AppSpacing.sm),
@@ -637,6 +680,7 @@ class _DepositFormScreenState extends ConsumerState<DepositFormScreen> {
                 if (n == null || !n.isFinite || n <= 0) {
                   return 'Enter an amount above zero';
                 }
+                if (_bond && n < 1000) return 'Minimum investment is ₹1,000';
                 return n > maxRupees
                     ? 'Amount is too large for this tenure'
                     : null;
@@ -651,10 +695,12 @@ class _DepositFormScreenState extends ConsumerState<DepositFormScreen> {
                     controller: _rate,
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(
-                      labelText: 'Rate of Interest (% p.a.)',
+                    decoration: InputDecoration(
+                      labelText: _bond
+                          ? 'Current rate (% p.a., resets every 6 months)'
+                          : 'Rate of Interest (% p.a.)',
                       suffixText: '%',
-                      border: OutlineInputBorder(),
+                      border: const OutlineInputBorder(),
                     ),
                     onChanged: (_) => setState(() {}),
                     validator: (value) {
@@ -665,27 +711,28 @@ class _DepositFormScreenState extends ConsumerState<DepositFormScreen> {
                     },
                   ),
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: DropdownButtonFormField<int>(
-                    initialValue: _compoundingMonths,
-                    decoration: const InputDecoration(
-                      labelText: 'Compounding period',
-                      border: OutlineInputBorder(),
+                if (!_bond) const SizedBox(width: AppSpacing.sm),
+                if (!_bond)
+                  Expanded(
+                    child: DropdownButtonFormField<int>(
+                      initialValue: _compoundingMonths,
+                      decoration: const InputDecoration(
+                        labelText: 'Compounding period',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: const [
+                        DropdownMenuItem(value: 1, child: Text('Monthly')),
+                        DropdownMenuItem(value: 3, child: Text('3 Months')),
+                        DropdownMenuItem(value: 6, child: Text('6 Months')),
+                        DropdownMenuItem(value: 12, child: Text('Yearly')),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() => _compoundingMonths = value);
+                        }
+                      },
                     ),
-                    items: const [
-                      DropdownMenuItem(value: 1, child: Text('Monthly')),
-                      DropdownMenuItem(value: 3, child: Text('3 Months')),
-                      DropdownMenuItem(value: 6, child: Text('6 Months')),
-                      DropdownMenuItem(value: 12, child: Text('Yearly')),
-                    ],
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() => _compoundingMonths = value);
-                      }
-                    },
                   ),
-                ),
               ],
             ),
             const SizedBox(height: AppSpacing.xs),
@@ -698,7 +745,15 @@ class _DepositFormScreenState extends ConsumerState<DepositFormScreen> {
               ),
             ),
             const SizedBox(height: AppSpacing.sm),
-            if (!_recurring)
+            if (_bond)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: Text(
+                  'Interest is paid half-yearly (no cumulative option). 7 years, government backed, no upper limit.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+            if (!_recurring && !_bond)
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Cumulative Deposit'),
@@ -754,7 +809,7 @@ class _DepositFormScreenState extends ConsumerState<DepositFormScreen> {
               ],
             ),
             const SizedBox(height: AppSpacing.sm),
-            if (!_recurring)
+            if (!_recurring && !_bond)
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Tax saving u/s 80C'),
@@ -764,15 +819,17 @@ class _DepositFormScreenState extends ConsumerState<DepositFormScreen> {
                 controlAffinity: ListTileControlAffinity.leading,
               ),
             const SizedBox(height: AppSpacing.sm),
-            TextFormField(
-              controller: _bank,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Bank',
-                border: OutlineInputBorder(),
+            if (!_bond) ...[
+              TextFormField(
+                controller: _bank,
+                textCapitalization: TextCapitalization.words,
+                decoration: InputDecoration(
+                  labelText: _sub == 'nsc' ? 'Post office / bank' : 'Bank',
+                  border: const OutlineInputBorder(),
+                ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: AppSpacing.md),
+            ],
             TextFormField(
               controller: _accountHolder,
               textCapitalization: TextCapitalization.words,

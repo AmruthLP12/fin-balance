@@ -55,6 +55,8 @@ class CategoriesDao extends DatabaseAccessor<AppDatabase>
     'mutual_fund': 'Mutual Funds & SIPs',
     'fixed_deposit': 'Fixed & Recurring Deposits',
     'recurring_deposit': 'Fixed & Recurring Deposits',
+    'nsc': 'Fixed & Recurring Deposits',
+    'bond': 'Bonds',
     'ppf': 'PPF',
     'sss': 'SSS',
   };

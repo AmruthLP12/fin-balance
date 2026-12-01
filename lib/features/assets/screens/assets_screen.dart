@@ -431,8 +431,8 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
         } else if (item.subType == 'ppf' || item.subType == 'sss') {
           Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => SavingsDetailsScreen(itemId: item.id)));
-        } else if (item.subType == 'fixed_deposit' ||
-            item.subType == 'recurring_deposit') {
+        } else if (const {'fixed_deposit', 'recurring_deposit', 'nsc', 'bond'}
+            .contains(item.subType)) {
           Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => DepositDetailsScreen(holding: item)));
         } else {
@@ -628,7 +628,7 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
   /// Deposits offer "add" only inside a chip that has a form (FD, RD, PPF, SSS).
   ({String label, void Function(BuildContext) open})? get _depositAdd =>
       _selectedCategoryFilter == 'other_deposit'
-          ? depositAddFor(_subFilter)
+          ? depositAddFor(_subFilter, select: _setSub)
           : null;
 
   static final _tabOrder = [for (final g in assetGroups) g.value];
@@ -817,7 +817,7 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
               ? 'No Deposits Added'
               : 'No ${categoryLabel(_subFilter)} Added',
           description: add == null
-              ? 'FD, RD, PPF and SSS for $profileName will appear here.'
+              ? 'FD, RD, PPF, SSS, NSC and Bonds for $profileName will appear here.'
               : 'Tap + ${add.label} to add one for $profileName.',
         );
       case 'money_lent':

@@ -221,7 +221,9 @@ class HoldingCard extends ConsumerWidget {
     'fixed_deposit',
     'recurring_deposit',
     'ppf',
-    'sss'
+    'sss',
+    'nsc',
+    'bond'
   };
 
   /// " · in 2y 3m" / " · in 12 days" / " · matured".
@@ -281,6 +283,8 @@ class HoldingCard extends ConsumerWidget {
         return 'Fixed Deposit';
       case 'recurring_deposit':
         return 'Recurring Deposit';
+      case 'nsc':
+        return 'NSC';
       case 'gold':
         return 'Gold';
       case 'ppf':

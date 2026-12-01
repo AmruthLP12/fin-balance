@@ -5,6 +5,18 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.33.0] - 2026-12-01
+
+### Added
+
+- **FD tab + now offers FD, NSC and Bonds.** Pick one and the form opens; the chip switches to it so the new record is visible.
+- **NSC** works exactly like an FD (own chip, own cards, maturity date, cumulative or interest payout).
+- **RBI Floating Rate Savings Bond 2020** under **Bonds**: minimum ₹1,000, no upper limit, 7 years by default, interest paid half-yearly (posted automatically to the Activity ledger and cash flow), no cumulative option. Enter the current rate; edit it when RBI resets it.
+
+### Changed
+
+- Ledger wording for deposit entries is now "Deposit" / "Interest" (it said "FD" for every kind).
+
 ## [0.32.0] - 2026-12-01
 
 ### Added
