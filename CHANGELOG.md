@@ -5,13 +5,23 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.33.1] - 2026-12-01
+
+### Changed
+
+- **Bonds (RBI Floating Rate Savings Bond 2020)** now work like SSS: minimum ₹1,000 with no upper limit, always 7 years (maturity follows the purchase date), and interest is entered by hand with its own date and amount on the bond page. No rate tracking, no automatic or half-yearly posting, no monthly deduction. "Buy more" adds another purchase; every entry shows in the Activity ledger and cash flow.
+
+### Fixed
+
+- Holding cards no longer overflow on narrow phones with large amounts (the Invested / Current Value / P&L row shrinks to fit).
+
 ## [0.33.0] - 2026-12-01
 
 ### Added
 
 - **FD tab + now offers FD, NSC and Bonds.** Pick one and the form opens; the chip switches to it so the new record is visible.
 - **NSC** works exactly like an FD (own chip, own cards, maturity date, cumulative or interest payout).
-- **RBI Floating Rate Savings Bond 2020** under **Bonds**: minimum ₹1,000, no upper limit, 7 years by default, interest paid half-yearly (posted automatically to the Activity ledger and cash flow), no cumulative option. Enter the current rate; edit it when RBI resets it.
+- **RBI Floating Rate Savings Bond 2020** under **Bonds** (see 0.33.1 for the final behaviour).
 
 ### Changed
 

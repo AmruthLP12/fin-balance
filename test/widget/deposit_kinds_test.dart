@@ -41,30 +41,28 @@ void main() {
     await tester.tap(find.widgetWithText(ListTile, 'Bonds'));
     await tester.pumpAndSettle();
 
-    // Bond form: no cumulative / tax saving, 7 years, half-yearly note.
+    // Bond: 7 years fixed, min 1,000, no monthly plan, interest by hand.
     expect(find.text('Add Bond'), findsOneWidget);
-    expect(find.text('Cumulative Deposit'), findsNothing);
-    expect(find.textContaining('half-yearly'), findsOneWidget);
-    await tester.enterText(find.widgetWithText(TextFormField, 'Amount'), '500');
+    expect(find.textContaining('Set up monthly deduction'), findsNothing);
+    expect(find.textContaining('(7 years)'), findsOneWidget);
     await tester.enterText(
-        find.widgetWithText(
-            TextFormField, 'Current rate (% p.a., resets every 6 months)'),
-        '8.05');
+        find.widgetWithText(TextFormField, 'Amount invested (min ₹1,000)'),
+        '500');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(find.text('Minimum investment is ₹1,000'), findsOneWidget);
     await tester.enterText(
-        find.widgetWithText(TextFormField, 'Amount'), '10000');
+        find.widgetWithText(TextFormField, 'Amount invested (min ₹1,000)'),
+        '1500000');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
     final bond = (await db.select(db.financialItems).get()).single;
     expect(bond.subType, 'bond');
-    expect(bond.depositCumulative, false);
-    expect(bond.depositCompoundingMonths, 6);
-    expect(bond.tenureMonths, 84);
-    final schedule = (await db.select(db.recurringTransactions).get()).single;
-    expect(schedule.frequency, 'half_yearly');
+    expect(bond.initialValuePaise, 150000000);
+    final years = (bond.maturityDate!.year - bond.startDate!.year);
+    expect(years, 7);
+    expect(await db.select(db.recurringTransactions).get(), isEmpty);
     // The chip followed the choice, so the new bond is on screen.
     expect(find.textContaining('Matures'), findsOneWidget);
 

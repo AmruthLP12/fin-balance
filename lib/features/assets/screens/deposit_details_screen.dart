@@ -87,7 +87,6 @@ class DepositDetailsScreen extends ConsumerWidget {
                       switch (item.subType) {
                         'recurring_deposit' => 'Recurring Deposit',
                         'nsc' => 'NSC',
-                        'bond' => 'Floating Rate Savings Bond',
                         _ => 'Fixed Deposit',
                       },
                       style: AppTypography.labelSmall,

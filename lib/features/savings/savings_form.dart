@@ -14,7 +14,7 @@ import '../../database/precision/financial_precision.dart';
 /// Add or edit a PPF / SSS account. Deposits, voluntary deposits and interest
 /// are entered afterwards on the account's details screen.
 class SavingsFormScreen extends ConsumerStatefulWidget {
-  final String subType; // 'ppf' or 'sss'
+  final String subType; // 'ppf', 'sss' or 'bond'
   final FinancialItem? item;
   const SavingsFormScreen({super.key, required this.subType, this.item});
 
@@ -41,9 +41,15 @@ class _SavingsFormScreenState extends ConsumerState<SavingsFormScreen> {
   bool _saving = false;
 
   bool get _editing => widget.item != null;
-  String get _label => widget.subType.toUpperCase();
-  // PPF runs 15 years, Sukanya Samriddhi 21 years from opening.
-  int get _years => widget.subType == 'ppf' ? 15 : 21;
+
+  /// RBI Floating Rate Savings Bond 2020: always 7 years, minimum ₹1,000, no
+  /// upper limit. Interest is entered by hand as it is paid, like SSS.
+  bool get _bond => widget.subType == 'bond';
+  String get _label => _bond
+      ? 'RBI Floating Rate Savings Bond 2020'
+      : widget.subType.toUpperCase();
+  // PPF runs 15 years, Sukanya Samriddhi 21, the bond 7 from opening.
+  int get _years => _bond ? 7 : (widget.subType == 'ppf' ? 15 : 21);
 
   @override
   void initState() {
@@ -79,6 +85,7 @@ class _SavingsFormScreenState extends ConsumerState<SavingsFormScreen> {
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
+    if (_bond) _maturity = addMonthsClamped(_openedOn, _years * 12);
     setState(() => _saving = true);
     try {
       final dao = ref.read(transactionsDaoProvider);
@@ -139,7 +146,8 @@ class _SavingsFormScreenState extends ConsumerState<SavingsFormScreen> {
         leading: IconButton(
             icon: const Icon(Icons.close_rounded),
             onPressed: _saving ? null : () => Navigator.of(context).pop()),
-        title: Text('${_editing ? 'Edit' : 'Add'} $_label account'),
+        title: Text(
+            '${_editing ? 'Edit' : 'Add'} ${_bond ? 'Bond' : '$_label account'}'),
       ),
       body: Form(
         key: _formKey,
@@ -148,22 +156,25 @@ class _SavingsFormScreenState extends ConsumerState<SavingsFormScreen> {
           children: [
             TextFormField(
               controller: _name,
-              decoration: const InputDecoration(
-                  labelText: 'Account name', border: OutlineInputBorder()),
+              decoration: InputDecoration(
+                  labelText: _bond ? 'Bond name' : 'Account name',
+                  border: const OutlineInputBorder()),
               validator: (v) =>
                   (v ?? '').trim().isEmpty ? 'Enter a name' : null,
             ),
             const SizedBox(height: AppSpacing.sm),
-            TextFormField(
-              controller: _bank,
-              decoration: const InputDecoration(
-                  labelText: 'Bank / post office (optional)',
-                  border: OutlineInputBorder()),
-            ),
+            if (!_bond)
+              TextFormField(
+                controller: _bank,
+                decoration: const InputDecoration(
+                    labelText: 'Bank / post office (optional)',
+                    border: OutlineInputBorder()),
+              ),
             const SizedBox(height: AppSpacing.sm),
             OutlinedButton.icon(
               icon: const Icon(Icons.calendar_today_rounded, size: 16),
-              label: Text('Opened on ${DateFormatter.formatDate(_openedOn)}'),
+              label: Text(
+                  '${_bond ? 'Bought' : 'Opened'} on ${DateFormatter.formatDate(_openedOn)}'),
               onPressed: () async {
                 final d = await _pick(_openedOn);
                 if (d == null) return;
@@ -181,48 +192,64 @@ class _SavingsFormScreenState extends ConsumerState<SavingsFormScreen> {
                 controller: _opening,
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(
-                    labelText: 'Amount deposited on that date (optional)',
+                decoration: InputDecoration(
+                    labelText: _bond
+                        ? 'Amount invested (min ₹1,000)'
+                        : 'Amount deposited on that date (optional)',
                     prefixText: '₹ ',
-                    border: OutlineInputBorder()),
-                validator: (v) => (v ?? '').trim().isEmpty ||
-                        (double.tryParse(v!.trim()) ?? -1) >= 0
-                    ? null
-                    : 'Enter a valid amount',
+                    border: const OutlineInputBorder()),
+                validator: (v) {
+                  final n = double.tryParse((v ?? '').trim());
+                  if (_bond) {
+                    return n == null || n < 1000
+                        ? 'Minimum investment is ₹1,000'
+                        : null;
+                  }
+                  return (v ?? '').trim().isEmpty || (n ?? -1) >= 0
+                      ? null
+                      : 'Enter a valid amount';
+                },
               ),
               const SizedBox(height: AppSpacing.sm),
             ],
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    icon: const Icon(Icons.event_rounded, size: 16),
-                    label: Text(_maturity == null
-                        ? 'Matures on (optional)'
-                        : 'Matures ${DateFormatter.formatDate(_maturity!)}'),
-                    onPressed: () async {
-                      final d = await _pick(_maturity ?? _openedOn);
-                      if (d != null) {
-                        setState(() {
-                          _maturity = d;
-                          _maturityTouched = true;
-                        });
-                      }
-                    },
+            if (_bond)
+              Text(
+                  'Matures ${DateFormatter.formatDate(addMonthsClamped(_openedOn, 84))} (7 years). Enter interest from the bond page as it is paid.',
+                  style: const TextStyle(fontSize: 12))
+            else
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.event_rounded, size: 16),
+                      label: Text(_maturity == null
+                          ? 'Matures on (optional)'
+                          : 'Matures ${DateFormatter.formatDate(_maturity!)}'),
+                      onPressed: () async {
+                        final d = await _pick(_maturity ?? _openedOn);
+                        if (d != null) {
+                          setState(() {
+                            _maturity = d;
+                            _maturityTouched = true;
+                          });
+                        }
+                      },
+                    ),
                   ),
-                ),
-                if (_maturity != null)
-                  IconButton(
-                    tooltip: 'Clear maturity date',
-                    icon: const Icon(Icons.close_rounded),
-                    onPressed: () => setState(() {
-                      _maturity = null;
-                      _maturityTouched = true;
-                    }),
-                  ),
-              ],
-            ),
-            if (!_editing) ...[
+                  if (_maturity != null)
+                    IconButton(
+                      tooltip: 'Clear maturity date',
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: () => setState(() {
+                        _maturity = null;
+                        _maturityTouched = true;
+                      }),
+                    ),
+                ],
+              ),
+            if (_bond)
+              ...[]
+            else if (!_editing) ...[
               const SizedBox(height: AppSpacing.sm),
               if (_plan == null)
                 OutlinedButton.icon(

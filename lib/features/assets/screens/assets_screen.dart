@@ -428,10 +428,12 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
       onTap: () {
         if (item.subType == 'other_asset') {
           PersonalDebtForm.show(context, lent: true, item: item);
-        } else if (item.subType == 'ppf' || item.subType == 'sss') {
+        } else if (item.subType == 'ppf' ||
+            item.subType == 'sss' ||
+            item.subType == 'bond') {
           Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => SavingsDetailsScreen(itemId: item.id)));
-        } else if (const {'fixed_deposit', 'recurring_deposit', 'nsc', 'bond'}
+        } else if (const {'fixed_deposit', 'recurring_deposit', 'nsc'}
             .contains(item.subType)) {
           Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => DepositDetailsScreen(holding: item)));

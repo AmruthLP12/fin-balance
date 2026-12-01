@@ -2,9 +2,9 @@
 
 > **FinBalance** is an offline-first, multi-profile personal finance and net worth management application for Android and Web, built with Flutter and SQLite (Drift).
 
-### Current Release Focus (0.33.0)
+### Current Release Focus (0.33.1)
 
-- The FD tab's + offers FD, NSC and Bonds. NSC works like an FD; Bonds is the RBI Floating Rate Savings Bond 2020 (min ₹1,000, 7 years, half-yearly interest, no cumulative option).
+- The FD tab's + offers FD, NSC and Bonds. NSC works like an FD; Bonds is the RBI Floating Rate Savings Bond 2020 (min ₹1,000, 7 years, interest entered by hand like SSS).
 
 - Lend more / Borrow more on the same person's record (one history, many amounts). Lent, borrowed and loan cards show the date and repayment/end date.
 

@@ -17,7 +17,7 @@ import 'screens/deposit_form_screen.dart';
         ),
       'bond' => (
           label: 'Add Bond',
-          open: (c) => DepositFormScreen.show(c, subType: 'bond')
+          open: (c) => SavingsFormScreen.show(c, subType: 'bond')
         ),
       'recurring_deposit' => (
           label: 'Add RD',
@@ -69,5 +69,9 @@ Future<void> _pickFixedKind(
   );
   if (choice == null || !context.mounted) return;
   select?.call(choice);
-  await DepositFormScreen.show(context, subType: choice, recurring: false);
+  if (choice == 'bond') {
+    await SavingsFormScreen.show(context, subType: 'bond');
+  } else {
+    await DepositFormScreen.show(context, subType: choice);
+  }
 }

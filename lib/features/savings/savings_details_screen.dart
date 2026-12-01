@@ -107,7 +107,7 @@ class SavingsDetailsScreen extends ConsumerWidget {
             children: [
               FilledButton.icon(
                 icon: const Icon(Icons.add_rounded),
-                label: const Text('Deposit'),
+                label: Text(item.subType == 'bond' ? 'Buy more' : 'Deposit'),
                 onPressed: () => _add(context, ref, item, _depositType),
               ),
               OutlinedButton.icon(
@@ -117,39 +117,42 @@ class SavingsDetailsScreen extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            children: [
-              const Expanded(
-                  child: Text('Monthly deductions',
-                      style: AppTypography.titleMedium)),
-              TextButton.icon(
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('Add plan'),
-                onPressed: () => _addPlan(context, ref, item),
-              ),
-            ],
-          ),
-          if (plans.isEmpty)
-            const Text('None. Add a plan to deposit automatically every month.')
-          else
-            for (final p in plans)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(planSummary(p.amountPaise, p.startDate, p.endDate,
-                    installments: int.tryParse(
-                        (p.notes ?? '').replaceAll(' installments', '')))),
-                subtitle: Text(switch (p.status) {
-                  'active' => 'Running',
-                  'completed' => 'Completed',
-                  _ => 'Stopped',
-                }),
-                trailing: p.status == 'active'
-                    ? TextButton(
-                        onPressed: () => _stopPlan(context, ref, p),
-                        child: const Text('Stop'))
-                    : null,
-              ),
+          if (item.subType != 'bond') ...[
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              children: [
+                const Expanded(
+                    child: Text('Monthly deductions',
+                        style: AppTypography.titleMedium)),
+                TextButton.icon(
+                  icon: const Icon(Icons.add_rounded, size: 18),
+                  label: const Text('Add plan'),
+                  onPressed: () => _addPlan(context, ref, item),
+                ),
+              ],
+            ),
+            if (plans.isEmpty)
+              const Text(
+                  'None. Add a plan to deposit automatically every month.')
+            else
+              for (final p in plans)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(planSummary(p.amountPaise, p.startDate, p.endDate,
+                      installments: int.tryParse(
+                          (p.notes ?? '').replaceAll(' installments', '')))),
+                  subtitle: Text(switch (p.status) {
+                    'active' => 'Running',
+                    'completed' => 'Completed',
+                    _ => 'Stopped',
+                  }),
+                  trailing: p.status == 'active'
+                      ? TextButton(
+                          onPressed: () => _stopPlan(context, ref, p),
+                          child: const Text('Stop'))
+                      : null,
+                ),
+          ],
           const SizedBox(height: AppSpacing.md),
           const Text('History', style: AppTypography.titleMedium),
           const SizedBox(height: AppSpacing.xs),

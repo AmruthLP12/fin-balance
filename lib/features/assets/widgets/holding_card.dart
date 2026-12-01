@@ -246,31 +246,37 @@ class HoldingCard extends ConsumerWidget {
     required bool isDark,
     CrossAxisAlignment crossAxisAlignment = CrossAxisAlignment.start,
   }) {
-    return Column(
-      crossAxisAlignment: crossAxisAlignment,
-      children: [
-        Text(
-          label,
-          style: AppTypography.labelSmall.copyWith(
-            color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted,
-            fontSize: 9,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.5,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          style: AppTypography.labelMedium.copyWith(
-            fontWeight: FontWeight.bold,
-            color: valueColor ??
-                (isDark
-                    ? AppColors.darkTextSecondary
-                    : AppColors.lightTextSecondary),
-          ),
-        ),
-      ],
-    );
+    // Shrinks a little instead of overflowing on narrow phones with big amounts.
+    return Flexible(
+        child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              crossAxisAlignment: crossAxisAlignment,
+              children: [
+                Text(
+                  label,
+                  style: AppTypography.labelSmall.copyWith(
+                    color: isDark
+                        ? AppColors.darkTextMuted
+                        : AppColors.lightTextMuted,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  style: AppTypography.labelMedium.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: valueColor ??
+                        (isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.lightTextSecondary),
+                  ),
+                ),
+              ],
+            )));
   }
 
   String _formatSubType(String subType) {
