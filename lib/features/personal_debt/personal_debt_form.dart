@@ -42,6 +42,10 @@ class _PersonalDebtFormState extends ConsumerState<PersonalDebtForm> {
   DateTime? _interestDueDate;
   bool _saving = false;
 
+  /// The first lend/borrow entry of the record being edited. The amount field
+  /// edits this one; later amounts are managed on the details page.
+  Transaction? _opening;
+
   /// 'lent' (money someone owes you) or 'other' (a plain asset record).
   String _kind = 'lent';
   bool get _other => widget.lent && _kind == 'other';
@@ -62,11 +66,30 @@ class _PersonalDebtFormState extends ConsumerState<PersonalDebtForm> {
       _dueAmount.text = (i.interestDueAmountPaise! / 100)
           .toStringAsFixed(i.interestDueAmountPaise! % 100 == 0 ? 0 : 2);
     }
+    _loadOpening(i);
     final bps = i.interestRateBasisPoints;
     if (bps != null && bps > 0) {
       _interest = true;
       _rate.text = (bps / 100).toString();
       _period = i.interestRateType == 'yearly' ? 'yearly' : 'monthly';
+    }
+  }
+
+  Future<void> _loadOpening(FinancialItem i) async {
+    final all = await ref
+        .read(transactionsDaoProvider)
+        .getTransactionsByItem(i.profileId, i.id);
+    final first = all
+        .where((t) =>
+            t.transactionType == 'lend_given' ||
+            t.transactionType == 'borrowing_received')
+        .toList()
+      ..sort((a, b) => a.id.compareTo(b.id));
+    if (first.isEmpty || !mounted) return;
+    _opening = first.first;
+    if (first.length > 1) {
+      setState(() => _amount.text = (_opening!.amountPaise / 100)
+          .toStringAsFixed(_opening!.amountPaise % 100 == 0 ? 0 : 2));
     }
   }
 
@@ -95,16 +118,18 @@ class _PersonalDebtFormState extends ConsumerState<PersonalDebtForm> {
       }
       if (old != null) {
         // Changing the amount moves what is outstanding by the same difference.
+        final delta =
+            amountPaise - (_opening?.amountPaise ?? old.initialValuePaise);
+        final total = old.initialValuePaise + delta;
         final outstanding =
-            (old.currentValuationPaise + amountPaise - old.initialValuePaise)
-                .clamp(0, 1 << 62);
+            (old.currentValuationPaise + delta).clamp(0, 1 << 62);
         await ref.read(databaseProvider).financialItemsDao.updateItem(
               old.copyWith(
                 name: _person.text.trim(),
                 subType: 'money_lent',
                 lenderName: drift.Value(_person.text.trim()),
                 itemType: 'asset',
-                initialValuePaise: amountPaise,
+                initialValuePaise: total,
                 currentValuationPaise: outstanding,
                 interestRateBasisPoints: drift.Value(
                     rate == null || rate <= 0 ? null : (rate * 100).round()),
@@ -124,16 +149,8 @@ class _PersonalDebtFormState extends ConsumerState<PersonalDebtForm> {
                 updatedAt: DateTime.now().toUtc(),
               ),
             );
-        final transactions =
-            await ref.read(transactionsDaoProvider).getTransactionsByItem(
-                  old.profileId,
-                  old.id,
-                );
-        final opening = transactions.where((t) =>
-            t.transactionType == 'lend_given' ||
-            t.transactionType == 'borrowing_received');
-        if (opening.isNotEmpty) {
-          final tx = opening.first;
+        final tx = _opening;
+        if (tx != null) {
           await ref.read(transactionsDaoProvider).updateTransaction(
                 tx.copyWith(
                   transactionDate: DateTime(_date.year, _date.month, _date.day),

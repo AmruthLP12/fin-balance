@@ -5,13 +5,24 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.32.0] - 2026-12-01
+
+### Added
+
+- **Lend more / Borrow more.** On a person's page in Lent to Others and Other Borrowings, add another amount on any date to the same record. One history per person; the total and the outstanding amount grow, and each addition shows in the Activity ledger and this-month status cards. Added entries can be edited or deleted from the history.
+- **Dates on cards.** Lent to Others and Other Borrowings cards show the lend/borrow date and the repayment date if entered. Loan cards show the date taken and the end date.
+
+### Changed
+
+- Editing a lent/borrowed record changes only its first amount; later amounts are managed on its page.
+
 ## [0.31.0] - 2026-11-30
 
 ### Added
 
 - **PPF / SSS monthly deduction plans.** Add a plan with an amount, a first date (any date, including years ago) and how it ends: no end, **to a date**, or after a **number of installments**. Deductions from the first date up to today are added automatically and then one each month. **Stop** a plan and add another with a different amount or day; deductions already added stay. Plans are managed on the account page and can be set up when adding the account ("Same as the opening deposit" fills the amount and next month's date). They update the Activity ledger, cash flow and balance.
 - **Status cards** at the top of **Lent to Others** (interest receiving per month, lent this month), **Other Borrowings** (interest paying per month, borrowed this month) and **Loans** (interest paying per month, total EMI per month, loans taken this month).
-- **Hide status bar**: the phone's own status bar (clock, battery, signal) is hidden while the app is open; swipe down from the top to peek. On by default; turn it off in Settings.
+- **Edge-to-edge display**: the app now extends behind the phone's status bar (transparent, still visible) so it uses the full screen.
 - Deposit cards (FD, RD, PPF, SSS) show their **maturity date** and the time left.
 - Activity: every asset transaction carries an **Investment** tag, and the category filter groups all asset categories under **Investment** (with "All Investments").
 

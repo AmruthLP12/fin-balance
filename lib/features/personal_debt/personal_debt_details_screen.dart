@@ -61,6 +61,15 @@ class PersonalDebtDetailsScreen extends ConsumerWidget {
             t.transactionType == 'interest_paid' ||
             t.transactionType == 'interest_received')
         .fold<int>(0, (s, t) => s + t.amountPaise);
+    // The first lend/borrow is edited from the Edit form; later ones here.
+    final principalIds = entries
+        .where((t) =>
+            t.transactionType == 'lend_given' ||
+            t.transactionType == 'borrowing_received')
+        .map((t) => t.id)
+        .toList()
+      ..sort();
+    final openingId = principalIds.isEmpty ? null : principalIds.first;
     final active = item.status == 'active';
     final monthly = personalMonthlyInterest(item);
 
@@ -97,7 +106,8 @@ class PersonalDebtDetailsScreen extends ConsumerWidget {
                 _row('${lent ? 'Lent' : 'Borrowed'} in total',
                     CurrencyFormatter.formatPaise(item.initialValuePaise)),
                 if (item.startDate != null)
-                  _row('Date', DateFormatter.formatDate(item.startDate!)),
+                  _row(lent ? 'First lent on' : 'First borrowed on',
+                      DateFormatter.formatDate(item.startDate!)),
                 if (item.maturityDate != null)
                   _row(lent ? 'Expected back by' : 'To be repaid by',
                       DateFormatter.formatDate(item.maturityDate!)),
@@ -121,8 +131,14 @@ class PersonalDebtDetailsScreen extends ConsumerWidget {
               ],
             ),
           ),
+          const SizedBox(height: AppSpacing.md),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.add_rounded),
+            label: Text(lent ? 'Lend more' : 'Borrow more'),
+            onPressed: () => _entry(context, ref, item, more: true),
+          ),
           if (active) ...[
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.sm),
             Row(
               children: [
                 Expanded(
@@ -161,7 +177,10 @@ class PersonalDebtDetailsScreen extends ConsumerWidget {
                   children: [
                     Text(CurrencyFormatter.formatPaise(t.amountPaise),
                         style: AppTypography.titleMedium),
-                    if (t.transactionType == 'interest_paid' ||
+                    if ((t.id != openingId &&
+                            (t.transactionType == 'lend_given' ||
+                                t.transactionType == 'borrowing_received')) ||
+                        t.transactionType == 'interest_paid' ||
                         t.transactionType == 'interest_received' ||
                         t.transactionType == 'lend_repaid' ||
                         t.transactionType == 'debt_repayment')
@@ -270,7 +289,7 @@ class PersonalDebtDetailsScreen extends ConsumerWidget {
       builder: (c) => AlertDialog(
         title: const Text('Delete entry?'),
         content: const Text(
-            'This removes the entry. Repayment entries also restore the outstanding amount.'),
+            'This removes the entry and adjusts the outstanding amount to match.'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(c, false),
@@ -303,7 +322,7 @@ class PersonalDebtDetailsScreen extends ConsumerWidget {
       );
 
   Future<void> _entry(BuildContext context, WidgetRef ref, FinancialItem item,
-      {required bool interest}) async {
+      {bool interest = false, bool more = false}) async {
     final dueAmount = interest ? item.interestDueAmountPaise : null;
     final amount = TextEditingController(
         text: dueAmount == null
@@ -314,9 +333,11 @@ class PersonalDebtDetailsScreen extends ConsumerWidget {
         ? item.interestDueDate!
         : DateTime.now();
     final lent = item.itemType == 'asset';
-    final title = interest
-        ? (lent ? 'Interest received' : 'Interest paid')
-        : (lent ? 'Money returned' : 'Repayment');
+    final title = more
+        ? (lent ? 'Lend more' : 'Borrow more')
+        : interest
+            ? (lent ? 'Interest received' : 'Interest paid')
+            : (lent ? 'Money returned' : 'Repayment');
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
@@ -375,13 +396,23 @@ class PersonalDebtDetailsScreen extends ConsumerWidget {
     notes.dispose();
     if (ok != true || value == null || value <= 0) return;
     try {
-      await ref.read(transactionsDaoProvider).recordPersonalEntry(
-            itemId: item.id,
-            interest: interest,
-            amountPaise: FinancialPrecision.rupeesToPaise(value),
-            date: DateTime(date.year, date.month, date.day),
-            notes: note,
-          );
+      final dao = ref.read(transactionsDaoProvider);
+      if (more) {
+        await dao.addPersonalPrincipal(
+          itemId: item.id,
+          amountPaise: FinancialPrecision.rupeesToPaise(value),
+          date: DateTime(date.year, date.month, date.day),
+          notes: note,
+        );
+        return;
+      }
+      await dao.recordPersonalEntry(
+        itemId: item.id,
+        interest: interest,
+        amountPaise: FinancialPrecision.rupeesToPaise(value),
+        date: DateTime(date.year, date.month, date.day),
+        notes: note,
+      );
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)

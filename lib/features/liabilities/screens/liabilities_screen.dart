@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/asset_categories.dart';
 import '../../../core/formatting/currency_formatter.dart';
+import '../../../core/formatting/date_formatter.dart';
 import '../../../core/providers/database_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -258,6 +259,12 @@ class _LoanCard extends StatelessWidget {
         '$months months left',
       if (closed) 'Fully repaid / closed',
     ].join(' · ');
+    final end = LoanCalculator.maturityDate(item);
+    final dates = [
+      if (item.startDate != null)
+        'Taken ${DateFormatter.formatDate(item.startDate!)}',
+      if (end != null) 'Ends ${DateFormatter.formatDate(end)}',
+    ].join(' · ');
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: FinCard(
@@ -289,6 +296,9 @@ class _LoanCard extends StatelessWidget {
                         style: AppTypography.bodyMedium
                             .copyWith(fontWeight: FontWeight.w600)),
                   ],
+                  if (dates.isNotEmpty)
+                    Text(dates,
+                        style: AppTypography.labelSmall.copyWith(color: muted)),
                 ],
               ),
             ),

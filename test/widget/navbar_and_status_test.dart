@@ -2,7 +2,6 @@ import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 import 'package:finbalance/app.dart';
 import 'package:finbalance/core/providers/database_provider.dart';
-import 'package:finbalance/core/providers/status_bar_provider.dart';
 import 'package:finbalance/database/app_database.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -37,17 +36,6 @@ Future<void> _end(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('status bar setting defaults on and persists', (tester) async {
-    final (db, _) = await _db(tester);
-    await _boot(tester, db);
-    final container =
-        ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
-    expect(container.read(hideStatusBarProvider), true);
-    await container.read(hideStatusBarProvider.notifier).set(false);
-    expect(await db.appSettingsDao.getSetting('hide_status_bar'), 'false');
-    await _end(tester);
-  });
-
   testWidgets(
       'lent, borrowed and loan pages show interest and this-month cards',
       (tester) async {
@@ -61,6 +49,7 @@ void main() {
         person: 'Ravi',
         amountPaise: 10000000,
         date: DateTime.now(),
+        endDate: DateTime(2030, 1, 15),
         rateBasisPoints: 200,
         ratePeriod: 'monthly');
     await db.transactionsDao.openPersonalDebt(
@@ -82,6 +71,8 @@ void main() {
     expect(find.text('INTEREST RECEIVING / MONTH'), findsOneWidget);
     expect(find.text('₹2,000.00'), findsOneWidget);
     expect(find.text('LENT THIS MONTH'), findsOneWidget);
+    expect(find.textContaining('Back by 15 Jan 2030'), findsOneWidget);
+    expect(find.textContaining('Lent '), findsWidgets);
 
     await tester.tap(find.widgetWithText(NavigationDestination, 'Liabilities'));
     await tester.pumpAndSettle();

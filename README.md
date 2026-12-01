@@ -2,9 +2,11 @@
 
 > **FinBalance** is an offline-first, multi-profile personal finance and net worth management application for Android and Web, built with Flutter and SQLite (Drift).
 
-### Current Release Focus (0.31.0)
+### Current Release Focus (0.32.0)
 
-- PPF/SSS monthly deduction plans (to a date or by installments, stop and replace, past dates back-filled). Status cards for lent, borrowed and loan interest per month. Hide phone status bar (on by default, Settings). Maturity dates on deposit cards, Investment tag in Activity, no All chip in Deposits.
+- Lend more / Borrow more on the same person's record (one history, many amounts). Lent, borrowed and loan cards show the date and repayment/end date.
+
+- PPF/SSS monthly deduction plans (to a date or by installments, stop and replace, past dates back-filled). Status cards for lent, borrowed and loan interest per month. Edge-to-edge display (app draws behind the status bar). Maturity dates on deposit cards, Investment tag in Activity, no All chip in Deposits.
 - Deposits use the right ledger categories (PPF, SSS, Fixed & Recurring Deposits). PPF/SSS monthly deductions can start on any past date and can repeat the opening deposit. One deposit type. Deposits are sorted by nearest maturity.
 - PPF and SSS accounts with deposits, voluntary deposits, interest and an optional monthly deduction. Any mutual fund transaction can be edited. FD/RD tenure can be entered in days. The All Assets tab is hidden; unbuilt deposit types say "Coming soon".
 - SIP installment Edit is on the SIP details screen; unused code removed.

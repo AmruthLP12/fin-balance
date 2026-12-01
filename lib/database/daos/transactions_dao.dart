@@ -293,6 +293,45 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
     });
   }
 
+  static const _principalInTypes = {'lend_given', 'borrowing_received'};
+
+  /// Lends or borrows more on the same person's record: one history, many
+  /// amounts and dates. Raises the total and what is outstanding.
+  Future<int> addPersonalPrincipal({
+    required int itemId,
+    required int amountPaise,
+    required DateTime date,
+    String? notes,
+  }) async {
+    if (amountPaise <= 0) throw ArgumentError('Amount must be above zero.');
+    return transaction(() async {
+      final item = await db.financialItemsDao.getItemById(itemId);
+      if (item == null) throw ArgumentError('This entry does not exist.');
+      final lent = item.itemType == 'asset';
+      final id = await insertTransaction(TransactionsCompanion(
+        profileId: Value(item.profileId),
+        financialItemId: Value(itemId),
+        transactionType: Value(lent ? 'lend_given' : 'borrowing_received'),
+        categoryId: Value(item.categoryId),
+        transactionDate: Value(date),
+        amountPaise: Value(amountPaise),
+        netAmountPaise: Value(amountPaise),
+        notes: notes == null || notes.trim().isEmpty
+            ? Value(lent
+                ? 'Lent more to ${item.name}'
+                : 'Borrowed more from ${item.name}')
+            : Value(notes.trim()),
+      ));
+      await db.financialItemsDao.updateItem(item.copyWith(
+        initialValuePaise: item.initialValuePaise + amountPaise,
+        currentValuationPaise: item.currentValuationPaise + amountPaise,
+        status: 'active',
+        updatedAt: DateTime.now().toUtc(),
+      ));
+      return id;
+    });
+  }
+
   /// A payment on an informal debt. Principal reduces what is outstanding
   /// (and closes the debt at zero); interest is only recorded.
   Future<int> recordPersonalEntry({
@@ -362,6 +401,17 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
           await db.financialItemsDao.getItemById(entry.financialItemId!);
       if (item == null) throw ArgumentError('Personal debt does not exist.');
 
+      if (_principalInTypes.contains(entry.transactionType)) {
+        final delta = amountPaise - entry.amountPaise;
+        final left =
+            (item.currentValuationPaise + delta).clamp(0, 1 << 62).toInt();
+        await db.financialItemsDao.updateItem(item.copyWith(
+          initialValuePaise: item.initialValuePaise + delta,
+          currentValuationPaise: left,
+          status: left == 0 ? 'closed' : 'active',
+          updatedAt: DateTime.now().toUtc(),
+        ));
+      }
       final principalTypes = {'lend_repaid', 'debt_repayment'};
       if (principalTypes.contains(entry.transactionType)) {
         final delta = amountPaise - entry.amountPaise;
@@ -399,6 +449,18 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
       if (entry == null || entry.financialItemId == null) return;
       final item =
           await db.financialItemsDao.getItemById(entry.financialItemId!);
+      if (item != null && _principalInTypes.contains(entry.transactionType)) {
+        final left = (item.currentValuationPaise - entry.amountPaise)
+            .clamp(0, 1 << 62)
+            .toInt();
+        await db.financialItemsDao.updateItem(item.copyWith(
+          initialValuePaise:
+              (item.initialValuePaise - entry.amountPaise).clamp(0, 1 << 62),
+          currentValuationPaise: left,
+          status: left == 0 ? 'closed' : 'active',
+          updatedAt: DateTime.now().toUtc(),
+        ));
+      }
       if (item != null &&
           {'lend_repaid', 'debt_repayment'}.contains(entry.transactionType)) {
         final left = (item.currentValuationPaise + entry.amountPaise)

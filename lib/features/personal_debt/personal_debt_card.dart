@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/formatting/currency_formatter.dart';
+import '../../core/formatting/date_formatter.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/fin_card.dart';
@@ -42,6 +43,15 @@ class PersonalDebtCard extends StatelessWidget {
                           '≈ ${CurrencyFormatter.formatPaise(monthly)}/month',
                       ].join(' · '),
                       style: AppTypography.labelSmall.copyWith(color: muted)),
+                  if (item.startDate != null || item.maturityDate != null)
+                    Text(
+                        [
+                          if (item.startDate != null)
+                            '${lent ? 'Lent' : 'Borrowed'} ${DateFormatter.formatDate(item.startDate!)}',
+                          if (item.maturityDate != null)
+                            '${lent ? 'Back by' : 'Repay by'} ${DateFormatter.formatDate(item.maturityDate!)}',
+                        ].join(' · '),
+                        style: AppTypography.labelSmall.copyWith(color: muted)),
                 ],
               ),
             ),

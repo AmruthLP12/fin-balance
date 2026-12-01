@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/constants/app_constants.dart';
 import 'core/providers/database_provider.dart';
 import 'core/providers/nav_auto_refresh.dart';
-import 'core/providers/status_bar_provider.dart';
 import 'core/providers/theme_provider.dart';
 import 'core/theme/app_theme.dart';
 import 'features/navigation/screens/main_scaffold.dart';
@@ -18,7 +17,6 @@ class FinBalanceApp extends ConsumerWidget {
     // Start loading the saved profile at launch, not on first use.
     ref.read(activeProfileIdProvider);
     final themeMode = ref.watch(themeModeProvider);
-    applyStatusBarMode(ref.watch(hideStatusBarProvider));
     final hasSelectedProfile = ref.watch(hasSelectedInitialProfileProvider);
 
     return MaterialApp(

@@ -13,7 +13,6 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/formatting/date_formatter.dart';
 import '../../../core/providers/database_provider.dart';
 import '../../../core/providers/nav_providers.dart';
-import '../../../core/providers/status_bar_provider.dart';
 import '../../../core/providers/theme_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -231,17 +230,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: _showThemePicker,
-                ),
-                SwitchListTile(
-                  secondary: const Icon(Icons.fullscreen_rounded),
-                  title: const Text('Hide status bar',
-                      style: AppTypography.titleMedium),
-                  subtitle: const Text(
-                      'Hides the phone\'s clock, battery and signal bar while the app is open. Swipe down from the top to peek.',
-                      style: AppTypography.bodyMedium),
-                  value: ref.watch(hideStatusBarProvider),
-                  onChanged: (v) =>
-                      ref.read(hideStatusBarProvider.notifier).set(v),
                 ),
               ],
             ),

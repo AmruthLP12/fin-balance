@@ -126,4 +126,39 @@ void main() {
     expect(assetGroups.any((g) => g.value == 'pli'), isFalse);
     expect(assetGroups.any((g) => g.value == 'money_lent'), isTrue);
   });
+
+  test('borrow more on the same person keeps one record and one history',
+      () async {
+    final id = await db.transactionsDao.openPersonalDebt(
+        profileId: 1,
+        lent: false,
+        person: 'Sita',
+        amountPaise: 100000,
+        date: DateTime(2026, 1, 1));
+    final more = await db.transactionsDao.addPersonalPrincipal(
+        itemId: id, amountPaise: 50000, date: DateTime(2026, 3, 1));
+    var item = (await db.financialItemsDao.getItemById(id))!;
+    expect(item.initialValuePaise, 150000);
+    expect(item.currentValuationPaise, 150000);
+
+    await db.transactionsDao.recordPersonalEntry(
+        itemId: id,
+        interest: false,
+        amountPaise: 20000,
+        date: DateTime(2026, 4, 1));
+    await db.transactionsDao.updatePersonalEntry(
+        transactionId: more, amountPaise: 70000, date: DateTime(2026, 3, 2));
+    item = (await db.financialItemsDao.getItemById(id))!;
+    expect(item.initialValuePaise, 170000);
+    expect(item.currentValuationPaise, 150000);
+
+    await db.transactionsDao.deletePersonalEntry(more);
+    item = (await db.financialItemsDao.getItemById(id))!;
+    expect(item.initialValuePaise, 100000);
+    expect(item.currentValuationPaise, 80000);
+    final types = (await db.transactionsDao.getTransactionsByItem(1, id))
+        .map((t) => t.transactionType)
+        .toList();
+    expect(types.where((t) => t == 'borrowing_received').length, 1);
+  });
 }
