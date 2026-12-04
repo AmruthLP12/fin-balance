@@ -7,6 +7,7 @@ import '../../../core/providers/database_provider.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/fin_card.dart';
+import '../../../core/widgets/entry_ledger.dart';
 import '../../../data/assets/deposit_calculator.dart';
 import '../../../data/assets/recurring_deposit_service.dart';
 import '../../../database/app_database.dart';
@@ -164,43 +165,29 @@ class DepositDetailsScreen extends ConsumerWidget {
                 ),
               ],
               const SizedBox(height: AppSpacing.lg),
-              const Text('Transaction history',
-                  style: AppTypography.titleMedium),
-              const SizedBox(height: AppSpacing.xs),
               transactionsAsync.when(
                 loading: () =>
                     const Center(child: CircularProgressIndicator.adaptive()),
                 error: (error, _) =>
                     Text('Could not load transactions: $error'),
-                data: (transactions) => transactions.isEmpty
-                    ? const Text('No deposit payments recorded yet.')
-                    : FinCard(
-                        child: Column(
-                          children: [
-                            for (final (index, transaction)
-                                in transactions.indexed) ...[
-                              if (index > 0) const Divider(height: 1),
-                              ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                title: Text(
-                                  transaction.source ==
-                                          fixedDepositInterestAutoPostSource
-                                      ? 'Interest'
-                                      : (recurring
-                                          ? 'RD installment'
-                                          : 'Deposit'),
-                                ),
-                                subtitle: Text(
-                                  '${DateFormatter.formatDate(transaction.transactionDate)}'
-                                  '${(transaction.notes ?? '').isEmpty ? '' : ' · ${transaction.notes}'}',
-                                ),
-                                trailing: Text(CurrencyFormatter.formatPaise(
-                                    transaction.amountPaise)),
-                              ),
-                            ],
-                          ],
-                        ),
+                data: (transactions) => EntryLedger(
+                  title: 'Transaction history',
+                  investedLabel: recurring ? 'Installments' : 'Invested',
+                  entries: [
+                    for (final t in transactions)
+                      LedgerEntry(
+                        date: t.transactionDate,
+                        interest: t.transactionType == 'interest_received' ||
+                            t.source == fixedDepositInterestAutoPostSource,
+                        title: t.transactionType == 'interest_received' ||
+                                t.source == fixedDepositInterestAutoPostSource
+                            ? 'Interest'
+                            : (recurring ? 'RD installment' : 'Deposit'),
+                        note: t.notes,
+                        amountPaise: t.amountPaise,
                       ),
+                  ],
+                ),
               ),
             ],
           ),

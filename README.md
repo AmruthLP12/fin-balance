@@ -2,7 +2,9 @@
 
 > **FinBalance** is an offline-first, multi-profile personal finance and net worth management application for Android and Web, built with Flutter and SQLite (Drift).
 
-### Current Release Focus (0.33.1)
+### Current Release Focus (0.34.0)
+
+- Deposit pages (PPF, SSS, Bonds, FD, RD, NSC) show transactions with invested and interest in two columns, financial-year separators with totals, and a type and year filter. Family overview has a compact header and an eye icon to hide amounts.
 
 - The FD tab's + offers FD, NSC and Bonds. NSC works like an FD; Bonds is the RBI Floating Rate Savings Bond 2020 (min ₹1,000, 7 years, interest entered by hand like SSS).
 

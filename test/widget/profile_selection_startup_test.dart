@@ -48,6 +48,16 @@ void main() {
     expect(find.text('John Doe'), findsOneWidget);
     expect(find.text('Manage Family Profiles'), findsOneWidget);
 
+    // The eye icon masks the amounts and the choice is remembered.
+    expect(find.text('₹ ••••••'), findsNothing);
+    await tester.tap(find.byTooltip('Hide amounts'));
+    await tester.pumpAndSettle();
+    expect(find.text('₹ ••••••'), findsWidgets);
+    expect(await db.appSettingsDao.getSetting('hide_amounts'), 'true');
+    await tester.tap(find.byTooltip('Show amounts'));
+    await tester.pumpAndSettle();
+    expect(find.text('₹ ••••••'), findsNothing);
+
     // Tap Profile Card
     await tester.tap(find.text('John Doe'));
     await tester.pumpAndSettle();

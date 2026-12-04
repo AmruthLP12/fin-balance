@@ -5,6 +5,17 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.34.0] - 2026-12-04
+
+### Added
+
+- **Transactions section on every deposit page** (PPF, SSS, Bonds, FD, RD, NSC): money paid in and interest earned sit in two side-by-side columns, grouped under **financial year** headings (April to March) that show that year's totals. A **All / Invested / Interest** filter and a **year filter** (when there is more than one year) narrow the list. PPF/SSS/Bond entries keep their edit and delete menu.
+- **Hide amounts.** An eye icon on the family overview screen masks every amount (₹ ••••••) and shows them again; the choice is remembered.
+
+### Changed
+
+- **Family overview screen is more compact.** The logo moved into the top bar next to the icons, removing the empty space above, so the overview card and more profiles are visible without scrolling.
+
 ## [0.33.1] - 2026-12-01
 
 ### Changed

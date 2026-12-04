@@ -11,6 +11,7 @@ import '../../core/widgets/fin_card.dart';
 import '../../database/app_database.dart';
 import '../../database/precision/financial_precision.dart';
 import 'savings_form.dart';
+import '../../core/widgets/entry_ledger.dart';
 import 'savings_plan_dialog.dart';
 
 const _depositType = 'investment_purchase';
@@ -154,37 +155,32 @@ class SavingsDetailsScreen extends ConsumerWidget {
                 ),
           ],
           const SizedBox(height: AppSpacing.md),
-          const Text('History', style: AppTypography.titleMedium),
-          const SizedBox(height: AppSpacing.xs),
-          if (entries.isEmpty)
-            const Text('Nothing recorded yet.')
-          else
-            for (final t in entries)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(_entryLabel(t.transactionType)),
-                subtitle: Text(DateFormatter.formatDate(t.transactionDate) +
-                    ((t.notes ?? '').isEmpty ? '' : ' · ${t.notes}')),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(CurrencyFormatter.formatPaise(t.amountPaise),
-                        style: AppTypography.titleMedium),
-                    PopupMenuButton<String>(
-                      icon: const Icon(Icons.more_vert_rounded, size: 18),
-                      padding: EdgeInsets.zero,
-                      onSelected: (a) => a == 'edit'
-                          ? _edit(context, ref, t)
-                          : _deleteEntry(context, ref, t),
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(value: 'edit', child: Text('Edit entry')),
-                        PopupMenuItem(
-                            value: 'delete', child: Text('Delete entry')),
-                      ],
-                    ),
-                  ],
+          EntryLedger(
+            title: 'History',
+            investedLabel: item.subType == 'bond' ? 'Invested' : 'Deposits',
+            entries: [
+              for (final t in entries)
+                LedgerEntry(
+                  date: t.transactionDate,
+                  interest: t.transactionType == _interestType,
+                  title: _entryLabel(t.transactionType),
+                  note: t.notes,
+                  amountPaise: t.amountPaise,
+                  menu: PopupMenuButton<String>(
+                    icon: const Icon(Icons.more_vert_rounded, size: 18),
+                    padding: EdgeInsets.zero,
+                    onSelected: (a) => a == 'edit'
+                        ? _edit(context, ref, t)
+                        : _deleteEntry(context, ref, t),
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(value: 'edit', child: Text('Edit entry')),
+                      PopupMenuItem(
+                          value: 'delete', child: Text('Delete entry')),
+                    ],
+                  ),
                 ),
-              ),
+            ],
+          ),
         ],
       ),
     );

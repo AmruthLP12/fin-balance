@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/formatting/currency_formatter.dart';
 import '../../../core/providers/database_provider.dart';
+import '../../../core/providers/hide_amounts_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
@@ -39,6 +40,8 @@ class ProfileSelectionScreen extends ConsumerWidget {
         0, (sum, item) => sum + item.currentValuationPaise);
     final familyNetWorthPaise =
         totalFamilyAssetsPaise - totalFamilyLiabilitiesPaise;
+    final hide = ref.watch(hideAmountsProvider);
+    String money(String text) => hide ? '₹ ••••••' : text;
 
     return Scaffold(
       appBar: AppBar(
@@ -46,8 +49,20 @@ class ProfileSelectionScreen extends ConsumerWidget {
         backgroundColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
-        toolbarHeight: 44,
+        toolbarHeight: 52,
+        titleSpacing: AppSpacing.lg,
+        title: const Align(
+          alignment: Alignment.centerLeft,
+          child: FinBalanceLogo(size: 30, showText: true),
+        ),
         actions: [
+          IconButton(
+            tooltip: hide ? 'Show amounts' : 'Hide amounts',
+            icon: Icon(hide
+                ? Icons.visibility_off_outlined
+                : Icons.visibility_outlined),
+            onPressed: () => ref.read(hideAmountsProvider.notifier).toggle(),
+          ),
           IconButton(
             tooltip: 'Support',
             icon: const Icon(Icons.favorite_border_rounded),
@@ -80,20 +95,10 @@ class ProfileSelectionScreen extends ConsumerWidget {
                     padding: AppSpacing.screenPadding,
                     sliver: SliverList(
                       delegate: SliverChildListDelegate([
-                        const SizedBox(height: AppSpacing.md),
-                        // Brand Logo Header (No close X button)
-                        const Center(
-                          child: FinBalanceLogo(
-                            size: 56,
-                            showText: true,
-                            showTagline: true,
-                            axis: Axis.vertical,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.lg),
-
+                        const SizedBox(height: AppSpacing.xs),
                         // Family-Wide Financial Overview Card
                         _buildFamilyOverviewCard(
+                          money: money,
                           isDark: isDark,
                           netWorthPaise: familyNetWorthPaise,
                           assetsPaise: totalFamilyAssetsPaise,
@@ -157,6 +162,7 @@ class ProfileSelectionScreen extends ConsumerWidget {
                               context: context,
                               ref: ref,
                               profile: profile,
+                              money: money,
                               isDark: isDark,
                               assetsPaise: profileAssets,
                               liabilitiesPaise: profileLiabilities,
@@ -203,6 +209,7 @@ class ProfileSelectionScreen extends ConsumerWidget {
   }
 
   Widget _buildFamilyOverviewCard({
+    required String Function(String) money,
     required bool isDark,
     required int netWorthPaise,
     required int assetsPaise,
@@ -265,7 +272,7 @@ class ProfileSelectionScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      CurrencyFormatter.formatPaiseCompact(assetsPaise),
+                      money(CurrencyFormatter.formatPaiseCompact(assetsPaise)),
                       style: AppTypography.titleMedium.copyWith(
                         fontWeight: FontWeight.bold,
                         color: AppColors.asset,
@@ -292,8 +299,8 @@ class ProfileSelectionScreen extends ConsumerWidget {
                       spacing: 4,
                       children: [
                         Text(
-                          CurrencyFormatter.formatPaiseCompact(
-                              liabilitiesPaise),
+                          money(CurrencyFormatter.formatPaiseCompact(
+                              liabilitiesPaise)),
                           style: AppTypography.titleMedium.copyWith(
                             fontWeight: FontWeight.bold,
                             color: AppColors.liability,
@@ -320,7 +327,7 @@ class ProfileSelectionScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            CurrencyFormatter.formatPaiseCompact(netWorthPaise),
+            money(CurrencyFormatter.formatPaiseCompact(netWorthPaise)),
             textAlign: TextAlign.center,
             style: AppTypography.headlineLarge.copyWith(
               fontWeight: FontWeight.w800,
@@ -338,6 +345,7 @@ class ProfileSelectionScreen extends ConsumerWidget {
     required BuildContext context,
     required WidgetRef ref,
     required FinancialProfile profile,
+    required String Function(String) money,
     required bool isDark,
     required int assetsPaise,
     required int liabilitiesPaise,
@@ -406,7 +414,7 @@ class ProfileSelectionScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      CurrencyFormatter.formatPaise(netWorthPaise),
+                      money(CurrencyFormatter.formatPaise(netWorthPaise)),
                       style: AppTypography.bodyMedium.copyWith(
                         fontWeight: FontWeight.bold,
                         color: isDark
@@ -432,7 +440,7 @@ class ProfileSelectionScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      CurrencyFormatter.formatPaiseCompact(assetsPaise),
+                      money(CurrencyFormatter.formatPaiseCompact(assetsPaise)),
                       style: AppTypography.bodyMedium.copyWith(
                         fontWeight: FontWeight.w600,
                         color: AppColors.asset,
@@ -456,7 +464,8 @@ class ProfileSelectionScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      CurrencyFormatter.formatPaiseCompact(liabilitiesPaise),
+                      money(CurrencyFormatter.formatPaiseCompact(
+                          liabilitiesPaise)),
                       style: AppTypography.bodyMedium.copyWith(
                         fontWeight: FontWeight.w600,
                         color: isDark
