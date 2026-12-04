@@ -138,6 +138,12 @@ class AppDatabase extends _$AppDatabase {
       },
       beforeOpen: (details) async {
         await customStatement('PRAGMA foreign_keys = ON');
+        // 0.35.0 raised the version without an upgrade step, so some phones are
+        // at version 9 with no NPS tables. createTable is IF NOT EXISTS.
+        final m = createMigrator();
+        await m.createTable(npsSchemes);
+        await m.createTable(npsAllocations);
+        await m.createTable(npsLots);
         await _migrateRetirementCategory();
       },
     );

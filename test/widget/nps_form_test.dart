@@ -1,6 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:finbalance/core/providers/database_provider.dart';
 import 'package:finbalance/database/app_database.dart';
+import 'package:finbalance/core/theme/app_theme.dart';
 import 'package:finbalance/data/nps/nps_service.dart';
 import 'package:finbalance/features/nps/nps_form.dart';
 import 'package:finbalance/features/nps/nps_providers.dart';
@@ -26,7 +27,8 @@ void main() {
         databaseProvider.overrideWithValue(db),
         npsServiceProvider.overrideWithValue(NpsService(db, client: _Fake())),
       ],
-      child: const MaterialApp(home: NpsFormScreen()),
+      child:
+          MaterialApp(theme: AppTheme.lightTheme, home: const NpsFormScreen()),
     ));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Add NPS'), findsOneWidget);

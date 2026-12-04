@@ -19,12 +19,12 @@ void main() {
       'PPF',
       'SSS',
       'NSC',
+      'Bonds',
+      'NPS',
       'Tax Saving Bond',
       'KVP',
       'EPF',
-      'Bonds',
       'Gold',
-      'NPS',
       'Insurance',
     ]);
     expect(groupOf('frd', assetGroups).value, 'other_deposit');

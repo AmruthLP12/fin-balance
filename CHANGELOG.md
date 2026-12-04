@@ -5,10 +5,12 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.35.1] - 2026-12-04
+## [0.35.2] - 2026-12-04
 
 ### Fixed
 
+- Phones that already installed 0.35.0 stayed on a blank NPS screen; the NPS tables are now checked and created every time the app opens.
+- Deposit chips now list the built ones first (FD, RD, PPF, SSS, NSC, Bonds, NPS), so NPS and Bonds no longer need a long scroll.
 - Opening NPS (the + Add NPS button) showed a blank screen on phones that already had the app, because the NPS tables were only created on fresh installs. Existing installs now get them on first launch; no data is lost.
 
 ## [0.35.0] - 2026-12-04
