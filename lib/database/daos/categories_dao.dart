@@ -59,6 +59,7 @@ class CategoriesDao extends DatabaseAccessor<AppDatabase>
     'bond': 'Bonds',
     'ppf': 'PPF',
     'sss': 'SSS',
+    'nps': 'NPS',
   };
 
   /// Category id for a holding of [subType] (falls back to the first asset category).

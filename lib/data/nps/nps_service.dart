@@ -1,0 +1,242 @@
+import 'package:dio/dio.dart';
+import 'package:drift/drift.dart';
+
+import '../../database/app_database.dart';
+
+/// NAVs are rupees x 1,000,000 and units x 1,000,000, so
+/// units = paise x 1e8 / nav and paise = units x nav / 1e8.
+const _scale = 100000000;
+
+int unitsMicroFor(int amountPaise, int navMicro) =>
+    amountPaise * _scale ~/ navMicro;
+int valuePaiseFor(int unitsMicro, int navMicro) =>
+    unitsMicro * navMicro ~/ _scale;
+
+/// Splits [amountPaise] by whole percentages; the rounding rest goes to the
+/// first scheme so the parts always add up to the amount.
+Map<String, int> splitByPercent(int amountPaise, Map<String, int> percents) {
+  final out = {
+    for (final e in percents.entries) e.key: amountPaise * e.value ~/ 100
+  };
+  final rest = amountPaise - out.values.fold<int>(0, (a, b) => a + b);
+  if (out.isNotEmpty) out[out.keys.first] = out[out.keys.first]! + rest;
+  return out;
+}
+
+int _micro(num nav) => (nav * 1000000).round();
+
+/// NPS NAVs from npsnav.in (data is CC BY-NC 4.0: fine for a personal app).
+// ponytail: direct fetch; move behind the fin-balance-prices Worker if the
+// app is ever distributed widely.
+class NpsNavClient {
+  NpsNavClient({Dio? dio})
+      : _dio = dio ??
+            Dio(BaseOptions(
+              baseUrl: 'https://npsnav.in/api',
+              connectTimeout: const Duration(seconds: 12),
+              receiveTimeout: const Duration(seconds: 20),
+            ));
+  final Dio _dio;
+
+  Future<List<dynamic>> _data(String path) async {
+    final r = await _dio.get<dynamic>(path);
+    return (r.data as Map)['data'] as List;
+  }
+
+  /// Every scheme with its latest NAV.
+  Future<List<({String code, String name, int? navMicro})>> schemes() async {
+    final names = await _data('/schemes');
+    final navs = {
+      for (final e in await _data('/latest-min'))
+        (e as List)[0] as String: e[1] as num
+    };
+    return [
+      for (final e in names)
+        (
+          code: (e as List)[0] as String,
+          name: e[1] as String,
+          navMicro: navs[e[0]] == null ? null : _micro(navs[e[0]]!),
+        )
+    ];
+  }
+
+  /// The NAV in force on [date] (the latest one on or before it), or null.
+  Future<int?> navOn(String code, DateTime date) async {
+    final rows = await _data('/historical/$code');
+    for (final e in rows) {
+      final p = (e['date'] as String).split('-'); // DD-MM-YYYY, newest first
+      final d = DateTime(int.parse(p[2]), int.parse(p[1]), int.parse(p[0]));
+      if (!d.isAfter(date)) return _micro(e['nav'] as num);
+    }
+    return null;
+  }
+}
+
+class NpsService {
+  NpsService(this.db, {NpsNavClient? client}) : _client = client;
+  final AppDatabase db;
+  NpsNavClient? _client;
+  NpsNavClient get client => _client ??= NpsNavClient();
+
+  /// Loads the scheme list and latest NAVs, then revalues every NPS account.
+  Future<void> refreshNavs() async {
+    final list = await client.schemes();
+    final now = DateTime.now();
+    await db.batch((b) => b.insertAllOnConflictUpdate(db.npsSchemes, [
+          for (final s in list)
+            NpsSchemesCompanion.insert(
+                code: s.code,
+                name: s.name,
+                navMicro: Value(s.navMicro),
+                navDate: Value(s.navMicro == null ? null : now)),
+        ]));
+    final items = await (db.select(db.financialItems)
+          ..where((t) => t.subType.equals('nps')))
+        .get();
+    for (final i in items) {
+      await recalc(i.id);
+    }
+  }
+
+  Future<bool> hasAccounts() async => (await (db.select(db.financialItems)
+            ..where((t) => t.subType.equals('nps'))
+            ..limit(1))
+          .get())
+      .isNotEmpty;
+
+  Future<int> createAccount({
+    required int profileId,
+    required String name,
+    required Map<String, int> percents,
+    String? notes,
+  }) async {
+    _checkPercents(percents);
+    return db.transaction(() async {
+      final id = await db.financialItemsDao.insertItem(FinancialItemsCompanion(
+        profileId: Value(profileId),
+        name: Value(name),
+        itemType: const Value('asset'),
+        subType: const Value('nps'),
+        categoryId: Value(await db.categoriesDao.categoryIdForSubType('nps')),
+        startDate: Value(DateTime.now()),
+        notes: notes == null || notes.trim().isEmpty
+            ? const Value.absent()
+            : Value(notes.trim()),
+      ));
+      await _writeAllocation(id, percents);
+      return id;
+    });
+  }
+
+  /// Changes the split for FUTURE contributions only.
+  Future<void> saveAllocation(int itemId, Map<String, int> percents) async {
+    _checkPercents(percents);
+    await db.transaction(() => _writeAllocation(itemId, percents));
+  }
+
+  void _checkPercents(Map<String, int> p) {
+    if (p.isEmpty || p.values.any((v) => v <= 0)) {
+      throw ArgumentError('Pick at least one scheme with a percentage.');
+    }
+    if (p.values.fold<int>(0, (a, b) => a + b) != 100) {
+      throw ArgumentError('Percentages must total exactly 100.');
+    }
+  }
+
+  Future<void> _writeAllocation(int itemId, Map<String, int> p) async {
+    await (db.delete(db.npsAllocations)..where((t) => t.itemId.equals(itemId)))
+        .go();
+    for (final e in p.entries) {
+      await db.into(db.npsAllocations).insert(NpsAllocationsCompanion.insert(
+          itemId: itemId, schemeCode: e.key, percent: e.value));
+    }
+  }
+
+  Future<Map<String, int>> allocation(int itemId) async => {
+        for (final a in await (db.select(db.npsAllocations)
+              ..where((t) => t.itemId.equals(itemId)))
+            .get())
+          a.schemeCode: a.percent
+      };
+
+  /// Records one contribution, split by the account's current percentages.
+  /// [navs] gives the NAV (x 1,000,000) for each scheme on [date].
+  Future<int> addContribution({
+    required int itemId,
+    required int amountPaise,
+    required DateTime date,
+    required Map<String, int> navs,
+    String? notes,
+  }) async {
+    if (amountPaise <= 0) throw ArgumentError('Amount must be above zero.');
+    final percents = await allocation(itemId);
+    final parts = splitByPercent(amountPaise, percents);
+    for (final code in parts.keys) {
+      if ((navs[code] ?? 0) <= 0) throw ArgumentError('Missing NAV for $code.');
+    }
+    return db.transaction(() async {
+      final item = await db.financialItemsDao.getItemById(itemId);
+      if (item == null) throw ArgumentError('Account does not exist.');
+      final txn =
+          await db.transactionsDao.insertTransaction(TransactionsCompanion(
+        profileId: Value(item.profileId),
+        financialItemId: Value(itemId),
+        transactionType: const Value('investment_purchase'),
+        categoryId: Value(item.categoryId),
+        transactionDate: Value(date),
+        amountPaise: Value(amountPaise),
+        netAmountPaise: Value(amountPaise),
+        notes: notes == null || notes.trim().isEmpty
+            ? const Value.absent()
+            : Value(notes.trim()),
+      ));
+      for (final e in parts.entries) {
+        if (e.value <= 0) continue;
+        await db.into(db.npsLots).insert(NpsLotsCompanion.insert(
+            itemId: itemId,
+            transactionId: txn,
+            schemeCode: e.key,
+            amountPaise: e.value,
+            navMicro: navs[e.key]!,
+            unitsMicro: unitsMicroFor(e.value, navs[e.key]!)));
+      }
+      await recalc(itemId);
+      return txn;
+    });
+  }
+
+  Future<void> deleteContribution(int itemId, int transactionId) async {
+    await db.transaction(() async {
+      await (db.delete(db.npsLots)
+            ..where((t) => t.transactionId.equals(transactionId)))
+          .go();
+      await db.transactionsDao.deleteTransaction(transactionId);
+      await recalc(itemId);
+    });
+  }
+
+  /// Invested = all contributions; value = units x each scheme's latest NAV.
+  Future<void> recalc(int itemId) async {
+    final item = await db.financialItemsDao.getItemById(itemId);
+    if (item == null) return;
+    final lots = await (db.select(db.npsLots)
+          ..where((t) => t.itemId.equals(itemId))
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+        .get();
+    final latest = {
+      for (final s in await db.select(db.npsSchemes).get())
+        if (s.navMicro != null) s.code: s.navMicro!
+    };
+    var invested = 0, value = 0;
+    for (final l in lots) {
+      invested += l.amountPaise;
+      // No fresh NAV yet: value at the NAV it was bought at.
+      value += valuePaiseFor(l.unitsMicro, latest[l.schemeCode] ?? l.navMicro);
+    }
+    await db.financialItemsDao.updateItem(item.copyWith(
+      initialValuePaise: invested,
+      currentValuationPaise: value,
+      updatedAt: DateTime.now().toUtc(),
+    ));
+  }
+}

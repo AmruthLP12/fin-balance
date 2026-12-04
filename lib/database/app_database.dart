@@ -28,6 +28,7 @@ import 'tables/swp_plans.dart';
 import 'tables/swp_schedule_periods.dart';
 import 'tables/transactions.dart';
 import 'tables/valuation_history.dart';
+import 'tables/nps.dart';
 
 part 'app_database.g.dart';
 
@@ -51,6 +52,9 @@ part 'app_database.g.dart';
     SwpPlans,
     SwpSchedulePeriods,
     SwpInstallments,
+    NpsSchemes,
+    NpsAllocations,
+    NpsLots,
   ],
   daos: [
     ProfilesDao,
@@ -73,7 +77,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration {

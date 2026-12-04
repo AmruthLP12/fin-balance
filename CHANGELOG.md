@@ -5,6 +5,15 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.35.0] - 2026-12-04
+
+### Added
+
+- **NPS** under Deposits. Create an NPS account, pick several schemes and give each a percentage (must total exactly 100). Nothing is credited automatically: add each contribution by hand (amount and date, past dates allowed). It is split by the percentages, each part is converted to units using that scheme's NAV on that date (fetched, or typed in if offline), and the account shows invested, current value and gain.
+- Changing the split affects only contributions added afterwards; earlier ones keep the split and NAV they were made with. Contributions are listed by financial year and can be deleted.
+- NPS NAVs refresh with the mutual fund NAV refresh (app open / resume after 3:00 AM) and with a Refresh button on the NPS page. Source: npsnav.in (data licensed CC BY-NC 4.0).
+- Privacy policy updated to mention NPS NAV downloads (still no personal data sent).
+
 ## [0.34.0] - 2026-12-04
 
 ### Added

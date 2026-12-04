@@ -2,7 +2,9 @@
 
 > **FinBalance** is an offline-first, multi-profile personal finance and net worth management application for Android and Web, built with Flutter and SQLite (Drift).
 
-### Current Release Focus (0.34.0)
+### Current Release Focus (0.35.0)
+
+- NPS accounts under Deposits: several schemes with percentages totalling 100, contributions added by hand (past dates allowed) and split into units by NAV on the date; NAVs refresh with the mutual fund refresh. Changing the split affects only new contributions.
 
 - Deposit pages (PPF, SSS, Bonds, FD, RD, NSC) show transactions with invested and interest in two columns, financial-year separators with totals, and a type and year filter. Family overview has a compact header and an eye icon to hide amounts.
 

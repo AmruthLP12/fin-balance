@@ -1,0 +1,27 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:drift/drift.dart';
+
+import '../../core/providers/database_provider.dart';
+import '../../data/nps/nps_service.dart';
+import '../../database/app_database.dart';
+
+final npsServiceProvider =
+    Provider<NpsService>((ref) => NpsService(ref.watch(databaseProvider)));
+
+final npsSchemesProvider = StreamProvider<List<NpsScheme>>((ref) {
+  final db = ref.watch(databaseProvider);
+  return (db.select(db.npsSchemes)..orderBy([(t) => OrderingTerm.asc(t.name)]))
+      .watch();
+});
+
+final npsLotsProvider = StreamProvider.family<List<NpsLot>, int>((ref, id) {
+  final db = ref.watch(databaseProvider);
+  return (db.select(db.npsLots)..where((t) => t.itemId.equals(id))).watch();
+});
+
+final npsAllocationProvider =
+    StreamProvider.family<List<NpsAllocation>, int>((ref, id) {
+  final db = ref.watch(databaseProvider);
+  return (db.select(db.npsAllocations)..where((t) => t.itemId.equals(id)))
+      .watch();
+});

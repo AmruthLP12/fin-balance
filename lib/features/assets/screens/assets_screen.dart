@@ -1,3 +1,4 @@
+import '../../nps/nps_details_screen.dart';
 import '../../../core/providers/daily_pnl.dart';
 import '../../personal_debt/flow_status_card.dart';
 import '../../personal_debt/personal_debt_card.dart';
@@ -428,6 +429,9 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
       onTap: () {
         if (item.subType == 'other_asset') {
           PersonalDebtForm.show(context, lent: true, item: item);
+        } else if (item.subType == 'nps') {
+          Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => NpsDetailsScreen(itemId: item.id)));
         } else if (item.subType == 'ppf' ||
             item.subType == 'sss' ||
             item.subType == 'bond') {
@@ -819,7 +823,7 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
               ? 'No Deposits Added'
               : 'No ${categoryLabel(_subFilter)} Added',
           description: add == null
-              ? 'FD, RD, PPF, SSS, NSC and Bonds for $profileName will appear here.'
+              ? 'FD, RD, PPF, SSS, NSC, Bonds and NPS for $profileName will appear here.'
               : 'Tap + ${add.label} to add one for $profileName.',
         );
       case 'money_lent':

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../nps/nps_form.dart';
 import '../savings/savings_form.dart';
 import 'screens/deposit_form_screen.dart';
 
@@ -31,6 +32,7 @@ import 'screens/deposit_form_screen.dart';
           label: 'Add SSS',
           open: (c) => SavingsFormScreen.show(c, subType: 'sss')
         ),
+      'nps' => (label: 'Add NPS', open: (c) => NpsFormScreen.show(c)),
       _ => null,
     };
 
@@ -42,7 +44,8 @@ const depositChipsBuilt = {
   'ppf',
   'sss',
   'nsc',
-  'bond'
+  'bond',
+  'nps'
 };
 
 Future<void> _pickFixedKind(

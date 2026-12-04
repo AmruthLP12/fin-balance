@@ -11348,6 +11348,907 @@ class SwpInstallmentsCompanion extends UpdateCompanion<SwpInstallment> {
   }
 }
 
+class $NpsSchemesTable extends NpsSchemes
+    with TableInfo<$NpsSchemesTable, NpsScheme> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $NpsSchemesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _codeMeta = const VerificationMeta('code');
+  @override
+  late final GeneratedColumn<String> code = GeneratedColumn<String>(
+      'code', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+      'name', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _navMicroMeta =
+      const VerificationMeta('navMicro');
+  @override
+  late final GeneratedColumn<int> navMicro = GeneratedColumn<int>(
+      'nav_micro', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _navDateMeta =
+      const VerificationMeta('navDate');
+  @override
+  late final GeneratedColumn<DateTime> navDate = GeneratedColumn<DateTime>(
+      'nav_date', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  @override
+  List<GeneratedColumn> get $columns => [code, name, navMicro, navDate];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'nps_schemes';
+  @override
+  VerificationContext validateIntegrity(Insertable<NpsScheme> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('code')) {
+      context.handle(
+          _codeMeta, code.isAcceptableOrUnknown(data['code']!, _codeMeta));
+    } else if (isInserting) {
+      context.missing(_codeMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+          _nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('nav_micro')) {
+      context.handle(_navMicroMeta,
+          navMicro.isAcceptableOrUnknown(data['nav_micro']!, _navMicroMeta));
+    }
+    if (data.containsKey('nav_date')) {
+      context.handle(_navDateMeta,
+          navDate.isAcceptableOrUnknown(data['nav_date']!, _navDateMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {code};
+  @override
+  NpsScheme map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return NpsScheme(
+      code: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}code'])!,
+      name: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
+      navMicro: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}nav_micro']),
+      navDate: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}nav_date']),
+    );
+  }
+
+  @override
+  $NpsSchemesTable createAlias(String alias) {
+    return $NpsSchemesTable(attachedDatabase, alias);
+  }
+}
+
+class NpsScheme extends DataClass implements Insertable<NpsScheme> {
+  final String code;
+  final String name;
+  final int? navMicro;
+  final DateTime? navDate;
+  const NpsScheme(
+      {required this.code, required this.name, this.navMicro, this.navDate});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['code'] = Variable<String>(code);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || navMicro != null) {
+      map['nav_micro'] = Variable<int>(navMicro);
+    }
+    if (!nullToAbsent || navDate != null) {
+      map['nav_date'] = Variable<DateTime>(navDate);
+    }
+    return map;
+  }
+
+  NpsSchemesCompanion toCompanion(bool nullToAbsent) {
+    return NpsSchemesCompanion(
+      code: Value(code),
+      name: Value(name),
+      navMicro: navMicro == null && nullToAbsent
+          ? const Value.absent()
+          : Value(navMicro),
+      navDate: navDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(navDate),
+    );
+  }
+
+  factory NpsScheme.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return NpsScheme(
+      code: serializer.fromJson<String>(json['code']),
+      name: serializer.fromJson<String>(json['name']),
+      navMicro: serializer.fromJson<int?>(json['navMicro']),
+      navDate: serializer.fromJson<DateTime?>(json['navDate']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'code': serializer.toJson<String>(code),
+      'name': serializer.toJson<String>(name),
+      'navMicro': serializer.toJson<int?>(navMicro),
+      'navDate': serializer.toJson<DateTime?>(navDate),
+    };
+  }
+
+  NpsScheme copyWith(
+          {String? code,
+          String? name,
+          Value<int?> navMicro = const Value.absent(),
+          Value<DateTime?> navDate = const Value.absent()}) =>
+      NpsScheme(
+        code: code ?? this.code,
+        name: name ?? this.name,
+        navMicro: navMicro.present ? navMicro.value : this.navMicro,
+        navDate: navDate.present ? navDate.value : this.navDate,
+      );
+  NpsScheme copyWithCompanion(NpsSchemesCompanion data) {
+    return NpsScheme(
+      code: data.code.present ? data.code.value : this.code,
+      name: data.name.present ? data.name.value : this.name,
+      navMicro: data.navMicro.present ? data.navMicro.value : this.navMicro,
+      navDate: data.navDate.present ? data.navDate.value : this.navDate,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('NpsScheme(')
+          ..write('code: $code, ')
+          ..write('name: $name, ')
+          ..write('navMicro: $navMicro, ')
+          ..write('navDate: $navDate')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(code, name, navMicro, navDate);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is NpsScheme &&
+          other.code == this.code &&
+          other.name == this.name &&
+          other.navMicro == this.navMicro &&
+          other.navDate == this.navDate);
+}
+
+class NpsSchemesCompanion extends UpdateCompanion<NpsScheme> {
+  final Value<String> code;
+  final Value<String> name;
+  final Value<int?> navMicro;
+  final Value<DateTime?> navDate;
+  final Value<int> rowid;
+  const NpsSchemesCompanion({
+    this.code = const Value.absent(),
+    this.name = const Value.absent(),
+    this.navMicro = const Value.absent(),
+    this.navDate = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  NpsSchemesCompanion.insert({
+    required String code,
+    required String name,
+    this.navMicro = const Value.absent(),
+    this.navDate = const Value.absent(),
+    this.rowid = const Value.absent(),
+  })  : code = Value(code),
+        name = Value(name);
+  static Insertable<NpsScheme> custom({
+    Expression<String>? code,
+    Expression<String>? name,
+    Expression<int>? navMicro,
+    Expression<DateTime>? navDate,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (code != null) 'code': code,
+      if (name != null) 'name': name,
+      if (navMicro != null) 'nav_micro': navMicro,
+      if (navDate != null) 'nav_date': navDate,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  NpsSchemesCompanion copyWith(
+      {Value<String>? code,
+      Value<String>? name,
+      Value<int?>? navMicro,
+      Value<DateTime?>? navDate,
+      Value<int>? rowid}) {
+    return NpsSchemesCompanion(
+      code: code ?? this.code,
+      name: name ?? this.name,
+      navMicro: navMicro ?? this.navMicro,
+      navDate: navDate ?? this.navDate,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (code.present) {
+      map['code'] = Variable<String>(code.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (navMicro.present) {
+      map['nav_micro'] = Variable<int>(navMicro.value);
+    }
+    if (navDate.present) {
+      map['nav_date'] = Variable<DateTime>(navDate.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('NpsSchemesCompanion(')
+          ..write('code: $code, ')
+          ..write('name: $name, ')
+          ..write('navMicro: $navMicro, ')
+          ..write('navDate: $navDate, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $NpsAllocationsTable extends NpsAllocations
+    with TableInfo<$NpsAllocationsTable, NpsAllocation> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $NpsAllocationsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _itemIdMeta = const VerificationMeta('itemId');
+  @override
+  late final GeneratedColumn<int> itemId = GeneratedColumn<int>(
+      'item_id', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints:
+          'NOT NULL REFERENCES financial_items(id) ON DELETE CASCADE');
+  static const VerificationMeta _schemeCodeMeta =
+      const VerificationMeta('schemeCode');
+  @override
+  late final GeneratedColumn<String> schemeCode = GeneratedColumn<String>(
+      'scheme_code', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _percentMeta =
+      const VerificationMeta('percent');
+  @override
+  late final GeneratedColumn<int> percent = GeneratedColumn<int>(
+      'percent', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [itemId, schemeCode, percent];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'nps_allocations';
+  @override
+  VerificationContext validateIntegrity(Insertable<NpsAllocation> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('item_id')) {
+      context.handle(_itemIdMeta,
+          itemId.isAcceptableOrUnknown(data['item_id']!, _itemIdMeta));
+    } else if (isInserting) {
+      context.missing(_itemIdMeta);
+    }
+    if (data.containsKey('scheme_code')) {
+      context.handle(
+          _schemeCodeMeta,
+          schemeCode.isAcceptableOrUnknown(
+              data['scheme_code']!, _schemeCodeMeta));
+    } else if (isInserting) {
+      context.missing(_schemeCodeMeta);
+    }
+    if (data.containsKey('percent')) {
+      context.handle(_percentMeta,
+          percent.isAcceptableOrUnknown(data['percent']!, _percentMeta));
+    } else if (isInserting) {
+      context.missing(_percentMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {itemId, schemeCode};
+  @override
+  NpsAllocation map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return NpsAllocation(
+      itemId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}item_id'])!,
+      schemeCode: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}scheme_code'])!,
+      percent: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}percent'])!,
+    );
+  }
+
+  @override
+  $NpsAllocationsTable createAlias(String alias) {
+    return $NpsAllocationsTable(attachedDatabase, alias);
+  }
+}
+
+class NpsAllocation extends DataClass implements Insertable<NpsAllocation> {
+  final int itemId;
+  final String schemeCode;
+  final int percent;
+  const NpsAllocation(
+      {required this.itemId, required this.schemeCode, required this.percent});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['item_id'] = Variable<int>(itemId);
+    map['scheme_code'] = Variable<String>(schemeCode);
+    map['percent'] = Variable<int>(percent);
+    return map;
+  }
+
+  NpsAllocationsCompanion toCompanion(bool nullToAbsent) {
+    return NpsAllocationsCompanion(
+      itemId: Value(itemId),
+      schemeCode: Value(schemeCode),
+      percent: Value(percent),
+    );
+  }
+
+  factory NpsAllocation.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return NpsAllocation(
+      itemId: serializer.fromJson<int>(json['itemId']),
+      schemeCode: serializer.fromJson<String>(json['schemeCode']),
+      percent: serializer.fromJson<int>(json['percent']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'itemId': serializer.toJson<int>(itemId),
+      'schemeCode': serializer.toJson<String>(schemeCode),
+      'percent': serializer.toJson<int>(percent),
+    };
+  }
+
+  NpsAllocation copyWith({int? itemId, String? schemeCode, int? percent}) =>
+      NpsAllocation(
+        itemId: itemId ?? this.itemId,
+        schemeCode: schemeCode ?? this.schemeCode,
+        percent: percent ?? this.percent,
+      );
+  NpsAllocation copyWithCompanion(NpsAllocationsCompanion data) {
+    return NpsAllocation(
+      itemId: data.itemId.present ? data.itemId.value : this.itemId,
+      schemeCode:
+          data.schemeCode.present ? data.schemeCode.value : this.schemeCode,
+      percent: data.percent.present ? data.percent.value : this.percent,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('NpsAllocation(')
+          ..write('itemId: $itemId, ')
+          ..write('schemeCode: $schemeCode, ')
+          ..write('percent: $percent')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(itemId, schemeCode, percent);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is NpsAllocation &&
+          other.itemId == this.itemId &&
+          other.schemeCode == this.schemeCode &&
+          other.percent == this.percent);
+}
+
+class NpsAllocationsCompanion extends UpdateCompanion<NpsAllocation> {
+  final Value<int> itemId;
+  final Value<String> schemeCode;
+  final Value<int> percent;
+  final Value<int> rowid;
+  const NpsAllocationsCompanion({
+    this.itemId = const Value.absent(),
+    this.schemeCode = const Value.absent(),
+    this.percent = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  NpsAllocationsCompanion.insert({
+    required int itemId,
+    required String schemeCode,
+    required int percent,
+    this.rowid = const Value.absent(),
+  })  : itemId = Value(itemId),
+        schemeCode = Value(schemeCode),
+        percent = Value(percent);
+  static Insertable<NpsAllocation> custom({
+    Expression<int>? itemId,
+    Expression<String>? schemeCode,
+    Expression<int>? percent,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (itemId != null) 'item_id': itemId,
+      if (schemeCode != null) 'scheme_code': schemeCode,
+      if (percent != null) 'percent': percent,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  NpsAllocationsCompanion copyWith(
+      {Value<int>? itemId,
+      Value<String>? schemeCode,
+      Value<int>? percent,
+      Value<int>? rowid}) {
+    return NpsAllocationsCompanion(
+      itemId: itemId ?? this.itemId,
+      schemeCode: schemeCode ?? this.schemeCode,
+      percent: percent ?? this.percent,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (itemId.present) {
+      map['item_id'] = Variable<int>(itemId.value);
+    }
+    if (schemeCode.present) {
+      map['scheme_code'] = Variable<String>(schemeCode.value);
+    }
+    if (percent.present) {
+      map['percent'] = Variable<int>(percent.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('NpsAllocationsCompanion(')
+          ..write('itemId: $itemId, ')
+          ..write('schemeCode: $schemeCode, ')
+          ..write('percent: $percent, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $NpsLotsTable extends NpsLots with TableInfo<$NpsLotsTable, NpsLot> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $NpsLotsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+      'id', aliasedName, false,
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _itemIdMeta = const VerificationMeta('itemId');
+  @override
+  late final GeneratedColumn<int> itemId = GeneratedColumn<int>(
+      'item_id', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      $customConstraints:
+          'NOT NULL REFERENCES financial_items(id) ON DELETE CASCADE');
+  static const VerificationMeta _transactionIdMeta =
+      const VerificationMeta('transactionId');
+  @override
+  late final GeneratedColumn<int> transactionId = GeneratedColumn<int>(
+      'transaction_id', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _schemeCodeMeta =
+      const VerificationMeta('schemeCode');
+  @override
+  late final GeneratedColumn<String> schemeCode = GeneratedColumn<String>(
+      'scheme_code', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _amountPaiseMeta =
+      const VerificationMeta('amountPaise');
+  @override
+  late final GeneratedColumn<int> amountPaise = GeneratedColumn<int>(
+      'amount_paise', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _navMicroMeta =
+      const VerificationMeta('navMicro');
+  @override
+  late final GeneratedColumn<int> navMicro = GeneratedColumn<int>(
+      'nav_micro', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _unitsMicroMeta =
+      const VerificationMeta('unitsMicro');
+  @override
+  late final GeneratedColumn<int> unitsMicro = GeneratedColumn<int>(
+      'units_micro', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        itemId,
+        transactionId,
+        schemeCode,
+        amountPaise,
+        navMicro,
+        unitsMicro
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'nps_lots';
+  @override
+  VerificationContext validateIntegrity(Insertable<NpsLot> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('item_id')) {
+      context.handle(_itemIdMeta,
+          itemId.isAcceptableOrUnknown(data['item_id']!, _itemIdMeta));
+    } else if (isInserting) {
+      context.missing(_itemIdMeta);
+    }
+    if (data.containsKey('transaction_id')) {
+      context.handle(
+          _transactionIdMeta,
+          transactionId.isAcceptableOrUnknown(
+              data['transaction_id']!, _transactionIdMeta));
+    } else if (isInserting) {
+      context.missing(_transactionIdMeta);
+    }
+    if (data.containsKey('scheme_code')) {
+      context.handle(
+          _schemeCodeMeta,
+          schemeCode.isAcceptableOrUnknown(
+              data['scheme_code']!, _schemeCodeMeta));
+    } else if (isInserting) {
+      context.missing(_schemeCodeMeta);
+    }
+    if (data.containsKey('amount_paise')) {
+      context.handle(
+          _amountPaiseMeta,
+          amountPaise.isAcceptableOrUnknown(
+              data['amount_paise']!, _amountPaiseMeta));
+    } else if (isInserting) {
+      context.missing(_amountPaiseMeta);
+    }
+    if (data.containsKey('nav_micro')) {
+      context.handle(_navMicroMeta,
+          navMicro.isAcceptableOrUnknown(data['nav_micro']!, _navMicroMeta));
+    } else if (isInserting) {
+      context.missing(_navMicroMeta);
+    }
+    if (data.containsKey('units_micro')) {
+      context.handle(
+          _unitsMicroMeta,
+          unitsMicro.isAcceptableOrUnknown(
+              data['units_micro']!, _unitsMicroMeta));
+    } else if (isInserting) {
+      context.missing(_unitsMicroMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  NpsLot map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return NpsLot(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      itemId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}item_id'])!,
+      transactionId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}transaction_id'])!,
+      schemeCode: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}scheme_code'])!,
+      amountPaise: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}amount_paise'])!,
+      navMicro: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}nav_micro'])!,
+      unitsMicro: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}units_micro'])!,
+    );
+  }
+
+  @override
+  $NpsLotsTable createAlias(String alias) {
+    return $NpsLotsTable(attachedDatabase, alias);
+  }
+}
+
+class NpsLot extends DataClass implements Insertable<NpsLot> {
+  final int id;
+  final int itemId;
+  final int transactionId;
+  final String schemeCode;
+  final int amountPaise;
+  final int navMicro;
+  final int unitsMicro;
+  const NpsLot(
+      {required this.id,
+      required this.itemId,
+      required this.transactionId,
+      required this.schemeCode,
+      required this.amountPaise,
+      required this.navMicro,
+      required this.unitsMicro});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['item_id'] = Variable<int>(itemId);
+    map['transaction_id'] = Variable<int>(transactionId);
+    map['scheme_code'] = Variable<String>(schemeCode);
+    map['amount_paise'] = Variable<int>(amountPaise);
+    map['nav_micro'] = Variable<int>(navMicro);
+    map['units_micro'] = Variable<int>(unitsMicro);
+    return map;
+  }
+
+  NpsLotsCompanion toCompanion(bool nullToAbsent) {
+    return NpsLotsCompanion(
+      id: Value(id),
+      itemId: Value(itemId),
+      transactionId: Value(transactionId),
+      schemeCode: Value(schemeCode),
+      amountPaise: Value(amountPaise),
+      navMicro: Value(navMicro),
+      unitsMicro: Value(unitsMicro),
+    );
+  }
+
+  factory NpsLot.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return NpsLot(
+      id: serializer.fromJson<int>(json['id']),
+      itemId: serializer.fromJson<int>(json['itemId']),
+      transactionId: serializer.fromJson<int>(json['transactionId']),
+      schemeCode: serializer.fromJson<String>(json['schemeCode']),
+      amountPaise: serializer.fromJson<int>(json['amountPaise']),
+      navMicro: serializer.fromJson<int>(json['navMicro']),
+      unitsMicro: serializer.fromJson<int>(json['unitsMicro']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'itemId': serializer.toJson<int>(itemId),
+      'transactionId': serializer.toJson<int>(transactionId),
+      'schemeCode': serializer.toJson<String>(schemeCode),
+      'amountPaise': serializer.toJson<int>(amountPaise),
+      'navMicro': serializer.toJson<int>(navMicro),
+      'unitsMicro': serializer.toJson<int>(unitsMicro),
+    };
+  }
+
+  NpsLot copyWith(
+          {int? id,
+          int? itemId,
+          int? transactionId,
+          String? schemeCode,
+          int? amountPaise,
+          int? navMicro,
+          int? unitsMicro}) =>
+      NpsLot(
+        id: id ?? this.id,
+        itemId: itemId ?? this.itemId,
+        transactionId: transactionId ?? this.transactionId,
+        schemeCode: schemeCode ?? this.schemeCode,
+        amountPaise: amountPaise ?? this.amountPaise,
+        navMicro: navMicro ?? this.navMicro,
+        unitsMicro: unitsMicro ?? this.unitsMicro,
+      );
+  NpsLot copyWithCompanion(NpsLotsCompanion data) {
+    return NpsLot(
+      id: data.id.present ? data.id.value : this.id,
+      itemId: data.itemId.present ? data.itemId.value : this.itemId,
+      transactionId: data.transactionId.present
+          ? data.transactionId.value
+          : this.transactionId,
+      schemeCode:
+          data.schemeCode.present ? data.schemeCode.value : this.schemeCode,
+      amountPaise:
+          data.amountPaise.present ? data.amountPaise.value : this.amountPaise,
+      navMicro: data.navMicro.present ? data.navMicro.value : this.navMicro,
+      unitsMicro:
+          data.unitsMicro.present ? data.unitsMicro.value : this.unitsMicro,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('NpsLot(')
+          ..write('id: $id, ')
+          ..write('itemId: $itemId, ')
+          ..write('transactionId: $transactionId, ')
+          ..write('schemeCode: $schemeCode, ')
+          ..write('amountPaise: $amountPaise, ')
+          ..write('navMicro: $navMicro, ')
+          ..write('unitsMicro: $unitsMicro')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id, itemId, transactionId, schemeCode, amountPaise, navMicro, unitsMicro);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is NpsLot &&
+          other.id == this.id &&
+          other.itemId == this.itemId &&
+          other.transactionId == this.transactionId &&
+          other.schemeCode == this.schemeCode &&
+          other.amountPaise == this.amountPaise &&
+          other.navMicro == this.navMicro &&
+          other.unitsMicro == this.unitsMicro);
+}
+
+class NpsLotsCompanion extends UpdateCompanion<NpsLot> {
+  final Value<int> id;
+  final Value<int> itemId;
+  final Value<int> transactionId;
+  final Value<String> schemeCode;
+  final Value<int> amountPaise;
+  final Value<int> navMicro;
+  final Value<int> unitsMicro;
+  const NpsLotsCompanion({
+    this.id = const Value.absent(),
+    this.itemId = const Value.absent(),
+    this.transactionId = const Value.absent(),
+    this.schemeCode = const Value.absent(),
+    this.amountPaise = const Value.absent(),
+    this.navMicro = const Value.absent(),
+    this.unitsMicro = const Value.absent(),
+  });
+  NpsLotsCompanion.insert({
+    this.id = const Value.absent(),
+    required int itemId,
+    required int transactionId,
+    required String schemeCode,
+    required int amountPaise,
+    required int navMicro,
+    required int unitsMicro,
+  })  : itemId = Value(itemId),
+        transactionId = Value(transactionId),
+        schemeCode = Value(schemeCode),
+        amountPaise = Value(amountPaise),
+        navMicro = Value(navMicro),
+        unitsMicro = Value(unitsMicro);
+  static Insertable<NpsLot> custom({
+    Expression<int>? id,
+    Expression<int>? itemId,
+    Expression<int>? transactionId,
+    Expression<String>? schemeCode,
+    Expression<int>? amountPaise,
+    Expression<int>? navMicro,
+    Expression<int>? unitsMicro,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (itemId != null) 'item_id': itemId,
+      if (transactionId != null) 'transaction_id': transactionId,
+      if (schemeCode != null) 'scheme_code': schemeCode,
+      if (amountPaise != null) 'amount_paise': amountPaise,
+      if (navMicro != null) 'nav_micro': navMicro,
+      if (unitsMicro != null) 'units_micro': unitsMicro,
+    });
+  }
+
+  NpsLotsCompanion copyWith(
+      {Value<int>? id,
+      Value<int>? itemId,
+      Value<int>? transactionId,
+      Value<String>? schemeCode,
+      Value<int>? amountPaise,
+      Value<int>? navMicro,
+      Value<int>? unitsMicro}) {
+    return NpsLotsCompanion(
+      id: id ?? this.id,
+      itemId: itemId ?? this.itemId,
+      transactionId: transactionId ?? this.transactionId,
+      schemeCode: schemeCode ?? this.schemeCode,
+      amountPaise: amountPaise ?? this.amountPaise,
+      navMicro: navMicro ?? this.navMicro,
+      unitsMicro: unitsMicro ?? this.unitsMicro,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (itemId.present) {
+      map['item_id'] = Variable<int>(itemId.value);
+    }
+    if (transactionId.present) {
+      map['transaction_id'] = Variable<int>(transactionId.value);
+    }
+    if (schemeCode.present) {
+      map['scheme_code'] = Variable<String>(schemeCode.value);
+    }
+    if (amountPaise.present) {
+      map['amount_paise'] = Variable<int>(amountPaise.value);
+    }
+    if (navMicro.present) {
+      map['nav_micro'] = Variable<int>(navMicro.value);
+    }
+    if (unitsMicro.present) {
+      map['units_micro'] = Variable<int>(unitsMicro.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('NpsLotsCompanion(')
+          ..write('id: $id, ')
+          ..write('itemId: $itemId, ')
+          ..write('transactionId: $transactionId, ')
+          ..write('schemeCode: $schemeCode, ')
+          ..write('amountPaise: $amountPaise, ')
+          ..write('navMicro: $navMicro, ')
+          ..write('unitsMicro: $unitsMicro')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -11379,6 +12280,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $SwpSchedulePeriodsTable(this);
   late final $SwpInstallmentsTable swpInstallments =
       $SwpInstallmentsTable(this);
+  late final $NpsSchemesTable npsSchemes = $NpsSchemesTable(this);
+  late final $NpsAllocationsTable npsAllocations = $NpsAllocationsTable(this);
+  late final $NpsLotsTable npsLots = $NpsLotsTable(this);
   late final Index idxCategoryClassification = Index(
       'idx_category_classification',
       'CREATE INDEX idx_category_classification ON financial_categories (classification)');
@@ -11506,6 +12410,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         swpPlans,
         swpSchedulePeriods,
         swpInstallments,
+        npsSchemes,
+        npsAllocations,
+        npsLots,
         idxCategoryClassification,
         idxCategoryProfile,
         idxAccountType,
@@ -16525,6 +17432,490 @@ typedef $$SwpInstallmentsTableProcessedTableManager = ProcessedTableManager<
     ),
     SwpInstallment,
     PrefetchHooks Function()>;
+typedef $$NpsSchemesTableCreateCompanionBuilder = NpsSchemesCompanion Function({
+  required String code,
+  required String name,
+  Value<int?> navMicro,
+  Value<DateTime?> navDate,
+  Value<int> rowid,
+});
+typedef $$NpsSchemesTableUpdateCompanionBuilder = NpsSchemesCompanion Function({
+  Value<String> code,
+  Value<String> name,
+  Value<int?> navMicro,
+  Value<DateTime?> navDate,
+  Value<int> rowid,
+});
+
+class $$NpsSchemesTableFilterComposer
+    extends Composer<_$AppDatabase, $NpsSchemesTable> {
+  $$NpsSchemesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get code => $composableBuilder(
+      column: $table.code, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get name => $composableBuilder(
+      column: $table.name, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get navMicro => $composableBuilder(
+      column: $table.navMicro, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get navDate => $composableBuilder(
+      column: $table.navDate, builder: (column) => ColumnFilters(column));
+}
+
+class $$NpsSchemesTableOrderingComposer
+    extends Composer<_$AppDatabase, $NpsSchemesTable> {
+  $$NpsSchemesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get code => $composableBuilder(
+      column: $table.code, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get name => $composableBuilder(
+      column: $table.name, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get navMicro => $composableBuilder(
+      column: $table.navMicro, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get navDate => $composableBuilder(
+      column: $table.navDate, builder: (column) => ColumnOrderings(column));
+}
+
+class $$NpsSchemesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $NpsSchemesTable> {
+  $$NpsSchemesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get code =>
+      $composableBuilder(column: $table.code, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get navMicro =>
+      $composableBuilder(column: $table.navMicro, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get navDate =>
+      $composableBuilder(column: $table.navDate, builder: (column) => column);
+}
+
+class $$NpsSchemesTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $NpsSchemesTable,
+    NpsScheme,
+    $$NpsSchemesTableFilterComposer,
+    $$NpsSchemesTableOrderingComposer,
+    $$NpsSchemesTableAnnotationComposer,
+    $$NpsSchemesTableCreateCompanionBuilder,
+    $$NpsSchemesTableUpdateCompanionBuilder,
+    (NpsScheme, BaseReferences<_$AppDatabase, $NpsSchemesTable, NpsScheme>),
+    NpsScheme,
+    PrefetchHooks Function()> {
+  $$NpsSchemesTableTableManager(_$AppDatabase db, $NpsSchemesTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$NpsSchemesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$NpsSchemesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$NpsSchemesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> code = const Value.absent(),
+            Value<String> name = const Value.absent(),
+            Value<int?> navMicro = const Value.absent(),
+            Value<DateTime?> navDate = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              NpsSchemesCompanion(
+            code: code,
+            name: name,
+            navMicro: navMicro,
+            navDate: navDate,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String code,
+            required String name,
+            Value<int?> navMicro = const Value.absent(),
+            Value<DateTime?> navDate = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              NpsSchemesCompanion.insert(
+            code: code,
+            name: name,
+            navMicro: navMicro,
+            navDate: navDate,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$NpsSchemesTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $NpsSchemesTable,
+    NpsScheme,
+    $$NpsSchemesTableFilterComposer,
+    $$NpsSchemesTableOrderingComposer,
+    $$NpsSchemesTableAnnotationComposer,
+    $$NpsSchemesTableCreateCompanionBuilder,
+    $$NpsSchemesTableUpdateCompanionBuilder,
+    (NpsScheme, BaseReferences<_$AppDatabase, $NpsSchemesTable, NpsScheme>),
+    NpsScheme,
+    PrefetchHooks Function()>;
+typedef $$NpsAllocationsTableCreateCompanionBuilder = NpsAllocationsCompanion
+    Function({
+  required int itemId,
+  required String schemeCode,
+  required int percent,
+  Value<int> rowid,
+});
+typedef $$NpsAllocationsTableUpdateCompanionBuilder = NpsAllocationsCompanion
+    Function({
+  Value<int> itemId,
+  Value<String> schemeCode,
+  Value<int> percent,
+  Value<int> rowid,
+});
+
+class $$NpsAllocationsTableFilterComposer
+    extends Composer<_$AppDatabase, $NpsAllocationsTable> {
+  $$NpsAllocationsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get itemId => $composableBuilder(
+      column: $table.itemId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get schemeCode => $composableBuilder(
+      column: $table.schemeCode, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get percent => $composableBuilder(
+      column: $table.percent, builder: (column) => ColumnFilters(column));
+}
+
+class $$NpsAllocationsTableOrderingComposer
+    extends Composer<_$AppDatabase, $NpsAllocationsTable> {
+  $$NpsAllocationsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get itemId => $composableBuilder(
+      column: $table.itemId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get schemeCode => $composableBuilder(
+      column: $table.schemeCode, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get percent => $composableBuilder(
+      column: $table.percent, builder: (column) => ColumnOrderings(column));
+}
+
+class $$NpsAllocationsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $NpsAllocationsTable> {
+  $$NpsAllocationsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get itemId =>
+      $composableBuilder(column: $table.itemId, builder: (column) => column);
+
+  GeneratedColumn<String> get schemeCode => $composableBuilder(
+      column: $table.schemeCode, builder: (column) => column);
+
+  GeneratedColumn<int> get percent =>
+      $composableBuilder(column: $table.percent, builder: (column) => column);
+}
+
+class $$NpsAllocationsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $NpsAllocationsTable,
+    NpsAllocation,
+    $$NpsAllocationsTableFilterComposer,
+    $$NpsAllocationsTableOrderingComposer,
+    $$NpsAllocationsTableAnnotationComposer,
+    $$NpsAllocationsTableCreateCompanionBuilder,
+    $$NpsAllocationsTableUpdateCompanionBuilder,
+    (
+      NpsAllocation,
+      BaseReferences<_$AppDatabase, $NpsAllocationsTable, NpsAllocation>
+    ),
+    NpsAllocation,
+    PrefetchHooks Function()> {
+  $$NpsAllocationsTableTableManager(
+      _$AppDatabase db, $NpsAllocationsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$NpsAllocationsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$NpsAllocationsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$NpsAllocationsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> itemId = const Value.absent(),
+            Value<String> schemeCode = const Value.absent(),
+            Value<int> percent = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              NpsAllocationsCompanion(
+            itemId: itemId,
+            schemeCode: schemeCode,
+            percent: percent,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required int itemId,
+            required String schemeCode,
+            required int percent,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              NpsAllocationsCompanion.insert(
+            itemId: itemId,
+            schemeCode: schemeCode,
+            percent: percent,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$NpsAllocationsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $NpsAllocationsTable,
+    NpsAllocation,
+    $$NpsAllocationsTableFilterComposer,
+    $$NpsAllocationsTableOrderingComposer,
+    $$NpsAllocationsTableAnnotationComposer,
+    $$NpsAllocationsTableCreateCompanionBuilder,
+    $$NpsAllocationsTableUpdateCompanionBuilder,
+    (
+      NpsAllocation,
+      BaseReferences<_$AppDatabase, $NpsAllocationsTable, NpsAllocation>
+    ),
+    NpsAllocation,
+    PrefetchHooks Function()>;
+typedef $$NpsLotsTableCreateCompanionBuilder = NpsLotsCompanion Function({
+  Value<int> id,
+  required int itemId,
+  required int transactionId,
+  required String schemeCode,
+  required int amountPaise,
+  required int navMicro,
+  required int unitsMicro,
+});
+typedef $$NpsLotsTableUpdateCompanionBuilder = NpsLotsCompanion Function({
+  Value<int> id,
+  Value<int> itemId,
+  Value<int> transactionId,
+  Value<String> schemeCode,
+  Value<int> amountPaise,
+  Value<int> navMicro,
+  Value<int> unitsMicro,
+});
+
+class $$NpsLotsTableFilterComposer
+    extends Composer<_$AppDatabase, $NpsLotsTable> {
+  $$NpsLotsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get itemId => $composableBuilder(
+      column: $table.itemId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get transactionId => $composableBuilder(
+      column: $table.transactionId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get schemeCode => $composableBuilder(
+      column: $table.schemeCode, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get amountPaise => $composableBuilder(
+      column: $table.amountPaise, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get navMicro => $composableBuilder(
+      column: $table.navMicro, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get unitsMicro => $composableBuilder(
+      column: $table.unitsMicro, builder: (column) => ColumnFilters(column));
+}
+
+class $$NpsLotsTableOrderingComposer
+    extends Composer<_$AppDatabase, $NpsLotsTable> {
+  $$NpsLotsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get itemId => $composableBuilder(
+      column: $table.itemId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get transactionId => $composableBuilder(
+      column: $table.transactionId,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get schemeCode => $composableBuilder(
+      column: $table.schemeCode, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get amountPaise => $composableBuilder(
+      column: $table.amountPaise, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get navMicro => $composableBuilder(
+      column: $table.navMicro, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get unitsMicro => $composableBuilder(
+      column: $table.unitsMicro, builder: (column) => ColumnOrderings(column));
+}
+
+class $$NpsLotsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $NpsLotsTable> {
+  $$NpsLotsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get itemId =>
+      $composableBuilder(column: $table.itemId, builder: (column) => column);
+
+  GeneratedColumn<int> get transactionId => $composableBuilder(
+      column: $table.transactionId, builder: (column) => column);
+
+  GeneratedColumn<String> get schemeCode => $composableBuilder(
+      column: $table.schemeCode, builder: (column) => column);
+
+  GeneratedColumn<int> get amountPaise => $composableBuilder(
+      column: $table.amountPaise, builder: (column) => column);
+
+  GeneratedColumn<int> get navMicro =>
+      $composableBuilder(column: $table.navMicro, builder: (column) => column);
+
+  GeneratedColumn<int> get unitsMicro => $composableBuilder(
+      column: $table.unitsMicro, builder: (column) => column);
+}
+
+class $$NpsLotsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $NpsLotsTable,
+    NpsLot,
+    $$NpsLotsTableFilterComposer,
+    $$NpsLotsTableOrderingComposer,
+    $$NpsLotsTableAnnotationComposer,
+    $$NpsLotsTableCreateCompanionBuilder,
+    $$NpsLotsTableUpdateCompanionBuilder,
+    (NpsLot, BaseReferences<_$AppDatabase, $NpsLotsTable, NpsLot>),
+    NpsLot,
+    PrefetchHooks Function()> {
+  $$NpsLotsTableTableManager(_$AppDatabase db, $NpsLotsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$NpsLotsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$NpsLotsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$NpsLotsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<int> itemId = const Value.absent(),
+            Value<int> transactionId = const Value.absent(),
+            Value<String> schemeCode = const Value.absent(),
+            Value<int> amountPaise = const Value.absent(),
+            Value<int> navMicro = const Value.absent(),
+            Value<int> unitsMicro = const Value.absent(),
+          }) =>
+              NpsLotsCompanion(
+            id: id,
+            itemId: itemId,
+            transactionId: transactionId,
+            schemeCode: schemeCode,
+            amountPaise: amountPaise,
+            navMicro: navMicro,
+            unitsMicro: unitsMicro,
+          ),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            required int itemId,
+            required int transactionId,
+            required String schemeCode,
+            required int amountPaise,
+            required int navMicro,
+            required int unitsMicro,
+          }) =>
+              NpsLotsCompanion.insert(
+            id: id,
+            itemId: itemId,
+            transactionId: transactionId,
+            schemeCode: schemeCode,
+            amountPaise: amountPaise,
+            navMicro: navMicro,
+            unitsMicro: unitsMicro,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$NpsLotsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $NpsLotsTable,
+    NpsLot,
+    $$NpsLotsTableFilterComposer,
+    $$NpsLotsTableOrderingComposer,
+    $$NpsLotsTableAnnotationComposer,
+    $$NpsLotsTableCreateCompanionBuilder,
+    $$NpsLotsTableUpdateCompanionBuilder,
+    (NpsLot, BaseReferences<_$AppDatabase, $NpsLotsTable, NpsLot>),
+    NpsLot,
+    PrefetchHooks Function()>;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -16564,4 +17955,10 @@ class $AppDatabaseManager {
       $$SwpSchedulePeriodsTableTableManager(_db, _db.swpSchedulePeriods);
   $$SwpInstallmentsTableTableManager get swpInstallments =>
       $$SwpInstallmentsTableTableManager(_db, _db.swpInstallments);
+  $$NpsSchemesTableTableManager get npsSchemes =>
+      $$NpsSchemesTableTableManager(_db, _db.npsSchemes);
+  $$NpsAllocationsTableTableManager get npsAllocations =>
+      $$NpsAllocationsTableTableManager(_db, _db.npsAllocations);
+  $$NpsLotsTableTableManager get npsLots =>
+      $$NpsLotsTableTableManager(_db, _db.npsLots);
 }

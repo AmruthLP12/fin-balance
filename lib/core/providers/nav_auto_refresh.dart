@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/assets/recurring_deposit_service.dart';
+import '../../features/nps/nps_providers.dart';
 import 'database_provider.dart';
 import 'nav_providers.dart';
 
@@ -96,6 +97,12 @@ class _NavAutoRefreshState extends ConsumerState<NavAutoRefresh>
       final service = ref.read(navSyncServiceProvider);
       final summary = await service.syncAllPortfolioSchemes(
           force: false, frequency: frequency);
+      try {
+        final nps = ref.read(npsServiceProvider);
+        if (await nps.hasAccounts()) await nps.refreshNavs();
+      } catch (e) {
+        debugPrint('NPS NAV refresh failed: $e');
+      }
       final now = DateTime.now();
       if (summary.offline ||
           (summary.failedCount > 0 && summary.successCount == 0)) {
