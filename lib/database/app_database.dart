@@ -130,6 +130,11 @@ class AppDatabase extends _$AppDatabase {
           await m.addColumn(financialItems, financialItems.depositCumulative);
           await m.addColumn(financialItems, financialItems.depositTaxSaving);
         }
+        if (from < 9) {
+          await m.createTable(npsSchemes);
+          await m.createTable(npsAllocations);
+          await m.createTable(npsLots);
+        }
       },
       beforeOpen: (details) async {
         await customStatement('PRAGMA foreign_keys = ON');
