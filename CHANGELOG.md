@@ -5,6 +5,14 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.35.3] - 2026-12-04
+
+### Fixed
+
+- **NPS scheme search** no longer slides off the top of the screen when the keyboard opens, and the scheme list fills in as soon as it loads (it used to stay empty if it opened before the list arrived). It shows "Loading schemes…" and a Try again button when offline.
+- **NPS contribution NAVs** are fetched together for the chosen date and shown automatically; the request now identifies the app properly (the NAV service refused the default one), and if it still fails you see a message and can type the NAVs. Each scheme's name sits above its NAV box so it is readable.
+- The mutual fund **search icon** at the top of Assets now shows only on the Mutual Funds tab.
+
 ## [0.35.2] - 2026-12-04
 
 ### Fixed

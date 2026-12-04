@@ -240,16 +240,31 @@ class _ContributionState extends ConsumerState<_ContributionDialog> {
   }
 
   Future<void> _loadNavs() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     final client = ref.read(npsServiceProvider).client;
-    for (final e in _navs.entries) {
-      e.value.clear();
-      try {
-        final n = await client.navOn(e.key, _date);
-        if (mounted && n != null) e.value.text = (n / 1e6).toStringAsFixed(4);
-      } catch (_) {}
-    }
-    if (mounted) setState(() => _loading = false);
+    var failed = false;
+    await Future.wait([
+      for (final e in _navs.entries)
+        () async {
+          e.value.clear();
+          try {
+            final n = await client.navOn(e.key, _date);
+            if (n != null) e.value.text = (n / 1e6).toStringAsFixed(4);
+          } catch (_) {
+            failed = true;
+          }
+        }()
+    ]);
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      if (failed) {
+        _error = 'Could not fetch NAVs. Check the internet, or type them in.';
+      }
+    });
   }
 
   Future<void> _pickDate() async {
@@ -320,15 +335,22 @@ class _ContributionState extends ConsumerState<_ContributionDialog> {
             if (_loading) const LinearProgressIndicator(),
             for (final e in _navs.entries)
               Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.sm),
-                child: TextField(
-                  controller: e.value,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(
-                      labelText:
-                          'NAV · ${widget.split[e.key]}% · ${widget.names[e.key] ?? e.key}',
-                      labelStyle: const TextStyle(fontSize: 12)),
+                padding: const EdgeInsets.only(top: AppSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(widget.names[e.key] ?? e.key,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.bodySmall),
+                    TextField(
+                      controller: e.value,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration: InputDecoration(
+                          labelText: 'NAV (${widget.split[e.key]}%)'),
+                    ),
+                  ],
                 ),
               ),
             if (_error != null)

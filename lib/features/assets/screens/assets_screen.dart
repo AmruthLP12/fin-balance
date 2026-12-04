@@ -87,11 +87,14 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
           ),
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.search_rounded),
-            tooltip: 'Search & Add Mutual Funds',
-            onPressed: () => _openSearchScreen(context),
-          ),
+          // The search is for mutual funds only.
+          if (_selectedCategoryFilter == 'mutual_fund' ||
+              _selectedCategoryFilter == 'all')
+            IconButton(
+              icon: const Icon(Icons.search_rounded),
+              tooltip: 'Search & Add Mutual Funds',
+              onPressed: () => _openSearchScreen(context),
+            ),
           const ProfileMenuButton(radius: 16),
           const SizedBox(width: AppSpacing.xs),
         ],

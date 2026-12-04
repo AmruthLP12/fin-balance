@@ -61,13 +61,11 @@ class _NpsFormScreenState extends ConsumerState<NpsFormScreen> {
   int get _total => _percents.values.fold(0, (a, c) => a + _pct(c));
 
   Future<void> _pick() async {
-    final schemes = ref.read(npsSchemesProvider).value ?? const <NpsScheme>[];
     final chosen = await showModalBottomSheet<NpsScheme>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => _Picker(
-          schemes:
-              schemes.where((s) => !_percents.containsKey(s.code)).toList()),
+      useSafeArea: true,
+      builder: (_) => _Picker(taken: _percents.keys.toSet()),
     );
     if (chosen != null) {
       setState(() => _percents[chosen.code] = TextEditingController(text: ''));
@@ -195,31 +193,55 @@ class _NpsFormScreenState extends ConsumerState<NpsFormScreen> {
   }
 }
 
-class _Picker extends StatefulWidget {
-  final List<NpsScheme> schemes;
-  const _Picker({required this.schemes});
+class _Picker extends ConsumerStatefulWidget {
+  final Set<String> taken;
+  const _Picker({required this.taken});
 
   @override
-  State<_Picker> createState() => _PickerState();
+  ConsumerState<_Picker> createState() => _PickerState();
 }
 
-class _PickerState extends State<_Picker> {
+class _PickerState extends ConsumerState<_Picker> {
   String _q = '';
+  bool _loading = false;
+  String? _failed;
+
+  @override
+  void initState() {
+    super.initState();
+    if (ref.read(npsSchemesProvider).value?.isNotEmpty != true) _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _failed = null;
+    });
+    try {
+      await ref.read(npsServiceProvider).refreshNavs();
+    } catch (_) {
+      _failed = 'Could not load schemes. Check the internet and try again.';
+    }
+    if (mounted) setState(() => _loading = false);
+  }
 
   @override
   Widget build(BuildContext context) {
     final q = _q.toLowerCase();
-    final list =
-        widget.schemes.where((s) => s.name.toLowerCase().contains(q)).toList();
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom,
-            left: AppSpacing.md,
-            right: AppSpacing.md,
-            top: AppSpacing.md),
-        child: SizedBox(
-          height: MediaQuery.of(context).size.height * 0.7,
+    final list = (ref.watch(npsSchemesProvider).value ?? const <NpsScheme>[])
+        .where((s) => !widget.taken.contains(s.code))
+        .where((s) => s.name.toLowerCase().contains(q))
+        .toList();
+    final mq = MediaQuery.of(context);
+    // Stay below the status bar and above the keyboard.
+    final height =
+        (mq.size.height - mq.viewInsets.bottom - mq.padding.top - 24) * 0.85;
+    return Padding(
+      padding: EdgeInsets.only(bottom: mq.viewInsets.bottom),
+      child: SizedBox(
+        height: height,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
           child: Column(children: [
             TextField(
               autofocus: true,
@@ -228,11 +250,21 @@ class _PickerState extends State<_Picker> {
                   hintText: 'Search scheme or fund manager'),
               onChanged: (v) => setState(() => _q = v),
             ),
+            if (_loading) const LinearProgressIndicator(),
             Expanded(
               child: list.isEmpty
-                  ? const Center(
-                      child: Text(
-                          'No schemes yet. Connect to the internet and reopen.'))
+                  ? Center(
+                      child: _failed != null
+                          ? Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(_failed!, textAlign: TextAlign.center),
+                                TextButton(
+                                    onPressed: _load,
+                                    child: const Text('Try again')),
+                              ],
+                            )
+                          : Text(_loading ? 'Loading schemes…' : 'No match.'))
                   : ListView.builder(
                       itemCount: list.length,
                       itemBuilder: (_, i) => ListTile(

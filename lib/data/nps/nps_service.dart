@@ -34,9 +34,15 @@ class NpsNavClient {
             Dio(BaseOptions(
               baseUrl: 'https://npsnav.in/api',
               connectTimeout: const Duration(seconds: 12),
-              receiveTimeout: const Duration(seconds: 20),
+              receiveTimeout: const Duration(seconds: 30),
+              // npsnav.in refuses clients without a browser-like User-Agent.
+              headers: {
+                'Accept': 'application/json',
+                'User-Agent': 'Mozilla/5.0 (Linux; Android 14; FinBalance)',
+              },
             ));
   final Dio _dio;
+  final _history = <String, List<dynamic>>{}; // so a date change is instant
 
   Future<List<dynamic>> _data(String path) async {
     final r = await _dio.get<dynamic>(path);
@@ -62,7 +68,7 @@ class NpsNavClient {
 
   /// The NAV in force on [date] (the latest one on or before it), or null.
   Future<int?> navOn(String code, DateTime date) async {
-    final rows = await _data('/historical/$code');
+    final rows = _history[code] ??= await _data('/historical/$code');
     for (final e in rows) {
       final p = (e['date'] as String).split('-'); // DD-MM-YYYY, newest first
       final d = DateTime(int.parse(p[2]), int.parse(p[1]), int.parse(p[0]));
