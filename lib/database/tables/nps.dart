@@ -12,7 +12,8 @@ class NpsSchemes extends Table {
 }
 
 /// The split a person uses for NEW contributions into an NPS account
-/// (percentages total 100). Old contributions keep the split they were made with.
+/// (percentages total 100, stored in hundredths: 33.5% = 3350). Old
+/// contributions keep the split they were made with.
 class NpsAllocations extends Table {
   IntColumn get itemId => integer().customConstraint(
       'NOT NULL REFERENCES financial_items(id) ON DELETE CASCADE')();

@@ -6,6 +6,7 @@ import '../../core/providers/database_provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
+import '../../data/nps/nps_service.dart';
 import '../../database/app_database.dart';
 import 'nps_providers.dart';
 
@@ -39,7 +40,8 @@ class _NpsFormScreenState extends ConsumerState<NpsFormScreen> {
         if (!mounted) return;
         setState(() {
           for (final e in a.entries) {
-            _percents[e.key] = TextEditingController(text: '${e.value}');
+            _percents[e.key] =
+                TextEditingController(text: percentLabel(e.value));
           }
         });
       });
@@ -57,7 +59,9 @@ class _NpsFormScreenState extends ConsumerState<NpsFormScreen> {
     super.dispose();
   }
 
-  int _pct(TextEditingController c) => int.tryParse(c.text.trim()) ?? 0;
+  /// Percent typed (decimals allowed) in hundredths.
+  int _pct(TextEditingController c) =>
+      ((double.tryParse(c.text.trim()) ?? 0) * 100).round();
   int get _total => _percents.values.fold(0, (a, c) => a + _pct(c));
 
   Future<void> _pick() async {
@@ -113,7 +117,7 @@ class _NpsFormScreenState extends ConsumerState<NpsFormScreen> {
           in ref.watch(npsSchemesProvider).value ?? const <NpsScheme>[])
         s.code: s.name
     };
-    final ok = _total == 100;
+    final ok = _total == fullPercent;
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -142,7 +146,7 @@ class _NpsFormScreenState extends ConsumerState<NpsFormScreen> {
             const Expanded(
                 child: Text('Schemes and split',
                     style: AppTypography.titleMedium)),
-            Text('Total $_total%',
+            Text('Total ${percentLabel(_total)}%',
                 style: TextStyle(
                     fontWeight: FontWeight.bold,
                     color: ok ? AppColors.asset : AppColors.liability)),
@@ -156,11 +160,15 @@ class _NpsFormScreenState extends ConsumerState<NpsFormScreen> {
                         maxLines: 2, overflow: TextOverflow.ellipsis)),
                 const SizedBox(width: AppSpacing.sm),
                 SizedBox(
-                  width: 72,
+                  width: 84,
                   child: TextField(
                     controller: e.value,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(
+                          RegExp(r'^\d{0,3}(\.\d{0,2})?$'))
+                    ],
                     decoration: const InputDecoration(suffixText: '%'),
                     onChanged: (_) => setState(() {}),
                   ),

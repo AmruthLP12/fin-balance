@@ -77,7 +77,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration {
@@ -134,6 +134,14 @@ class AppDatabase extends _$AppDatabase {
           await m.createTable(npsSchemes);
           await m.createTable(npsAllocations);
           await m.createTable(npsLots);
+        }
+        if (from < 10) {
+          // NPS percentages now hold hundredths of a percent (decimals allowed).
+          // Tables made in this same upgrade (from < 9) are empty, so this is safe.
+          // (0.35.0 phones may be at 9 without the table, so make sure it exists.)
+          await m.createTable(npsAllocations);
+          await customStatement(
+              'UPDATE nps_allocations SET percent = percent * 100');
         }
       },
       beforeOpen: (details) async {

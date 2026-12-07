@@ -8,8 +8,10 @@ import '../../core/providers/database_provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
-import '../../core/widgets/entry_ledger.dart';
+import '../../core/widgets/entry_ledger.dart'
+    show financialYearLabel, financialYearOf;
 import '../../core/widgets/fin_card.dart';
+import '../../data/nps/nps_service.dart';
 import '../../database/app_database.dart';
 import '../../database/precision/financial_precision.dart';
 import 'nps_form.dart';
@@ -42,6 +44,7 @@ class NpsDetailsScreen extends ConsumerWidget {
                 .value ??
             const <Transaction>[])
         .where((t) => t.transactionType == 'investment_purchase');
+    final nameMap = {for (final e in names.entries) e.key: e.value.name};
     final gain = item.currentValuationPaise - item.initialValuePaise;
     final asOf = names.values
         .map((s) => s.navDate)
@@ -99,7 +102,8 @@ class NpsDetailsScreen extends ConsumerWidget {
                 child: const Text('Change')),
           ]),
           for (final a in split)
-            _row(names[a.schemeCode]?.name ?? a.schemeCode, '${a.percent}%'),
+            _row(names[a.schemeCode]?.name ?? a.schemeCode,
+                '${percentLabel(a.percent)}%'),
           const SizedBox(height: AppSpacing.md),
           FilledButton.icon(
             icon: const Icon(Icons.add_rounded),
@@ -115,28 +119,20 @@ class NpsDetailsScreen extends ConsumerWidget {
                         })),
           ),
           const SizedBox(height: AppSpacing.md),
-          EntryLedger(
-            investedLabel: 'Contributed',
-            entries: [
-              for (final t in txns)
-                LedgerEntry(
-                  date: t.transactionDate,
-                  interest: false,
-                  title: 'Contribution',
-                  amountPaise: t.amountPaise,
-                  note: [
-                    for (final l in lots.where((l) => l.transactionId == t.id))
-                      '${names[l.schemeCode]?.name ?? l.schemeCode}: '
-                          '${CurrencyFormatter.formatPaise(l.amountPaise)} @ '
-                          '${(l.navMicro / 1e6).toStringAsFixed(4)}'
-                  ].join('\n'),
-                  menu: IconButton(
-                    tooltip: 'Delete',
-                    icon: const Icon(Icons.delete_outline_rounded, size: 20),
-                    onPressed: () => _deleteContribution(context, ref, t.id),
-                  ),
-                ),
-            ],
+          _NpsLedger(
+            itemId: itemId,
+            txns: txns.toList(),
+            lots: lots,
+            names: nameMap,
+            onEdit: (t) => showDialog<void>(
+                context: context,
+                builder: (_) => _ContributionDialog(
+                    itemId: itemId,
+                    names: nameMap,
+                    editing: t,
+                    editLots:
+                        lots.where((l) => l.transactionId == t.id).toList())),
+            onDelete: (t) => _deleteContribution(context, ref, t.id),
           ),
         ],
       ),
@@ -208,26 +204,51 @@ class _ContributionDialog extends ConsumerStatefulWidget {
   final int itemId;
   final Map<String, int> split;
   final Map<String, String> names;
-  const _ContributionDialog(
-      {required this.itemId, required this.split, required this.names});
+
+  /// Set when editing: the contribution and its per-scheme lots.
+  final Transaction? editing;
+  final List<NpsLot> editLots;
+  const _ContributionDialog({
+    required this.itemId,
+    required this.names,
+    this.split = const {},
+    this.editing,
+    this.editLots = const [],
+  });
 
   @override
   ConsumerState<_ContributionDialog> createState() => _ContributionState();
 }
 
 class _ContributionState extends ConsumerState<_ContributionDialog> {
-  final _amount = TextEditingController();
+  bool get _edit => widget.editing != null;
+  late final Map<String, int> _split = _edit
+      ? {
+          for (final l in widget.editLots)
+            l.schemeCode: l.amountPaise *
+                fullPercent ~/
+                widget.editLots.fold<int>(0, (a, x) => a + x.amountPaise)
+        }
+      : widget.split;
+  late final _amount = TextEditingController(
+      text: _edit ? (widget.editing!.amountPaise / 100).toString() : '');
   late final _navs = {
-    for (final c in widget.split.keys) c: TextEditingController()
+    for (final c in _split.keys)
+      c: TextEditingController(
+          text: _edit
+              ? (widget.editLots.firstWhere((l) => l.schemeCode == c).navMicro /
+                      1e6)
+                  .toStringAsFixed(4)
+              : '')
   };
-  DateTime _date = DateTime.now();
+  late DateTime _date = widget.editing?.transactionDate ?? DateTime.now();
   bool _loading = false, _saving = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _loadNavs();
+    if (!_edit) _loadNavs();
   }
 
   @override
@@ -296,11 +317,19 @@ class _ContributionState extends ConsumerState<_ContributionDialog> {
       _error = null;
     });
     try {
-      await ref.read(npsServiceProvider).addContribution(
-          itemId: widget.itemId,
-          amountPaise: amount,
-          date: DateTime(_date.year, _date.month, _date.day),
-          navs: navs);
+      final day = DateTime(_date.year, _date.month, _date.day);
+      final svc = ref.read(npsServiceProvider);
+      if (_edit) {
+        await svc.updateContribution(
+            itemId: widget.itemId,
+            transactionId: widget.editing!.id,
+            amountPaise: amount,
+            date: day,
+            navs: navs);
+      } else {
+        await svc.addContribution(
+            itemId: widget.itemId, amountPaise: amount, date: day, navs: navs);
+      }
       if (mounted) Navigator.pop(context);
     } catch (e) {
       setState(() {
@@ -312,7 +341,7 @@ class _ContributionState extends ConsumerState<_ContributionDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Add contribution'),
+        title: Text(_edit ? 'Edit contribution' : 'Add contribution'),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             TextField(
@@ -348,7 +377,7 @@ class _ContributionState extends ConsumerState<_ContributionDialog> {
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
                       decoration: InputDecoration(
-                          labelText: 'NAV (${widget.split[e.key]}%)'),
+                          labelText: 'NAV (${percentLabel(_split[e.key]!)}%)'),
                     ),
                   ],
                 ),
@@ -370,4 +399,205 @@ class _ContributionState extends ConsumerState<_ContributionDialog> {
               child: Text(_saving ? 'Saving…' : 'Save')),
         ],
       );
+}
+
+enum _Tab { contributions, units }
+
+/// Contributions by financial year (edit / delete each), or the units each
+/// scheme holds after every contribution.
+class _NpsLedger extends StatefulWidget {
+  final int itemId;
+  final List<Transaction> txns;
+  final List<NpsLot> lots;
+  final Map<String, String> names;
+  final void Function(Transaction) onEdit;
+  final void Function(Transaction) onDelete;
+  const _NpsLedger({
+    required this.itemId,
+    required this.txns,
+    required this.lots,
+    required this.names,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  @override
+  State<_NpsLedger> createState() => _NpsLedgerState();
+}
+
+class _NpsLedgerState extends State<_NpsLedger> {
+  _Tab _tab = _Tab.contributions;
+
+  String _units(int micro) => (micro / 1e6).toStringAsFixed(4);
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Theme.of(context).brightness == Brightness.dark
+        ? AppColors.darkTextMuted
+        : AppColors.lightTextMuted;
+    final txns = widget.txns.toList()
+      ..sort((a, b) {
+        final d = b.transactionDate.compareTo(a.transactionDate);
+        return d != 0 ? d : b.id.compareTo(a.id);
+      });
+    final lotsOf = <int, List<NpsLot>>{};
+    for (final l in widget.lots) {
+      lotsOf.putIfAbsent(l.transactionId, () => []).add(l);
+    }
+    String name(String code) => widget.names[code] ?? code;
+
+    Widget body;
+    if (txns.isEmpty) {
+      body = const Text('Nothing recorded yet.');
+    } else if (_tab == _Tab.contributions) {
+      final years = <int, List<Transaction>>{};
+      for (final t in txns) {
+        years.putIfAbsent(financialYearOf(t.transactionDate), () => []).add(t);
+      }
+      body = Column(children: [
+        for (final y in years.keys) ...[
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+            color: muted.withValues(alpha: 0.12),
+            child: Row(children: [
+              Expanded(
+                  child: Text(financialYearLabel(y),
+                      style: AppTypography.labelMedium
+                          .copyWith(fontWeight: FontWeight.bold))),
+              Text(
+                  CurrencyFormatter.formatPaise(
+                      years[y]!.fold<int>(0, (a, t) => a + t.amountPaise)),
+                  style: AppTypography.labelSmall),
+            ]),
+          ),
+          for (final t in years[y]!)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(DateFormatter.formatDate(t.transactionDate),
+                          style: AppTypography.bodyMedium),
+                      for (final l in lotsOf[t.id] ?? const <NpsLot>[])
+                        Text(
+                            '${name(l.schemeCode)}: '
+                            '${CurrencyFormatter.formatPaise(l.amountPaise)} @ '
+                            '${(l.navMicro / 1e6).toStringAsFixed(4)}',
+                            style:
+                                AppTypography.labelSmall.copyWith(color: muted),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis),
+                    ],
+                  ),
+                ),
+                Text(CurrencyFormatter.formatPaise(t.amountPaise),
+                    style: AppTypography.titleMedium
+                        .copyWith(fontWeight: FontWeight.w600)),
+                PopupMenuButton<String>(
+                  onSelected: (v) =>
+                      v == 'edit' ? widget.onEdit(t) : widget.onDelete(t),
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'edit', child: Text('Edit')),
+                    PopupMenuItem(value: 'delete', child: Text('Delete')),
+                  ],
+                ),
+              ]),
+            ),
+        ],
+      ]);
+    } else {
+      // Units after each contribution, per scheme, oldest first for the running total.
+      final codes = {for (final l in widget.lots) l.schemeCode}.toList()
+        ..sort((a, b) => name(a).compareTo(name(b)));
+      final order = txns.reversed.toList();
+      body = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final c in codes) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+              color: muted.withValues(alpha: 0.12),
+              child: Text(name(c),
+                  style: AppTypography.labelMedium
+                      .copyWith(fontWeight: FontWeight.bold)),
+            ),
+            Builder(builder: (_) {
+              var run = 0;
+              final rows = <Widget>[];
+              for (final t in order) {
+                for (final l in lotsOf[t.id] ?? const <NpsLot>[]) {
+                  if (l.schemeCode != c) continue;
+                  run += l.unitsMicro;
+                  rows.add(Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(children: [
+                      Expanded(
+                          child: Text(
+                              DateFormatter.formatDate(t.transactionDate),
+                              style: AppTypography.bodySmall)),
+                      SizedBox(
+                          width: 96,
+                          child: Text('+${_units(l.unitsMicro)}',
+                              textAlign: TextAlign.end,
+                              style: AppTypography.bodySmall)),
+                      SizedBox(
+                          width: 104,
+                          child: Text(_units(run),
+                              textAlign: TextAlign.end,
+                              style: AppTypography.bodySmall
+                                  .copyWith(fontWeight: FontWeight.w600))),
+                    ]),
+                  ));
+                }
+              }
+              return Column(children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Row(children: [
+                    const Spacer(),
+                    SizedBox(
+                        width: 96,
+                        child: Text('Units added',
+                            textAlign: TextAlign.end,
+                            style: AppTypography.labelSmall
+                                .copyWith(color: muted))),
+                    SizedBox(
+                        width: 104,
+                        child: Text('Cumulative',
+                            textAlign: TextAlign.end,
+                            style: AppTypography.labelSmall
+                                .copyWith(color: muted))),
+                  ]),
+                ),
+                ...rows.reversed,
+              ]);
+            }),
+          ],
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SegmentedButton<_Tab>(
+          showSelectedIcon: false,
+          style: const ButtonStyle(visualDensity: VisualDensity.compact),
+          segments: const [
+            ButtonSegment(
+                value: _Tab.contributions, label: Text('Contributions')),
+            ButtonSegment(value: _Tab.units, label: Text('Cumulative units')),
+          ],
+          selected: {_tab},
+          onSelectionChanged: (v) => setState(() => _tab = v.first),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        body,
+      ],
+    );
+  }
 }

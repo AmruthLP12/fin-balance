@@ -1,3 +1,4 @@
+import '../../nps/nps_providers.dart';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -693,13 +694,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     try {
       final syncService = ref.read(navSyncServiceProvider);
       final summary = await syncService.syncAllPortfolioSchemes();
+      // NPS NAVs are refreshed by the same button (if any NPS account exists).
+      final nps = ref.read(npsServiceProvider);
+      var npsDone = false;
+      if (await nps.hasAccounts()) {
+        try {
+          await nps.refreshNavs();
+          npsDone = true;
+        } catch (_) {}
+      }
       if (mounted) {
         setState(() => _lastSyncSummary = summary);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(summary.totalSchemes > 0
-                ? 'Mutual fund NAV updated successfully: ${summary.successCount} of ${summary.totalSchemes} schemes.'
-                : 'No tracked schemes to sync in portfolio.'),
+            content: Text((summary.totalSchemes > 0
+                    ? 'Mutual fund NAV updated successfully: ${summary.successCount} of ${summary.totalSchemes} schemes.'
+                    : 'No tracked schemes to sync in portfolio.') +
+                (npsDone ? ' NPS NAVs updated.' : '')),
             backgroundColor:
                 summary.failedCount == 0 ? AppColors.asset : AppColors.warning,
           ),

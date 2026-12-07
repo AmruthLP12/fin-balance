@@ -39,12 +39,12 @@ void main() {
     expect(find.text('SBI Equity'), findsOneWidget);
     await tester.tap(find.text('SBI Equity'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).last, '60');
+    await tester.enterText(find.byType(TextField).last, '33.5');
     await tester.tap(find.text('Add scheme'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('SBI Gilt'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).last, '40');
+    await tester.enterText(find.byType(TextField).last, '66.5');
     await tester.pump();
     expect(find.text('Total 100%'), findsOneWidget);
     await tester.tap(find.text('Save'));

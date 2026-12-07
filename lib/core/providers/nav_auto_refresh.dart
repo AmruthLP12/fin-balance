@@ -99,7 +99,11 @@ class _NavAutoRefreshState extends ConsumerState<NavAutoRefresh>
           force: false, frequency: frequency);
       try {
         final nps = ref.read(npsServiceProvider);
-        if (await nps.hasAccounts()) await nps.refreshNavs();
+        // Same schedule and manual setting as the mutual fund refresh.
+        if (await nps.hasAccounts() &&
+            service.isSyncDue(await nps.lastRefresh(), frequency)) {
+          await nps.refreshNavs();
+        }
       } catch (e) {
         debugPrint('NPS NAV refresh failed: $e');
       }

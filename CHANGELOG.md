@@ -5,6 +5,18 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.36.0] - 2026-12-07
+
+### Added
+
+- **NPS percentages accept decimals** (for example 33.5 and 66.5). They must still total exactly 100. Existing whole-number splits are converted automatically.
+- **Edit an NPS contribution** (amount, date, NAVs) from the menu on each contribution. The money keeps the split it was added with and the units are recalculated.
+- NPS page ledger now has two tabs: **Contributions** (by financial year, with Edit and Delete) and **Cumulative units** (for each scheme, the units added by every contribution and the running total). The All / Interest filter is gone because NPS has no interest entries.
+
+### Changed
+
+- **NPS NAVs now follow the mutual fund refresh setting**: same daily/weekly/manual policy, and when it is set to manual they update only when you press Sync Now. Sync Now in Settings refreshes mutual fund and NPS NAVs together; the NPS page also has its own Refresh button. There is no separate timer, and the NPS refresh never touches mutual fund data.
+
 ## [0.35.3] - 2026-12-04
 
 ### Fixed

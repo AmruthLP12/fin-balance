@@ -12,11 +12,18 @@ int unitsMicroFor(int amountPaise, int navMicro) =>
 int valuePaiseFor(int unitsMicro, int navMicro) =>
     unitsMicro * navMicro ~/ _scale;
 
-/// Splits [amountPaise] by whole percentages; the rounding rest goes to the
-/// first scheme so the parts always add up to the amount.
+/// Percentages are stored in hundredths (33.5% = 3350), so 10000 = 100%.
+const fullPercent = 10000;
+
+String percentLabel(int hundredths) =>
+    (hundredths / 100).toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+
+/// Splits [amountPaise] by percentages in hundredths; the rounding rest goes to
+/// the first scheme so the parts always add up to the amount.
 Map<String, int> splitByPercent(int amountPaise, Map<String, int> percents) {
   final out = {
-    for (final e in percents.entries) e.key: amountPaise * e.value ~/ 100
+    for (final e in percents.entries)
+      e.key: amountPaise * e.value ~/ fullPercent
   };
   final rest = amountPaise - out.values.fold<int>(0, (a, b) => a + b);
   if (out.isNotEmpty) out[out.keys.first] = out[out.keys.first]! + rest;
@@ -102,7 +109,12 @@ class NpsService {
     for (final i in items) {
       await recalc(i.id);
     }
+    await db.appSettingsDao.setSetting(
+        'nps_last_refresh', DateTime.now().toUtc().toIso8601String());
   }
+
+  Future<DateTime?> lastRefresh() async => DateTime.tryParse(
+      await db.appSettingsDao.getSetting('nps_last_refresh') ?? '');
 
   Future<bool> hasAccounts() async => (await (db.select(db.financialItems)
             ..where((t) => t.subType.equals('nps'))
@@ -144,7 +156,7 @@ class NpsService {
     if (p.isEmpty || p.values.any((v) => v <= 0)) {
       throw ArgumentError('Pick at least one scheme with a percentage.');
     }
-    if (p.values.fold<int>(0, (a, b) => a + b) != 100) {
+    if (p.values.fold<int>(0, (a, b) => a + b) != fullPercent) {
       throw ArgumentError('Percentages must total exactly 100.');
     }
   }
@@ -208,6 +220,49 @@ class NpsService {
       }
       await recalc(itemId);
       return txn;
+    });
+  }
+
+  /// Edits a contribution's amount, date or NAVs. The money is split in the
+  /// same proportions as when it was first added.
+  Future<void> updateContribution({
+    required int itemId,
+    required int transactionId,
+    required int amountPaise,
+    required DateTime date,
+    required Map<String, int> navs,
+  }) async {
+    if (amountPaise <= 0) throw ArgumentError('Amount must be above zero.');
+    await db.transaction(() async {
+      final old = await (db.select(db.npsLots)
+            ..where((t) => t.transactionId.equals(transactionId))
+            ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+          .get();
+      final total = old.fold<int>(0, (a, l) => a + l.amountPaise);
+      if (old.isEmpty || total <= 0) throw ArgumentError('Nothing to edit.');
+      final parts = splitByPercent(amountPaise, {
+        for (final l in old) l.schemeCode: l.amountPaise * fullPercent ~/ total
+      });
+      // Rounding can leave the weights a hair under 100%; splitByPercent puts
+      // the rest on the first scheme, so the parts still add up.
+      for (final l in old) {
+        final nav = navs[l.schemeCode] ?? 0;
+        if (nav <= 0) throw ArgumentError('Missing NAV for ${l.schemeCode}.');
+        final part = parts[l.schemeCode]!;
+        await (db.update(db.npsLots)..where((t) => t.id.equals(l.id))).write(
+            NpsLotsCompanion(
+                amountPaise: Value(part),
+                navMicro: Value(nav),
+                unitsMicro: Value(unitsMicroFor(part, nav))));
+      }
+      await (db.update(db.transactions)
+            ..where((t) => t.id.equals(transactionId)))
+          .write(TransactionsCompanion(
+        transactionDate: Value(date),
+        amountPaise: Value(amountPaise),
+        netAmountPaise: Value(amountPaise),
+      ));
+      await recalc(itemId);
     });
   }
 
