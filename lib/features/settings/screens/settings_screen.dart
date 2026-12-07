@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart' show DioException;
+import '../../nps/nps_import_screen.dart';
 import '../../nps/nps_providers.dart';
 import 'dart:io';
 
@@ -40,6 +42,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _isSyncing = false;
   PortfolioSyncSummary? _lastSyncSummary;
   String? _lastSyncError;
+  String? _npsError;
+  int _npsInfoKey = 0; // bumps to re-read the NPS last-updated time
   String? _version;
   String? _lastChecked;
 
@@ -349,6 +353,39 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                   ),
                 ],
+                FutureBuilder<({bool has, DateTime? last})>(
+                  key: ValueKey(_npsInfoKey),
+                  future: () async {
+                    final n = ref.read(npsServiceProvider);
+                    return (
+                      has: await n.hasAccounts(),
+                      last: await n.lastRefresh()
+                    );
+                  }(),
+                  builder: (context, snap) {
+                    final d = snap.data;
+                    if (d == null || !d.has) return const SizedBox.shrink();
+                    final bad = _npsError != null;
+                    return Column(children: [
+                      const Divider(),
+                      ListTile(
+                        leading: Icon(
+                          bad
+                              ? Icons.warning_amber_rounded
+                              : Icons.savings_outlined,
+                          color: bad ? AppColors.warning : null,
+                        ),
+                        title: const Text('NPS NAVs',
+                            style: AppTypography.titleMedium),
+                        subtitle: Text(
+                          'Last updated: ${d.last == null ? 'Never' : DateFormatter.formatDateTime(d.last!)}'
+                          '${bad ? '\nSync Now could not update them: $_npsError' : ''}',
+                          style: AppTypography.bodyMedium,
+                        ),
+                      ),
+                    ]);
+                  },
+                ),
                 if (_lastSyncError != null) ...[
                   const Divider(),
                   ListTile(
@@ -418,6 +455,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 context,
                 MaterialPageRoute<void>(
                     builder: (_) => const CasImportScreen()),
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          FinCard(
+            padding: EdgeInsets.zero,
+            child: ListTile(
+              leading: const Icon(Icons.picture_as_pdf_outlined),
+              title: const Text('Import NPS statement (PDF)',
+                  style: AppTypography.titleMedium),
+              subtitle: const Text(
+                  'Contributions into an NPS account you added',
+                  style: AppTypography.bodySmall),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                    builder: (_) => const NpsImportScreen()),
               ),
             ),
           ),
@@ -690,45 +745,48 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     setState(() {
       _isSyncing = true;
       _lastSyncError = null;
+      _npsError = null;
     });
+    PortfolioSyncSummary? summary;
+    Object? mfError;
     try {
-      final syncService = ref.read(navSyncServiceProvider);
-      final summary = await syncService.syncAllPortfolioSchemes();
-      // NPS NAVs are refreshed by the same button (if any NPS account exists).
-      final nps = ref.read(npsServiceProvider);
-      var npsDone = false;
+      summary = await ref.read(navSyncServiceProvider).syncAllPortfolioSchemes();
+    } catch (e) {
+      mfError = e;
+    }
+    // NPS NAVs are refreshed by the same button, even if the MF part failed.
+    final nps = ref.read(npsServiceProvider);
+    var npsDone = false;
+    try {
       if (await nps.hasAccounts()) {
-        try {
-          await nps.refreshNavs();
-          npsDone = true;
-        } catch (_) {}
-      }
-      if (mounted) {
-        setState(() => _lastSyncSummary = summary);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text((summary.totalSchemes > 0
-                    ? 'Mutual fund NAV updated successfully: ${summary.successCount} of ${summary.totalSchemes} schemes.'
-                    : 'No tracked schemes to sync in portfolio.') +
-                (npsDone ? ' NPS NAVs updated.' : '')),
-            backgroundColor:
-                summary.failedCount == 0 ? AppColors.asset : AppColors.warning,
-          ),
-        );
+        await nps.refreshNavs();
+        npsDone = true;
       }
     } catch (e) {
-      if (mounted) {
-        setState(() => _lastSyncError = e.toString());
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-                'Unable to update mutual fund NAV. Please try again later.'),
-            backgroundColor: AppColors.liability,
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _isSyncing = false);
+      _npsError = e is DioException ? 'no internet or NAV service down' : '$e';
     }
+    if (!mounted) return;
+    setState(() {
+      _isSyncing = false;
+      _npsInfoKey++;
+      if (summary != null) _lastSyncSummary = summary;
+      if (mfError != null) _lastSyncError = mfError.toString();
+    });
+    final ok = mfError == null && _npsError == null &&
+        (summary?.failedCount ?? 0) == 0;
+    final mfText = mfError != null
+        ? 'Unable to update mutual fund NAV.'
+        : summary!.totalSchemes > 0
+            ? 'Mutual fund NAV updated: ${summary.successCount} of ${summary.totalSchemes} schemes.'
+            : 'No tracked schemes to sync in portfolio.';
+    final npsText = npsDone
+        ? ' NPS NAVs updated.'
+        : _npsError != null
+            ? ' NPS NAVs could not be updated.'
+            : '';
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(mfText + npsText),
+      backgroundColor: ok ? AppColors.asset : AppColors.warning,
+    ));
   }
 }

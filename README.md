@@ -2,7 +2,9 @@
 
 > **FinBalance** is an offline-first, multi-profile personal finance and net worth management application for Android and Web, built with Flutter and SQLite (Drift).
 
-### Current Release Focus (0.36.1)
+### Current Release Focus (0.37.0)
+
+- Import an NPS Transaction Statement PDF (NPS page menu or Settings → Import): choose the account, match each scheme in the statement to your account's schemes, and the amounts, dates, NAVs and units are added. A ? explains the steps. Sync Now in Settings also updates NPS NAVs and shows their status. Backup and restore include NPS.
 
 - NPS accounts under Deposits: several schemes with percentages totalling 100, contributions added by hand (past dates allowed) and split into units by NAV on the date; NAVs refresh with the mutual fund refresh. Changing the split affects only new contributions.
 

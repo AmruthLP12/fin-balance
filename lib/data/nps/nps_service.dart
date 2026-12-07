@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:drift/drift.dart';
 
 import '../../database/app_database.dart';
+import 'nps_statement.dart';
 
 /// NAVs are rupees x 1,000,000; units are stored x 10,000 (4 decimals), so
 /// units = paise x 1e8 / nav and paise = units x nav / 1e8.
@@ -220,6 +221,68 @@ class NpsService {
       }
       await recalc(itemId);
       return txn;
+    });
+  }
+
+  /// Adds contributions read from a statement, keeping the statement's own NAV
+  /// and units. A contribution already there (same date, scheme, amount and
+  /// units) is skipped, so importing the same statement twice is harmless.
+  Future<({int imported, int duplicates})> importEntries(
+      int itemId, List<NpsImportEntry> entries) async {
+    return db.transaction(() async {
+      final item = await db.financialItemsDao.getItemById(itemId);
+      if (item == null) throw ArgumentError('Account does not exist.');
+      String key(DateTime d, String code, int amount, int units) =>
+          '${d.year}-${d.month}-${d.day}|$code|$amount|$units';
+      final have = <String>{};
+      final lots = await (db.select(db.npsLots)
+            ..where((t) => t.itemId.equals(itemId)))
+          .get();
+      if (lots.isNotEmpty) {
+        final dates = {
+          for (final t in await (db.select(db.transactions)
+                ..where((t) => t.financialItemId.equals(itemId)))
+              .get())
+            t.id: t.transactionDate
+        };
+        for (final l in lots) {
+          final d = dates[l.transactionId];
+          if (d != null) {
+            have.add(key(d, l.schemeCode, l.amountPaise, l.unitsMicro));
+          }
+        }
+      }
+      var imported = 0, duplicates = 0;
+      for (final e in entries) {
+        if (e.parts.entries.every((p) => have.contains(
+            key(e.date, p.key, p.value.amountPaise, p.value.unitsMicro)))) {
+          duplicates++;
+          continue;
+        }
+        final txn =
+            await db.transactionsDao.insertTransaction(TransactionsCompanion(
+          profileId: Value(item.profileId),
+          financialItemId: Value(itemId),
+          transactionType: const Value('investment_purchase'),
+          categoryId: Value(item.categoryId),
+          transactionDate: Value(e.date),
+          amountPaise: Value(e.amountPaise),
+          netAmountPaise: Value(e.amountPaise),
+          notes: Value(e.description),
+        ));
+        for (final p in e.parts.entries) {
+          await db.into(db.npsLots).insert(NpsLotsCompanion.insert(
+              itemId: itemId,
+              transactionId: txn,
+              schemeCode: p.key,
+              amountPaise: p.value.amountPaise,
+              navMicro: p.value.navMicro,
+              unitsMicro: p.value.unitsMicro));
+        }
+        imported++;
+      }
+      await recalc(itemId);
+      return (imported: imported, duplicates: duplicates);
     });
   }
 

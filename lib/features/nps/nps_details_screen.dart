@@ -15,6 +15,7 @@ import '../../data/nps/nps_service.dart';
 import '../../database/app_database.dart';
 import '../../database/precision/financial_precision.dart';
 import 'nps_form.dart';
+import 'nps_import_screen.dart';
 import 'nps_providers.dart';
 
 /// An NPS account: invested vs value, the current split, and every
@@ -61,11 +62,18 @@ class NpsDetailsScreen extends ConsumerWidget {
             onPressed: () => _refresh(context, ref),
           ),
           PopupMenuButton<String>(
-            onSelected: (v) => v == 'split'
-                ? NpsFormScreen.show(context, item: item)
-                : _delete(context, ref, item),
+            onSelected: (v) => switch (v) {
+              'split' => NpsFormScreen.show(context, item: item),
+              'import' => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                      builder: (_) => NpsImportScreen(itemId: item.id))),
+              _ => _delete(context, ref, item),
+            },
             itemBuilder: (_) => const [
               PopupMenuItem(value: 'split', child: Text('Change split')),
+              PopupMenuItem(
+                  value: 'import', child: Text('Import statement (PDF)')),
               PopupMenuItem(value: 'delete', child: Text('Delete account')),
             ],
           ),

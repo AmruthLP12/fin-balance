@@ -5,6 +5,21 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.37.0] - 2026-12-07
+
+### Added
+
+- **Import NPS statement (PDF)**: from the NPS page menu or Settings → Import. Choose the NPS account you added, select the PDF and type its password. For each scheme in the statement you choose which of your account's schemes it belongs to (a first guess is made from the fund manager), and every contribution is added with the statement's own amount, date, NAV and units. Importing the same statement twice skips what is already there. A **?** button explains how it works.
+- Settings → Data Synchronization shows an **NPS NAVs** line with the last update time and any error from Sync Now.
+
+### Changed
+
+- Sync Now updates NPS NAVs even when the mutual fund part fails, and says which part worked.
+
+### Fixed
+
+- Restoring a backup made before 0.36.0 converts its NPS percentages to the new decimal format. Backup and restore already included the NPS tables; tests now cover it.
+
 ## [0.36.1] - 2026-12-07
 
 ### Fixed

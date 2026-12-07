@@ -55,6 +55,13 @@ class BackupService {
           'This backup is from a newer version of FinBalance. Update the app first.');
     }
     final data = doc['tables'] as Map<String, dynamic>;
+    // Backups from before schema 10 stored NPS percentages as whole numbers.
+    if ((doc['schemaVersion'] as int? ?? 0) < 10 &&
+        data['nps_allocations'] is List) {
+      for (final r in (data['nps_allocations'] as List).cast<Map<String, dynamic>>()) {
+        r['percent'] = (r['percent'] as int) * 100;
+      }
+    }
     final known = _tables;
 
     // Foreign keys are switched off for the bulk copy, then checked again.
