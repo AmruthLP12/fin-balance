@@ -428,7 +428,7 @@ class _NpsLedger extends StatefulWidget {
 class _NpsLedgerState extends State<_NpsLedger> {
   _Tab _tab = _Tab.contributions;
 
-  String _units(int micro) => (micro / 1e6).toStringAsFixed(4);
+  String _units(int micro) => (micro / 1e4).toStringAsFixed(4);
 
   @override
   Widget build(BuildContext context) {

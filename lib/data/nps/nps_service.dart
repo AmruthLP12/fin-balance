@@ -3,7 +3,7 @@ import 'package:drift/drift.dart';
 
 import '../../database/app_database.dart';
 
-/// NAVs are rupees x 1,000,000 and units x 1,000,000, so
+/// NAVs are rupees x 1,000,000; units are stored x 10,000 (4 decimals), so
 /// units = paise x 1e8 / nav and paise = units x nav / 1e8.
 const _scale = 100000000;
 
