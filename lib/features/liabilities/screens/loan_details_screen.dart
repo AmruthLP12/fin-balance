@@ -230,8 +230,7 @@ class _OverviewTab extends StatelessWidget {
         );
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md, AppSpacing.md, AppSpacing.md, 88),
+      padding: AppSpacing.scrollPadding(context, bottom: 88),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 700),
@@ -350,8 +349,7 @@ class _PaymentsTab extends StatelessWidget {
       ));
     }
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md, AppSpacing.md, AppSpacing.md, 88),
+      padding: AppSpacing.scrollPadding(context, bottom: 88),
       itemCount: payments.length,
       separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.sm),
       itemBuilder: (_, i) {
@@ -425,8 +423,7 @@ class _ScheduleTab extends StatelessWidget {
       months.add(m);
     }
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md, AppSpacing.md, AppSpacing.md, 88),
+      padding: AppSpacing.scrollPadding(context, bottom: 88),
       itemCount: months.length,
       separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.xs),
       itemBuilder: (_, i) {

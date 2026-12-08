@@ -5,6 +5,17 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.39.0] - 2026-12-08
+
+### Changed
+
+- **Deposits chips:** the **All** chip is back and is the default. Other chips (FD, RD, PPF, ...) appear only for the deposit types you hold.
+- **+ Add in Deposits** (button and floating +) always opens a list of every deposit type (FD, RD, PPF, SSS, NSC, Bonds, NPS / APY), whichever chip is selected, and then shows the type you added.
+
+### Fixed
+
+- Content at the bottom of detail and form pages (NPS, FD/RD, PPF/SSS/Bonds, loans, SIP, lent money, Settings, imports) was hidden under the phone's navigation bar; they now keep clear of it.
+
 ## [0.38.0] - 2026-12-08
 
 ### Added

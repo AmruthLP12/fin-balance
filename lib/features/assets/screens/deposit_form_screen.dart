@@ -616,7 +616,7 @@ class _DepositFormScreenState extends ConsumerState<DepositFormScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.md),
+          padding: AppSpacing.scrollPadding(context),
           children: [
             if (_scheduleLoadError != null)
               Padding(

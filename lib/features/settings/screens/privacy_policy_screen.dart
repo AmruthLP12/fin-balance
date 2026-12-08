@@ -20,7 +20,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
         title: const Text('Privacy Policy'),
       ),
       body: ListView(
-        padding: AppSpacing.screenPadding,
+        padding: AppSpacing.scrollPadding(context, side: 16, bottom: 16),
         children: [
           // Header summary card
           FinCard(

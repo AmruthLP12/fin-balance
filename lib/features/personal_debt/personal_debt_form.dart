@@ -311,7 +311,7 @@ class _PersonalDebtFormState extends ConsumerState<PersonalDebtForm> {
       body: Form(
         key: _key,
         child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.md),
+          padding: AppSpacing.scrollPadding(context),
           children: [
             if (lent) ...[
               SegmentedButton<String>(

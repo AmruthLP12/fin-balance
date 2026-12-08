@@ -80,7 +80,7 @@ class NpsDetailsScreen extends ConsumerWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.md),
+        padding: AppSpacing.scrollPadding(context),
         children: [
           FinCard(
             child: Column(

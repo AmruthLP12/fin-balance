@@ -152,7 +152,7 @@ class _SavingsFormScreenState extends ConsumerState<SavingsFormScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.md),
+          padding: AppSpacing.scrollPadding(context),
           children: [
             TextFormField(
               controller: _name,

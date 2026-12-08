@@ -259,7 +259,7 @@ class _NpsImportScreenState extends ConsumerState<NpsImportScreen> {
             ),
       body: Stack(children: [
         ListView(
-          padding: const EdgeInsets.all(AppSpacing.md),
+          padding: AppSpacing.scrollPadding(context),
           children: _content(entries),
         ),
         if (_busy)

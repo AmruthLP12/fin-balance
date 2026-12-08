@@ -159,7 +159,7 @@ class _NpsFormScreenState extends ConsumerState<NpsFormScreen> {
         title: Text(widget.item == null ? 'Add NPS / APY' : 'Change split'),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.md),
+        padding: AppSpacing.scrollPadding(context),
         children: [
           if (widget.item == null) ...[
             TextField(

@@ -372,8 +372,7 @@ class _SipDetailsScreenState extends ConsumerState<SipDetailsScreen>
     final isProfit = pnlPaise >= 0;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md, AppSpacing.md, AppSpacing.md, 88),
+      padding: AppSpacing.scrollPadding(context, bottom: 88),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 700),
@@ -1307,8 +1306,7 @@ class _SipDetailsScreenState extends ConsumerState<SipDetailsScreen>
                   ),
                 )
               : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.md, AppSpacing.md, AppSpacing.md, 88),
+                  padding: AppSpacing.scrollPadding(context, bottom: 88),
                   itemCount: filteredTxs.length,
                   itemBuilder: (context, idx) {
                     final tx = filteredTxs[idx];
@@ -1555,8 +1553,7 @@ class _SipDetailsScreenState extends ConsumerState<SipDetailsScreen>
     );
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md, AppSpacing.md, AppSpacing.md, 88),
+      padding: AppSpacing.scrollPadding(context, bottom: 88),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 700),

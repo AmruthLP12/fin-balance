@@ -254,9 +254,9 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
         );
       }
       if (tab == 'other_deposit') {
-        final sub = ref.watch(assetsSubCategoryProvider);
-        final add = depositAddFor(sub);
-        if (add == null) return null;
+        final add = depositAdd(
+            select: (v) =>
+                ref.read(assetsSubCategoryProvider.notifier).state = v);
         return FloatingActionButton(
           shape: const CircleBorder(),
           backgroundColor: AppColors.asset,

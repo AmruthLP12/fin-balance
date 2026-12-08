@@ -21,6 +21,13 @@ class AppSpacing {
     vertical: 16.0,
   );
 
+  /// Scroll padding that also clears the system navigation bar (edge-to-edge),
+  /// so the last item is not hidden under it. [bottom] is the extra space below.
+  static EdgeInsets scrollPadding(BuildContext context,
+          {double bottom = md, double side = md}) =>
+      EdgeInsets.fromLTRB(
+          side, md, side, bottom + MediaQuery.paddingOf(context).bottom);
+
   static const EdgeInsets cardPadding = EdgeInsets.all(16.0);
   static const EdgeInsets compactCardPadding = EdgeInsets.all(12.0);
 

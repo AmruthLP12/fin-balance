@@ -32,9 +32,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Deposits'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ChoiceChip, 'PPF'));
+    await tester.tap(find.text('+ Add'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('+ Add PPF'));
+    await tester.tap(find.widgetWithText(ListTile, 'PPF'));
     await tester.pumpAndSettle();
 
     await tester.enterText(

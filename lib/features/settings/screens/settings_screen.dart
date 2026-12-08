@@ -142,7 +142,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ],
       ),
       body: ListView(
-        padding: AppSpacing.screenPadding,
+        padding: AppSpacing.scrollPadding(context, side: 16, bottom: 16),
         children: [
           const SectionHeader(title: 'Support the Developer'),
           const SupportDeveloperCard(),

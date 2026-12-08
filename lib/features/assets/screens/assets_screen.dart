@@ -65,6 +65,11 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
     final sips =
         ref.watch(activeProfileSipPlansProvider).value ?? const <SipPlan>[];
 
+    // The + button in the main scaffold can move the chip too.
+    ref.listen<String>(assetsSubCategoryProvider, (_, v) {
+      if (v != _subFilter) setState(() => _subFilter = v);
+    });
+
     final profileName = activeProfileAsync.value?.name ?? 'Profile';
     final allTransactions = transactionsAsync.value ?? [];
 
@@ -172,8 +177,14 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
-                        // No "All" chip: each deposit type has its own list.
-                        for (final (value, label) in _subCategories) ...[
+                        // "All", then only the deposit types that hold something
+                        // (plus the one selected). + offers every type.
+                        for (final (value, label) in [
+                          ('all', 'All'),
+                          ..._subCategories.where((c) =>
+                              c.$1 == _subFilter ||
+                              items.any((i) => i.subType == c.$1)),
+                        ]) ...[
                           ChoiceChip(
                             label: Text(label),
                             selected: _subFilter == value,
@@ -637,21 +648,13 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
   /// Deposits offer "add" only inside a chip that has a form (FD, RD, PPF, SSS).
   ({String label, void Function(BuildContext) open})? get _depositAdd =>
       _selectedCategoryFilter == 'other_deposit'
-          ? depositAddFor(_subFilter, select: _setSub)
+          ? depositAdd(select: _setSub)
           : null;
 
   static final _tabOrder = [for (final g in assetGroups) g.value];
   final _pillKeys = {for (final v in _tabOrder) v: GlobalKey()};
 
-  /// First chip of a category that has sub-categories (FD for Deposits), else 'all'.
-  String _defaultSub(String category) {
-    for (final g in assetGroups) {
-      if (g.value == category && g.children.isNotEmpty) {
-        return g.children.first.$1;
-      }
-    }
-    return 'all';
-  }
+    String _defaultSub(String category) => 'all';
 
   void _select(String category) {
     final sub = _defaultSub(category);
@@ -811,7 +814,7 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
               'Equity holdings for $profileName will be tracked here. Stock portfolio management is planned for upcoming milestones.',
         );
       case 'other_deposit':
-        if (!depositChipsBuilt.contains(_subFilter)) {
+        if (_subFilter != 'all' && !depositChipsBuilt.contains(_subFilter)) {
           return EmptyStateView(
             icon: Icons.hourglass_top_rounded,
             title: 'Coming soon',
@@ -819,15 +822,14 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
                 '${categoryLabel(_subFilter)} tracking is not available yet.',
           );
         }
-        final add = _depositAdd;
         return EmptyStateView(
           icon: Icons.account_balance_rounded,
-          title: add == null
+          title: _subFilter == 'all'
               ? 'No Deposits Added'
               : 'No ${categoryLabel(_subFilter)} Added',
-          description: add == null
-              ? 'FD, RD, PPF, SSS, NSC, Bonds and NPS / APY for $profileName will appear here.'
-              : 'Tap + ${add.label} to add one for $profileName.',
+          description: _subFilter == 'all'
+              ? 'FD, RD, PPF, SSS, NSC, Bonds and NPS / APY for $profileName will appear here. Tap + Add to start.'
+              : 'Tap + Add to add one for $profileName.',
         );
       case 'money_lent':
         return const EmptyStateView(

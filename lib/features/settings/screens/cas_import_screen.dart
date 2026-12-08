@@ -227,7 +227,7 @@ class _CasImportScreenState extends ConsumerState<CasImportScreen> {
 
   Widget _content(List<CasFolio>? folios, int okCount) {
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: AppSpacing.scrollPadding(context),
       children: [
         const Text(
           'Pick your CAMS + KFintech Consolidated Account Statement (with '

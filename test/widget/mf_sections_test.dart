@@ -92,7 +92,7 @@ void main() {
   });
 
   testWidgets(
-      'no All tab; PPF has its own add button; unbuilt chips say coming soon',
+      'Deposits: All chip, chips only for held types, + lists every type',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(500, 1200));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -119,22 +119,22 @@ void main() {
 
     await tester.tap(find.text('Deposits'));
     await tester.pumpAndSettle();
-    expect(find.text('+ Add PPF'), findsNothing);
-
-    await tester.tap(find.widgetWithText(ChoiceChip, 'PPF'));
+    // Nothing held yet: only the All chip; + offers every deposit type.
+    expect(find.widgetWithText(ChoiceChip, 'All'), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, 'PPF'), findsNothing);
+    await tester.tap(find.text('+ Add'));
     await tester.pumpAndSettle();
-    expect(find.text('+ Add PPF'), findsOneWidget);
-    expect(find.text('Coming soon'), findsNothing);
-
-    await tester.tap(find.widgetWithText(ChoiceChip, 'SSS'));
-    await tester.pumpAndSettle();
-    expect(find.text('+ Add SSS'), findsOneWidget);
-
-    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'KVP'));
-    await tester.tap(find.widgetWithText(ChoiceChip, 'KVP'));
-    await tester.pumpAndSettle();
-    expect(find.text('Coming soon'), findsOneWidget);
-    expect(find.textContaining('+ Add'), findsNothing);
+    for (final t in [
+      'Fixed Deposit (FD)',
+      'Recurring Deposit (RD)',
+      'PPF',
+      'SSS',
+      'NSC',
+      'Bonds',
+      'NPS / APY'
+    ]) {
+      expect(find.widgetWithText(ListTile, t), findsOneWidget);
+    }
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(milliseconds: 100));
@@ -182,9 +182,10 @@ void main() {
     await tester.tap(find.text('Deposits'));
     await tester.pumpAndSettle();
 
-    // Deposits open on FD; there is no "All" chip, and each card shows its maturity.
-    expect(find.widgetWithText(ChoiceChip, 'All'), findsNothing);
+    // Deposits open on All; only FD (held) gets a chip; each card shows its maturity.
+    expect(find.widgetWithText(ChoiceChip, 'All'), findsOneWidget);
     expect(find.widgetWithText(ChoiceChip, 'FD'), findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, 'PPF'), findsNothing);
     expect(
         find.textContaining('Matures'), findsNWidgets(3)); // undated has none
 
