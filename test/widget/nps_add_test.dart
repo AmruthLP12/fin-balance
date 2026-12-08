@@ -33,11 +33,11 @@ void main() {
     await tester.tap(find.text('Deposits').first);
     await tester.pumpAndSettle();
 
-    final chip = find.widgetWithText(ChoiceChip, 'NPS');
+    final chip = find.widgetWithText(ChoiceChip, 'NPS / APY');
     await tester.ensureVisible(chip);
     await tester.tap(chip);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('+ Add NPS'));
+    await tester.tap(find.text('+ Add NPS / APY'));
     await tester.pumpAndSettle();
     expect(find.text('Add scheme'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());

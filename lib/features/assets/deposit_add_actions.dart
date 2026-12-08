@@ -32,7 +32,7 @@ import 'screens/deposit_form_screen.dart';
           label: 'Add SSS',
           open: (c) => SavingsFormScreen.show(c, subType: 'sss')
         ),
-      'nps' => (label: 'Add NPS', open: (c) => NpsFormScreen.show(c)),
+      'nps' => (label: 'Add NPS / APY', open: (c) => NpsFormScreen.show(c)),
       _ => null,
     };
 

@@ -86,6 +86,13 @@ class NpsNavClient {
   }
 }
 
+class NpsMonthly {
+  const NpsMonthly(this.amountPaise, this.start, this.posted);
+  final int amountPaise;
+  final DateTime start;
+  final int posted; // how many months were already added
+}
+
 class NpsService {
   NpsService(this.db, {NpsNavClient? client}) : _client = client;
   final AppDatabase db;
@@ -177,6 +184,97 @@ class NpsService {
             .get())
           a.schemeCode: a.percent
       };
+
+  // ---- Same amount every month (APY, or a fixed NPS deduction) ----
+  // Kept as one setting per account: "amountPaise|yyyy-mm-dd|postedCount".
+
+  String _mKey(int itemId) => 'nps_monthly_$itemId';
+
+  Future<NpsMonthly?> monthly(int itemId) async {
+    final v = await db.appSettingsDao.getSetting(_mKey(itemId));
+    final p = v?.split('|');
+    final start = p == null || p.length != 3 ? null : DateTime.tryParse(p[1]);
+    return start == null
+        ? null
+        : NpsMonthly(int.parse(p![0]), start, int.parse(p[2]));
+  }
+
+  /// Turns the monthly entry on (or changes its amount). Changing the start
+  /// date restarts the count, so only do that before anything was posted.
+  Future<void> setMonthly(int itemId,
+      {required int amountPaise, required DateTime start}) async {
+    if (amountPaise <= 0) throw ArgumentError('Amount must be above zero.');
+    final old = await monthly(itemId);
+    final same = old != null && old.start.year == start.year &&
+        old.start.month == start.month &&
+        old.start.day == start.day;
+    final d = '${start.year}-${start.month.toString().padLeft(2, '0')}-'
+        '${start.day.toString().padLeft(2, '0')}';
+    await db.appSettingsDao
+        .setSetting(_mKey(itemId), '$amountPaise|$d|${same ? old.posted : 0}');
+  }
+
+  Future<void> clearMonthly(int itemId) =>
+      db.appSettingsDao.setSetting(_mKey(itemId), '');
+
+  /// The k-th date: the start day each month (the last day if it is shorter).
+  static DateTime monthlyDate(DateTime start, int k) {
+    final last = DateTime(start.year, start.month + k + 1, 0).day;
+    return DateTime(
+        start.year, start.month + k, start.day > last ? last : start.day);
+  }
+
+  bool _posting = false;
+
+  /// Adds every monthly contribution that has come due, with that day's NAV.
+  /// Stops quietly when the NAV cannot be fetched (offline) and tries again
+  /// the next time. Returns how many were added.
+  Future<int> postDueMonthly() async {
+    if (_posting) return 0;
+    _posting = true;
+    var added = 0;
+    try {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final items = await (db.select(db.financialItems)
+            ..where((t) => t.subType.equals('nps')))
+          .get();
+      for (final i in items) {
+        final cfg = await monthly(i.id);
+        final alloc = await allocation(i.id);
+        if (cfg == null || alloc.isEmpty) continue;
+        var k = cfg.posted;
+        while (!monthlyDate(cfg.start, k).isAfter(today)) {
+          final date = monthlyDate(cfg.start, k);
+          final navs = <String, int>{};
+          try {
+            for (final c in alloc.keys) {
+              final n = await client.navOn(c, date);
+              if (n == null) throw StateError('No NAV for $c');
+              navs[c] = n;
+            }
+          } catch (_) {
+            break;
+          }
+          await db.transaction(() async {
+            await addContribution(
+                itemId: i.id,
+                amountPaise: cfg.amountPaise,
+                date: date,
+                navs: navs,
+                notes: 'Monthly (auto)');
+            k++;
+            await db.appSettingsDao.setSetting(_mKey(i.id),
+                '${cfg.amountPaise}|${cfg.start.toIso8601String().substring(0, 10)}|$k');
+          });
+          added++;
+        }
+      }
+    } finally {
+      _posting = false;
+    }
+    return added;
+  }
 
   /// Records one contribution, split by the account's current percentages.
   /// [navs] gives the NAV (x 1,000,000) for each scheme on [date].

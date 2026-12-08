@@ -2,7 +2,9 @@
 
 > **FinBalance** is an offline-first, multi-profile personal finance and net worth management application for Android and Web, built with Flutter and SQLite (Drift).
 
-### Current Release Focus (0.37.0)
+### Current Release Focus (0.38.0)
+
+- NPS is now **NPS / APY**. Add an APY account by naming it APY and turning on "Add the same amount every month": the amount is added automatically on the same day each month using that day's NAV (past months filled in). The NPS page has a new Totals tab with each scheme's invested amount, units, NAV, value and gain.
 
 - Import an NPS Transaction Statement PDF (NPS page menu or Settings → Import): choose the account, match each scheme in the statement to your account's schemes, and the amounts, dates, NAVs and units are added. A ? explains the steps. Sync Now in Settings also updates NPS NAVs and shows their status. Backup and restore include NPS.
 

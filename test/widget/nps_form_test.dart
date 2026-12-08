@@ -31,9 +31,11 @@ void main() {
           MaterialApp(theme: AppTheme.lightTheme, home: const NpsFormScreen()),
     ));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Add NPS'), findsOneWidget);
+    expect(find.text('Add NPS / APY'), findsOneWidget);
     expect(find.text('Add scheme'), findsOneWidget);
     expect(find.text('Account name'), findsOneWidget);
+    expect(find.textContaining('APY'), findsWidgets);
+    await tester.enterText(find.byType(TextField).first, 'APY');
     await tester.tap(find.text('Add scheme'));
     await tester.pumpAndSettle();
     expect(find.text('SBI Equity'), findsOneWidget);

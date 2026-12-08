@@ -300,7 +300,7 @@ class HoldingCard extends ConsumerWidget {
       case 'gpf':
         return 'GPF';
       case 'nps':
-        return 'NPS';
+        return 'NPS / APY';
       case 'bond':
         return 'Bond';
       case 'cash':

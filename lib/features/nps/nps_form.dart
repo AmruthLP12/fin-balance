@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/formatting/date_formatter.dart';
 import '../../core/providers/database_provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
@@ -25,8 +28,11 @@ class NpsFormScreen extends ConsumerStatefulWidget {
 }
 
 class _NpsFormScreenState extends ConsumerState<NpsFormScreen> {
-  late final _name =
-      TextEditingController(text: widget.item?.name ?? 'NPS Tier I');
+  late final _name = TextEditingController(text: widget.item?.name ?? '');
+  final _amount = TextEditingController();
+  bool _monthly = false;
+  DateTime _start = DateTime.now();
+  int _posted = 0; // months already added; the start date is then fixed
   final _percents = <String, TextEditingController>{};
   bool _saving = false;
   String? _error;
@@ -46,6 +52,17 @@ class _NpsFormScreenState extends ConsumerState<NpsFormScreen> {
         });
       });
     }
+    if (item != null) {
+      ref.read(npsServiceProvider).monthly(item.id).then((m) {
+        if (!mounted || m == null) return;
+        setState(() {
+          _monthly = true;
+          _amount.text = (m.amountPaise / 100).toString().replaceFirst(RegExp(r'\.0$'), '');
+          _start = m.start;
+          _posted = m.posted;
+        });
+      });
+    }
     // Make sure the scheme list is available for the picker.
     ref.read(npsServiceProvider).refreshNavs().catchError((_) {});
   }
@@ -53,6 +70,7 @@ class _NpsFormScreenState extends ConsumerState<NpsFormScreen> {
   @override
   void dispose() {
     _name.dispose();
+    _amount.dispose();
     for (final c in _percents.values) {
       c.dispose();
     }
@@ -84,6 +102,11 @@ class _NpsFormScreenState extends ConsumerState<NpsFormScreen> {
       setState(() => _error = 'Enter a name.');
       return;
     }
+    final rupees = double.tryParse(_amount.text.trim()) ?? 0;
+    if (_monthly && rupees <= 0) {
+      setState(() => _error = 'Enter the monthly amount.');
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
@@ -91,13 +114,23 @@ class _NpsFormScreenState extends ConsumerState<NpsFormScreen> {
     try {
       final svc = ref.read(npsServiceProvider);
       final item = widget.item;
+      int id;
       if (item == null) {
-        await svc.createAccount(
+        id = await svc.createAccount(
             profileId: ref.read(activeProfileIdProvider),
             name: _name.text.trim(),
             percents: map);
       } else {
-        await svc.saveAllocation(item.id, map);
+        id = item.id;
+        await svc.saveAllocation(id, map);
+      }
+      if (_monthly) {
+        await svc.setMonthly(id,
+            amountPaise: (rupees * 100).round(), start: _start);
+        // Fills in the months that are already due; the list updates itself.
+        unawaited(svc.postDueMonthly().catchError((_) => 0));
+      } else {
+        await svc.clearMonthly(id);
       }
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
@@ -123,7 +156,7 @@ class _NpsFormScreenState extends ConsumerState<NpsFormScreen> {
         leading: IconButton(
             icon: const Icon(Icons.close_rounded),
             onPressed: () => Navigator.of(context).pop()),
-        title: Text(widget.item == null ? 'Add NPS' : 'Change split'),
+        title: Text(widget.item == null ? 'Add NPS / APY' : 'Change split'),
       ),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
@@ -131,7 +164,11 @@ class _NpsFormScreenState extends ConsumerState<NpsFormScreen> {
           if (widget.item == null) ...[
             TextField(
               controller: _name,
-              decoration: const InputDecoration(labelText: 'Account name'),
+              decoration: const InputDecoration(
+                labelText: 'Account name',
+                hintText: 'NPS Tier I   or   APY',
+                helperText: 'For Atal Pension Yojana (APY) use the name APY',
+              ),
             ),
             const SizedBox(height: AppSpacing.md),
           ] else
@@ -188,6 +225,50 @@ class _NpsFormScreenState extends ConsumerState<NpsFormScreen> {
               onPressed: _pick,
             ),
           ),
+          const Divider(height: AppSpacing.lg),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Add the same amount every month'),
+            subtitle: const Text(
+                'For APY or a fixed monthly NPS deduction. It is added '
+                'automatically on the same day each month, split as above, '
+                "using that day's NAV. Past months are filled in. Needs "
+                'internet; it tries again when offline.',
+                style: AppTypography.bodySmall),
+            value: _monthly,
+            onChanged: (v) => setState(() => _monthly = v),
+          ),
+          if (_monthly) ...[
+            TextField(
+              controller: _amount,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'^\d{0,9}(\.\d{0,2})?$'))
+              ],
+              decoration: const InputDecoration(
+                  labelText: 'Amount each month', prefixText: '₹ '),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('First date'),
+              subtitle: Text(
+                  _posted > 0
+                      ? '${DateFormatter.formatDate(_start)} (already started, cannot change)'
+                      : DateFormatter.formatDate(_start)),
+              trailing: const Icon(Icons.calendar_today_rounded),
+              onTap: _posted > 0
+                  ? null
+                  : () async {
+                      final d = await showDatePicker(
+                          context: context,
+                          initialDate: _start,
+                          firstDate: DateTime(2009),
+                          lastDate: DateTime.now().add(const Duration(days: 365)));
+                      if (d != null) setState(() => _start = d);
+                    },
+            ),
+          ],
           if (_error != null)
             Text(_error!, style: const TextStyle(color: AppColors.liability)),
           const SizedBox(height: AppSpacing.md),

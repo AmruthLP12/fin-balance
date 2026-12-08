@@ -26,7 +26,7 @@ const assetGroups = <CategoryGroup>[
     ('sss', 'SSS'),
     ('nsc', 'NSC'),
     ('bond', 'Bonds'),
-    ('nps', 'NPS'),
+    ('nps', 'NPS / APY'),
     ('tax_saving_bond', 'Tax Saving Bond'),
     ('kvp', 'KVP'),
     ('epf', 'EPF'),

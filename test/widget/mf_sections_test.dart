@@ -20,7 +20,7 @@ void main() {
       'SSS',
       'NSC',
       'Bonds',
-      'NPS',
+      'NPS / APY',
       'Tax Saving Bond',
       'KVP',
       'EPF',

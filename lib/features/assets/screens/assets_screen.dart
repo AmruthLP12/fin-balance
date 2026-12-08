@@ -826,7 +826,7 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
               ? 'No Deposits Added'
               : 'No ${categoryLabel(_subFilter)} Added',
           description: add == null
-              ? 'FD, RD, PPF, SSS, NSC, Bonds and NPS for $profileName will appear here.'
+              ? 'FD, RD, PPF, SSS, NSC, Bonds and NPS / APY for $profileName will appear here.'
               : 'Tap + ${add.label} to add one for $profileName.',
         );
       case 'money_lent':

@@ -10,6 +10,12 @@ class _FakeClient extends NpsNavClient {
         (code: 'E', name: 'Equity', navMicro: navE),
         (code: 'G', name: 'Gilt', navMicro: 20000000),
       ];
+  bool offline = false;
+  @override
+  Future<int?> navOn(String code, DateTime date) async {
+    if (offline) throw StateError('offline');
+    return code == 'E' ? 40000000 : 20000000;
+  }
 }
 
 void main() {
@@ -100,5 +106,39 @@ void main() {
     final t = (await db.transactionsDao.getTransactionById(txn))!;
     expect(t.amountPaise, 2000000);
     expect(t.transactionDate, DateTime(2025, 6, 2));
+  });
+
+  test('monthly auto-add fills past months once and waits when offline',
+      () async {
+    final id = await svc.createAccount(
+        profileId: profile, name: 'APY', percents: {'E': 5000, 'G': 5000});
+    final now = DateTime.now();
+    // Started 2 months ago on the 31st: months are clamped to their length.
+    final start = DateTime(now.year, now.month - 2, 28);
+    await svc.setMonthly(id, amountPaise: 100000, start: start);
+    client.offline = true;
+    expect(await svc.postDueMonthly(), 0);
+    expect((await svc.monthly(id))!.posted, 0);
+
+    client.offline = false;
+    final due = [0, 1, 2]
+        .where((k) => !NpsService.monthlyDate(start, k)
+            .isAfter(DateTime(now.year, now.month, now.day)))
+        .length;
+    expect(await svc.postDueMonthly(), due);
+    expect(await svc.postDueMonthly(), 0); // nothing posted twice
+    final item = (await db.financialItemsDao.getItemById(id))!;
+    expect(item.initialValuePaise, 100000 * due);
+    expect((await db.select(db.npsLots).get()).length, due * 2);
+
+    await svc.clearMonthly(id);
+    expect(await svc.monthly(id), isNull);
+  });
+
+  test('monthly dates keep the day, shortened for short months', () {
+    final s = DateTime(2026, 1, 31);
+    expect(NpsService.monthlyDate(s, 0), DateTime(2026, 1, 31));
+    expect(NpsService.monthlyDate(s, 1), DateTime(2026, 2, 28));
+    expect(NpsService.monthlyDate(s, 2), DateTime(2026, 3, 31));
   });
 }

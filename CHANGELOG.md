@@ -5,6 +5,18 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.38.0] - 2026-12-08
+
+### Added
+
+- **Totals tab** on the NPS page (next to Contributions and Cumulative): for each scheme, the amount invested, units held, latest NAV, current value and gain or loss.
+- **Same amount every month** option in the NPS / APY form (also when changing the split): enter the monthly amount and the first date, and the contribution is added automatically on the same day each month, split by your percentages, using that day's NAV. Past months are filled in. It runs when the app opens or resumes, needs internet, and tries again if offline. Turn it off in the same form.
+
+### Changed
+
+- NPS is now called **NPS / APY** (Deposits chip, Add button, holding cards). The account name field is empty with a hint for NPS Tier I or APY, and explains that APY accounts should be named APY.
+- The Cumulative units tab is shortened to Cumulative so three tabs fit.
+
 ## [0.37.0] - 2026-12-07
 
 ### Added

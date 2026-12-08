@@ -132,6 +132,7 @@ class NpsDetailsScreen extends ConsumerWidget {
             txns: txns.toList(),
             lots: lots,
             names: nameMap,
+            navs: {for (final e in names.entries) e.key: e.value.navMicro},
             onEdit: (t) => showDialog<void>(
                 context: context,
                 builder: (_) => _ContributionDialog(
@@ -409,7 +410,7 @@ class _ContributionState extends ConsumerState<_ContributionDialog> {
       );
 }
 
-enum _Tab { contributions, units }
+enum _Tab { contributions, units, totals }
 
 /// Contributions by financial year (edit / delete each), or the units each
 /// scheme holds after every contribution.
@@ -418,6 +419,7 @@ class _NpsLedger extends StatefulWidget {
   final List<Transaction> txns;
   final List<NpsLot> lots;
   final Map<String, String> names;
+  final Map<String, int?> navs; // latest NAV per scheme (x 1,000,000)
   final void Function(Transaction) onEdit;
   final void Function(Transaction) onDelete;
   const _NpsLedger({
@@ -425,6 +427,7 @@ class _NpsLedger extends StatefulWidget {
     required this.txns,
     required this.lots,
     required this.names,
+    required this.navs,
     required this.onEdit,
     required this.onDelete,
   });
@@ -457,6 +460,48 @@ class _NpsLedgerState extends State<_NpsLedger> {
     Widget body;
     if (txns.isEmpty) {
       body = const Text('Nothing recorded yet.');
+    } else if (_tab == _Tab.totals) {
+      // One card per scheme: money in, units held, and what they are worth now.
+      final codes = {for (final l in widget.lots) l.schemeCode}.toList()
+        ..sort((a, b) => name(a).compareTo(name(b)));
+      Widget line(String k, String v, {Color? color}) => Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Row(children: [
+              Expanded(child: Text(k, style: AppTypography.bodySmall)),
+              Text(v,
+                  style: AppTypography.bodySmall.copyWith(
+                      color: color, fontWeight: FontWeight.w600)),
+            ]),
+          );
+      body = Column(children: [
+        for (final c in codes)
+          Builder(builder: (_) {
+            final mine = widget.lots.where((l) => l.schemeCode == c);
+            final invested = mine.fold<int>(0, (a, l) => a + l.amountPaise);
+            final units = mine.fold<int>(0, (a, l) => a + l.unitsMicro);
+            final nav = widget.navs[c] ?? mine.last.navMicro;
+            final value = valuePaiseFor(units, nav);
+            final gain = value - invested;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: FinCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name(c), style: AppTypography.titleMedium),
+                    const SizedBox(height: 4),
+                    line('Invested', CurrencyFormatter.formatPaise(invested)),
+                    line('Units', _units(units)),
+                    line('Latest NAV', (nav / 1e6).toStringAsFixed(4)),
+                    line('Current value', CurrencyFormatter.formatPaise(value)),
+                    line('Gain / loss', CurrencyFormatter.formatPaise(gain),
+                        color: gain >= 0 ? AppColors.asset : AppColors.liability),
+                  ],
+                ),
+              ),
+            );
+          }),
+      ]);
     } else if (_tab == _Tab.contributions) {
       final years = <int, List<Transaction>>{};
       for (final t in txns) {
@@ -598,7 +643,8 @@ class _NpsLedgerState extends State<_NpsLedger> {
           segments: const [
             ButtonSegment(
                 value: _Tab.contributions, label: Text('Contributions')),
-            ButtonSegment(value: _Tab.units, label: Text('Cumulative units')),
+            ButtonSegment(value: _Tab.units, label: Text('Cumulative')),
+            ButtonSegment(value: _Tab.totals, label: Text('Totals')),
           ],
           selected: {_tab},
           onSelectionChanged: (v) => setState(() => _tab = v.first),
