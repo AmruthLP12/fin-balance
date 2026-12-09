@@ -52,7 +52,8 @@ int _scaled(String s, int scale) {
   // "5,869.20" -> exact integer, no floating point.
   final p = s.replaceAll(',', '').split('.');
   final frac = (p.length > 1 ? p[1] : '').padRight(4, '0');
-  return int.parse(p[0]) * scale + int.parse(frac.substring(0, 4)) * scale ~/ 10000;
+  return int.parse(p[0]) * scale +
+      int.parse(frac.substring(0, 4)) * scale ~/ 10000;
 }
 
 // The PDF text can come out one character at a time with no gap between the
@@ -63,7 +64,11 @@ String _tidy(String line) {
   if (t.isEmpty || t.where((w) => w.length == 1).length * 10 < t.length * 6) {
     return t.join(' ');
   }
-  return line.trim().replaceAll(RegExp(r' {3,}'), '\u0001').replaceAll(' ', '').replaceAll('\u0001', ' ');
+  return line
+      .trim()
+      .replaceAll(RegExp(r' {3,}'), '\u0001')
+      .replaceAll(' ', '')
+      .replaceAll('\u0001', ' ');
 }
 
 const _nums = r'\s*([\d,]*\d\.\d{2})\s*(\d+\.\d{4})\s*([\d,]*\d\.\d{4})$';
@@ -134,7 +139,8 @@ List<NpsImportEntry> groupStatement(
     final code = mapping[s.name];
     if (code == null) continue;
     for (final r in s.rows) {
-      final e = byKey.putIfAbsent('${r.date.toIso8601String()}|${r.description}',
+      final e = byKey.putIfAbsent(
+          '${r.date.toIso8601String()}|${r.description}',
           () => NpsImportEntry(r.date, r.description));
       e.parts[code] = (
         amountPaise: (e.parts[code]?.amountPaise ?? 0) + r.amountPaise,

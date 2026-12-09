@@ -71,7 +71,7 @@ class NpsDetailsScreen extends ConsumerWidget {
               _ => _delete(context, ref, item),
             },
             itemBuilder: (_) => const [
-              PopupMenuItem(value: 'split', child: Text('Change split')),
+              PopupMenuItem(value: 'split', child: Text('Edit name / split')),
               PopupMenuItem(
                   value: 'import', child: Text('Import statement (PDF)')),
               PopupMenuItem(value: 'delete', child: Text('Delete account')),
@@ -469,8 +469,8 @@ class _NpsLedgerState extends State<_NpsLedger> {
             child: Row(children: [
               Expanded(child: Text(k, style: AppTypography.bodySmall)),
               Text(v,
-                  style: AppTypography.bodySmall.copyWith(
-                      color: color, fontWeight: FontWeight.w600)),
+                  style: AppTypography.bodySmall
+                      .copyWith(color: color, fontWeight: FontWeight.w600)),
             ]),
           );
       body = Column(children: [
@@ -495,7 +495,8 @@ class _NpsLedgerState extends State<_NpsLedger> {
                     line('Latest NAV', (nav / 1e6).toStringAsFixed(4)),
                     line('Current value', CurrencyFormatter.formatPaise(value)),
                     line('Gain / loss', CurrencyFormatter.formatPaise(gain),
-                        color: gain >= 0 ? AppColors.asset : AppColors.liability),
+                        color:
+                            gain >= 0 ? AppColors.asset : AppColors.liability),
                   ],
                 ),
               ),
@@ -515,7 +516,7 @@ class _NpsLedgerState extends State<_NpsLedger> {
             color: muted.withValues(alpha: 0.12),
             child: Row(children: [
               Expanded(
-                  child: Text(financialYearLabel(y),
+                  child: Text('${financialYearLabel(y)} (${years[y]!.length})',
                       style: AppTypography.labelMedium
                           .copyWith(fontWeight: FontWeight.bold))),
               Text(

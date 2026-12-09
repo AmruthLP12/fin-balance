@@ -2,7 +2,11 @@
 
 > **FinBalance** is an offline-first, multi-profile personal finance and net worth management application for Android and Web, built with Flutter and SQLite (Drift).
 
-### Current Release Focus (0.39.0)
+### Current Release Focus (0.39.1)
+
+- An NPS / APY account can now be **renamed**: menu → "Edit name / split". Each financial-year header (NPS contributions and the FD/PPF/SSS ledgers) shows how many entries it holds, e.g. "FY 2026-27 (4)", and so does the year filter.
+
+### Earlier in 0.39.0
 
 - Deposits has its **All** chip back and shows a chip only for the deposit types you hold. The **+ Add** button always lists every deposit type (FD, RD, PPF, SSS, NSC, Bonds, NPS / APY). Detail and form pages now leave room for the phone's navigation bar so the last items are not hidden.
 - NPS is now **NPS / APY**. Add an APY account by naming it APY and turning on "Add the same amount every month": the amount is added automatically on the same day each month using that day's NAV (past months filled in). The NPS page has a new Totals tab with each scheme's invested amount, units, NAV, value and gain.

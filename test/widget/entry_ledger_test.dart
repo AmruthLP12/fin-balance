@@ -37,8 +37,9 @@ void main() {
         ),
       ),
     ));
-    expect(find.text('FY 2026-27'), findsOneWidget);
-    expect(find.text('FY 2025-26'), findsWidgets);
+    // Each FY header shows how many entries it holds.
+    expect(find.textContaining(RegExp(r'FY 2026-27 \(\d+\)')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'FY 2025-26 \(\d+\)')), findsWidgets);
     expect(find.text('Deposit'), findsNWidgets(2));
 
     await tester.tap(find.text('Interest').first);
@@ -51,7 +52,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('All years'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('FY 2026-27').last);
+    await tester.tap(find.textContaining('FY 2026-27 (').last);
     await tester.pumpAndSettle();
     expect(find.text('Deposit'), findsOneWidget);
     expect(find.text('Interest credited'), findsNothing);

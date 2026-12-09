@@ -61,8 +61,10 @@ class _NpsImportScreenState extends ConsumerState<NpsImportScreen> {
     if (id == null) return setState(() => _options = {});
     final codes = (await ref.read(npsServiceProvider).allocation(id)).keys;
     final names = {
-      for (final s in await ref.read(databaseProvider).select(
-          ref.read(databaseProvider).npsSchemes).get())
+      for (final s in await ref
+          .read(databaseProvider)
+          .select(ref.read(databaseProvider).npsSchemes)
+          .get())
         s.code: s.name
     };
     if (!mounted) return;
@@ -75,7 +77,14 @@ class _NpsImportScreenState extends ConsumerState<NpsImportScreen> {
   }
 
   static const _common = {
-    'PENSION', 'FUND', 'SCHEME', 'CENTRAL', 'GOVT', 'NPS', 'TRUST', 'TIER'
+    'PENSION',
+    'FUND',
+    'SCHEME',
+    'CENTRAL',
+    'GOVT',
+    'NPS',
+    'TRUST',
+    'TIER'
   };
 
   /// A first guess: the account scheme run by the same fund manager.
@@ -179,9 +188,8 @@ class _NpsImportScreenState extends ConsumerState<NpsImportScreen> {
   Future<void> _import() async {
     setState(() => _busy = true);
     try {
-      final r = await ref
-          .read(npsServiceProvider)
-          .importEntries(_itemId!, _entries);
+      final r =
+          await ref.read(npsServiceProvider).importEntries(_itemId!, _entries);
       setState(() {
         _stmt = null;
         _done = 'Imported ${r.imported} contributions'
@@ -288,8 +296,7 @@ class _NpsImportScreenState extends ConsumerState<NpsImportScreen> {
         key: ValueKey(_itemId),
         initialValue: _itemId,
         decoration: const InputDecoration(
-            labelText: 'Import into NPS account',
-            border: OutlineInputBorder()),
+            labelText: 'Import into NPS account', border: OutlineInputBorder()),
         items: [
           for (final a in _accounts)
             DropdownMenuItem(value: a.id, child: Text(a.name)),
@@ -346,7 +353,8 @@ class _NpsImportScreenState extends ConsumerState<NpsImportScreen> {
       children: [
         Text(s.name, style: AppTypography.titleMedium),
         const SizedBox(height: 4),
-        Text('${s.rows.length} contributions • '
+        Text(
+            '${s.rows.length} contributions • '
             '${CurrencyFormatter.formatPaise(total)}'
             '${s.ignored > 0 ? ' • ${s.ignored} other rows ignored' : ''}',
             style: AppTypography.bodySmall),

@@ -77,6 +77,13 @@ void main() {
     expect((await db.select(db.npsLots).get()).length, 2);
   });
 
+  test('an account can be renamed', () async {
+    final id = await svc
+        .createAccount(profileId: profile, name: 'NPS', percents: {'E': 10000});
+    await svc.renameAccount(id, '  APY ');
+    expect((await db.financialItemsDao.getItemById(id))!.name, 'APY');
+  });
+
   test('decimal percentages split and a contribution can be edited', () async {
     final id = await svc.createAccount(
         profileId: profile,

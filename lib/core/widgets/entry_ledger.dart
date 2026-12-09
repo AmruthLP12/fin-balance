@@ -110,7 +110,9 @@ class _EntryLedgerState extends State<EntryLedger> {
                   const DropdownMenuItem(value: null, child: Text('All years')),
                   for (final y in years)
                     DropdownMenuItem(
-                        value: y, child: Text(financialYearLabel(y))),
+                        value: y,
+                        child: Text(
+                            '${financialYearLabel(y)} (${widget.entries.where((e) => financialYearOf(e.date) == y).length})')),
                 ],
               ),
           ],
@@ -141,7 +143,8 @@ class _EntryLedgerState extends State<EntryLedger> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(financialYearLabel(y),
+                    child: Text(
+                        '${financialYearLabel(y)} (${groups[y]!.length})',
                         style: AppTypography.labelMedium
                             .copyWith(fontWeight: FontWeight.bold)),
                   ),

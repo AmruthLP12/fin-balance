@@ -18,8 +18,8 @@ void main() {
     final profile = (await db.profilesDao.getAllProfiles()).first.id;
     await db.into(db.npsSchemes).insert(NpsSchemesCompanion.insert(
         code: 'E', name: 'Equity Fund', navMicro: const Value(50000000)));
-    final id = await svc.createAccount(
-        profileId: profile, name: 'APY', percents: {'E': 10000});
+    final id = await svc
+        .createAccount(profileId: profile, name: 'APY', percents: {'E': 10000});
     await svc.addContribution(
         itemId: id,
         amountPaise: 100000,
@@ -37,7 +37,8 @@ void main() {
           theme: AppTheme.lightTheme, home: NpsDetailsScreen(itemId: id)),
     ));
     for (var i = 0; i < 5; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pump(const Duration(milliseconds: 100));
     }
     await tester.tap(find.text('Totals'));

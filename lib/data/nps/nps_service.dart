@@ -154,6 +154,10 @@ class NpsService {
     });
   }
 
+  Future<void> renameAccount(int itemId, String name) =>
+      (db.update(db.financialItems)..where((t) => t.id.equals(itemId)))
+          .write(FinancialItemsCompanion(name: Value(name.trim())));
+
   /// Changes the split for FUTURE contributions only.
   Future<void> saveAllocation(int itemId, Map<String, int> percents) async {
     _checkPercents(percents);
@@ -205,7 +209,8 @@ class NpsService {
       {required int amountPaise, required DateTime start}) async {
     if (amountPaise <= 0) throw ArgumentError('Amount must be above zero.');
     final old = await monthly(itemId);
-    final same = old != null && old.start.year == start.year &&
+    final same = old != null &&
+        old.start.year == start.year &&
         old.start.month == start.month &&
         old.start.day == start.day;
     final d = '${start.year}-${start.month.toString().padLeft(2, '0')}-'

@@ -29,13 +29,15 @@ String _spread(String t) => t.split('\n').map((l) {
         return l.split('').join(' ').replaceAll('   ', '   ');
       }
       // Cells run together: date, description, then amount NAV units.
-      final m = RegExp(r'^(\S+) (.*?) ([\d,.]+) ([\d,.]+) ([\d,.]+)$').firstMatch(l);
+      final m =
+          RegExp(r'^(\S+) (.*?) ([\d,.]+) ([\d,.]+) ([\d,.]+)$').firstMatch(l);
       final s = m == null ? l : '${m[1]}${m[2]}${m[3]}${m[4]}${m[5]}';
       return s.split('').map((c) => c == ' ' ? '  ' : c).join(' ');
     }).join('\n');
 
 void main() {
-  for (final entry in {'plain': _plain, 'char by char': _spread(_plain)}.entries) {
+  for (final entry
+      in {'plain': _plain, 'char by char': _spread(_plain)}.entries) {
     test('parses ${entry.key} text', () {
       final s = parseNpsStatement(entry.value);
       expect(s.map((e) => e.name), [
@@ -79,8 +81,7 @@ void main() {
     });
     tearDown(() => db.close());
 
-    test('imports exact units, and the same file twice adds nothing',
-        () async {
+    test('imports exact units, and the same file twice adds nothing', () async {
       final s = parseNpsStatement(_plain);
       final entries = groupStatement(s, {s[0].name: 'L', s[1].name: 'S'});
       var r = await svc.importEntries(id, entries);
@@ -100,7 +101,8 @@ void main() {
       final s = parseNpsStatement(_plain);
       await svc.importEntries(
           id, groupStatement(s, {s[0].name: 'L', s[1].name: 'S'}));
-      await db.appSettingsDao.setSetting('nps_last_refresh', '2026-12-07T00:00:00Z');
+      await db.appSettingsDao
+          .setSetting('nps_last_refresh', '2026-12-07T00:00:00Z');
       final bytes = await BackupService(db).export();
 
       final other = AppDatabase.forTesting(NativeDatabase.memory());

@@ -57,7 +57,9 @@ class _NpsFormScreenState extends ConsumerState<NpsFormScreen> {
         if (!mounted || m == null) return;
         setState(() {
           _monthly = true;
-          _amount.text = (m.amountPaise / 100).toString().replaceFirst(RegExp(r'\.0$'), '');
+          _amount.text = (m.amountPaise / 100)
+              .toString()
+              .replaceFirst(RegExp(r'\.0$'), '');
           _start = m.start;
           _posted = m.posted;
         });
@@ -122,6 +124,9 @@ class _NpsFormScreenState extends ConsumerState<NpsFormScreen> {
             percents: map);
       } else {
         id = item.id;
+        if (_name.text.trim() != item.name) {
+          await svc.renameAccount(id, _name.text);
+        }
         await svc.saveAllocation(id, map);
       }
       if (_monthly) {
@@ -156,27 +161,26 @@ class _NpsFormScreenState extends ConsumerState<NpsFormScreen> {
         leading: IconButton(
             icon: const Icon(Icons.close_rounded),
             onPressed: () => Navigator.of(context).pop()),
-        title: Text(widget.item == null ? 'Add NPS / APY' : 'Change split'),
+        title: Text(widget.item == null ? 'Add NPS / APY' : 'Edit NPS / APY'),
       ),
       body: ListView(
         padding: AppSpacing.scrollPadding(context),
         children: [
-          if (widget.item == null) ...[
-            TextField(
-              controller: _name,
-              decoration: const InputDecoration(
-                labelText: 'Account name',
-                hintText: 'NPS Tier I   or   APY',
-                helperText: 'For Atal Pension Yojana (APY) use the name APY',
-              ),
+          TextField(
+            controller: _name,
+            decoration: const InputDecoration(
+              labelText: 'Account name',
+              hintText: 'NPS Tier I   or   APY',
+              helperText: 'For Atal Pension Yojana (APY) use the name APY',
             ),
-            const SizedBox(height: AppSpacing.md),
-          ] else
+          ),
+          const SizedBox(height: AppSpacing.md),
+          if (widget.item != null)
             const Padding(
               padding: EdgeInsets.only(bottom: AppSpacing.sm),
               child: Text(
-                  'Applies to contributions you add from now on. Past '
-                  'contributions keep the split they were made with.',
+                  'A new split applies to contributions you add from now on. '
+                  'Past contributions keep the split they were made with.',
                   style: AppTypography.bodySmall),
             ),
           Row(children: [
@@ -244,7 +248,8 @@ class _NpsFormScreenState extends ConsumerState<NpsFormScreen> {
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
               inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'^\d{0,9}(\.\d{0,2})?$'))
+                FilteringTextInputFormatter.allow(
+                    RegExp(r'^\d{0,9}(\.\d{0,2})?$'))
               ],
               decoration: const InputDecoration(
                   labelText: 'Amount each month', prefixText: '₹ '),
@@ -252,10 +257,9 @@ class _NpsFormScreenState extends ConsumerState<NpsFormScreen> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('First date'),
-              subtitle: Text(
-                  _posted > 0
-                      ? '${DateFormatter.formatDate(_start)} (already started, cannot change)'
-                      : DateFormatter.formatDate(_start)),
+              subtitle: Text(_posted > 0
+                  ? '${DateFormatter.formatDate(_start)} (already started, cannot change)'
+                  : DateFormatter.formatDate(_start)),
               trailing: const Icon(Icons.calendar_today_rounded),
               onTap: _posted > 0
                   ? null
@@ -264,7 +268,8 @@ class _NpsFormScreenState extends ConsumerState<NpsFormScreen> {
                           context: context,
                           initialDate: _start,
                           firstDate: DateTime(2009),
-                          lastDate: DateTime.now().add(const Duration(days: 365)));
+                          lastDate:
+                              DateTime.now().add(const Duration(days: 365)));
                       if (d != null) setState(() => _start = d);
                     },
             ),

@@ -5,6 +5,13 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.39.1] - 2026-12-09
+
+### Added
+
+- **Rename an NPS / APY account.** The menu item "Change split" is now "Edit name / split" and the form lets you change the account name as well as the split.
+- **Entry count next to each financial year**, e.g. "FY 2026-27 (4)", in the NPS contributions list, the FD/RD/PPF/SSS/Bond ledgers and the year filter.
+
 ## [0.39.0] - 2026-12-08
 
 ### Changed
