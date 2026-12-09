@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Rename an NPS / APY account.** The menu item "Change split" is now "Edit name / split" and the form lets you change the account name as well as the split.
-- **Thank-you credit** in Settings → About (and the README) for Pradeep R, for guidance on how the logs should look and feel and on ease of use.
+- **Thank-you credit** in Settings → About (and the README) for Pradeep R, for being a huge part of making FinBalance what it is.
 - **Entry count next to each financial year**, e.g. "FY 2026-27 (4)", in the NPS contributions list, the FD/RD/PPF/SSS/Bond ledgers and the year filter.
 
 ## [0.39.0] - 2026-12-08

@@ -607,9 +607,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: Text(
-                        'Special thanks to Pradeep R, whose guidance on how '
-                        'the logs should look and feel made FinBalance far '
-                        'easier to use.',
+                        'Special thanks to Pradeep R for being a huge part of '
+                        'making FinBalance what it is.',
                         style: AppTypography.bodyMedium.copyWith(
                           color: isDark
                               ? AppColors.darkTextSecondary
