@@ -595,6 +595,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                   ],
                 ),
+                const SizedBox(height: AppSpacing.sm),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.favorite_rounded,
+                      size: 20,
+                      color: AppColors.brandPrimaryLight,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        'Special thanks to Pradeep R, whose guidance on how '
+                        'the logs should look and feel made FinBalance far '
+                        'easier to use.',
+                        style: AppTypography.bodyMedium.copyWith(
+                          color: isDark
+                              ? AppColors.darkTextSecondary
+                              : AppColors.lightTextSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -750,7 +774,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     PortfolioSyncSummary? summary;
     Object? mfError;
     try {
-      summary = await ref.read(navSyncServiceProvider).syncAllPortfolioSchemes();
+      summary =
+          await ref.read(navSyncServiceProvider).syncAllPortfolioSchemes();
     } catch (e) {
       mfError = e;
     }
@@ -772,7 +797,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       if (summary != null) _lastSyncSummary = summary;
       if (mfError != null) _lastSyncError = mfError.toString();
     });
-    final ok = mfError == null && _npsError == null &&
+    final ok = mfError == null &&
+        _npsError == null &&
         (summary?.failedCount ?? 0) == 0;
     final mfText = mfError != null
         ? 'Unable to update mutual fund NAV.'

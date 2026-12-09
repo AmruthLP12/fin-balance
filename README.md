@@ -4,6 +4,7 @@
 
 ### Current Release Focus (0.39.1)
 
+- Settings → About now thanks **Pradeep R** for guidance on the logs and ease of use.
 - An NPS / APY account can now be **renamed**: menu → "Edit name / split". Each financial-year header (NPS contributions and the FD/PPF/SSS ledgers) shows how many entries it holds, e.g. "FY 2026-27 (4)", and so does the year filter.
 
 ### Earlier in 0.39.0
@@ -282,6 +283,7 @@ make clean
 ## 6. Developer, Support & Privacy Information
 
 - **Built by:** Amruth L P
+- **Special thanks:** Pradeep R, for guidance on how the logs should look and feel and on making the app easy to use (also shown in-app under `Settings` $\rightarrow$ `About`).
 - **Developer Portfolio:** [https://amruthlp.vercel.app](https://amruthlp.vercel.app)
 - **Application Version:** `v0.29.11` (read from the installed app in Settings > About)
 - **Support & Inquiries:** Accessible in-app under `Settings` $\rightarrow$ `Support` (`Contact details will be provided here.`).
