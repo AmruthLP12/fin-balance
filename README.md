@@ -2,7 +2,11 @@
 
 > **FinBalance** is an offline-first, multi-profile personal finance and net worth management application for Android and Web, built with Flutter and SQLite (Drift).
 
-### Current Release Focus (0.40.0)
+### Current Release Focus (0.40.1)
+
+- The NPS page now shows the **daily gain / loss** (amount and %, with its NAV date) for NPS accounts; APY accounts, being a fixed pension, don't show it.
+
+### Earlier in 0.40.0
 
 - SIP installments are now **added automatically** on their date when the app opens or resumes (at that day's NAV; a purchase already there is linked, not doubled). Closed schedule periods are hidden (a small link shows them), and adding a period closes every open one and restarts a stopped SIP.
 

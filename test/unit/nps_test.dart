@@ -11,6 +11,14 @@ class _FakeClient extends NpsNavClient {
         (code: 'G', name: 'Gilt', navMicro: 20000000),
       ];
   bool offline = false;
+  int lastTwoCalls = 0;
+  @override
+  Future<({int latest, int prev, DateTime date})?> lastTwo(String code) async {
+    lastTwoCalls++;
+    if (offline) throw StateError('offline');
+    return (latest: 50000000, prev: 48000000, date: DateTime(2026, 12, 9));
+  }
+
   @override
   Future<int?> navOn(String code, DateTime date) async {
     if (offline) throw StateError('offline');
@@ -75,6 +83,24 @@ void main() {
     item = (await db.financialItemsDao.getItemById(id))!;
     expect(item.initialValuePaise, 1000000);
     expect((await db.select(db.npsLots).get()).length, 2);
+  });
+
+  test('daily change is units x (latest NAV - previous NAV), kept for the day',
+      () async {
+    final id = await svc
+        .createAccount(profileId: profile, name: 'NPS', percents: {'E': 10000});
+    await svc.addContribution(
+        itemId: id,
+        amountPaise: 1000000, // 250 units at NAV 40
+        date: DateTime(2025, 5, 1),
+        navs: {'E': 40000000});
+    final d = (await svc.dailyChange(id))!;
+    expect(d.changePaise, 50000); // 250 x (50 - 48) = Rs 500
+    expect(d.basePaise, 1200000); // 250 x 48
+    expect(d.date, DateTime(2026, 12, 9));
+    client.offline = true; // today's figure was kept, so no new request
+    expect((await svc.dailyChange(id))!.changePaise, 50000);
+    expect(client.lastTwoCalls, 1);
   });
 
   test('an account can be renamed', () async {

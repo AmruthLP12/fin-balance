@@ -25,3 +25,11 @@ final npsAllocationProvider =
   return (db.select(db.npsAllocations)..where((t) => t.itemId.equals(id)))
       .watch();
 });
+
+/// Today's move of an NPS account (see [NpsService.dailyChange]); redone when
+/// the NAVs are refreshed.
+final npsDailyChangeProvider = FutureProvider.autoDispose
+    .family<({int changePaise, int basePaise, DateTime date})?, int>((ref, id) {
+  ref.watch(npsSchemesProvider);
+  return ref.read(npsServiceProvider).dailyChange(id);
+});

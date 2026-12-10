@@ -74,6 +74,19 @@ class NpsNavClient {
     ];
   }
 
+  /// The newest NAV, the one before it and the newest date, or null.
+  Future<({int latest, int prev, DateTime date})?> lastTwo(String code) async {
+    final rows = _history[code] ??= await _data('/historical/$code');
+    if (rows.length < 2) return null;
+    final p =
+        (rows[0]['date'] as String).split('-'); // DD-MM-YYYY, newest first
+    return (
+      latest: _micro(rows[0]['nav'] as num),
+      prev: _micro(rows[1]['nav'] as num),
+      date: DateTime(int.parse(p[2]), int.parse(p[1]), int.parse(p[0])),
+    );
+  }
+
   /// The NAV in force on [date] (the latest one on or before it), or null.
   Future<int?> navOn(String code, DateTime date) async {
     final rows = _history[code] ??= await _data('/historical/$code');
@@ -443,6 +456,52 @@ class NpsService {
   }
 
   /// Invested = all contributions; value = units x each scheme's latest NAV.
+  /// How much an NPS account moved on the latest NAV day: for each scheme,
+  /// units x (newest NAV - the NAV before it). Needs the NAV history, which is
+  /// fetched once a day per scheme and then kept; null if it can't be had.
+  Future<({int changePaise, int basePaise, DateTime date})?> dailyChange(
+      int itemId) async {
+    final lots = await (db.select(db.npsLots)
+          ..where((t) => t.itemId.equals(itemId)))
+        .get();
+    final units = <String, int>{};
+    for (final l in lots) {
+      units[l.schemeCode] = (units[l.schemeCode] ?? 0) + l.unitsMicro;
+    }
+    final now = DateTime.now();
+    final today = '${now.year}-${now.month}-${now.day}';
+    var change = 0, base = 0;
+    DateTime? date;
+    for (final e in units.entries) {
+      if (e.value <= 0) continue;
+      final key = 'nps_day_${e.key}'; // latest|prev|navDate|fetchedOn
+      var parts = (await db.appSettingsDao.getSetting(key) ?? '').split('|');
+      if (parts.length != 4 || parts[3] != today) {
+        try {
+          final d = await client.lastTwo(e.key);
+          if (d != null) {
+            parts = [
+              '${d.latest}',
+              '${d.prev}',
+              d.date.toIso8601String(),
+              today
+            ];
+            await db.appSettingsDao.setSetting(key, parts.join('|'));
+          }
+        } catch (_) {} // offline: use what was kept, if anything
+      }
+      if (parts.length != 4) continue;
+      final latest = int.parse(parts[0]), prev = int.parse(parts[1]);
+      change += valuePaiseFor(e.value, latest) - valuePaiseFor(e.value, prev);
+      base += valuePaiseFor(e.value, prev);
+      final d = DateTime.parse(parts[2]);
+      if (date == null || d.isAfter(date)) date = d;
+    }
+    return date == null
+        ? null
+        : (changePaise: change, basePaise: base, date: date);
+  }
+
   Future<void> recalc(int itemId) async {
     final item = await db.financialItemsDao.getItemById(itemId);
     if (item == null) return;

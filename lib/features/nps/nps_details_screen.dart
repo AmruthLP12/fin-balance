@@ -95,6 +95,10 @@ class NpsDetailsScreen extends ConsumerWidget {
                 _row('Invested',
                     CurrencyFormatter.formatPaise(item.initialValuePaise)),
                 _row('Gain / loss', CurrencyFormatter.formatPaise(gain)),
+                // APY is a fixed pension, not NAV-based: no daily move for it.
+                if (!RegExp(r'\bapy\b', caseSensitive: false)
+                    .hasMatch(item.name))
+                  _dailyRow(ref.watch(npsDailyChangeProvider(item.id)).value),
                 if (asOf != null)
                   _row('NAV as of', DateFormatter.formatDate(asOf)),
               ],
@@ -145,6 +149,27 @@ class NpsDetailsScreen extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _dailyRow(({int changePaise, int basePaise, DateTime date})? d) {
+    if (d == null) return const SizedBox.shrink();
+    final up = d.changePaise >= 0;
+    final pct = d.basePaise <= 0 ? 0.0 : d.changePaise * 100 / d.basePaise;
+    final color = up ? AppColors.asset : AppColors.liability;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(children: [
+        Expanded(
+            child: Text(
+                'Daily gain / loss (${DateFormatter.formatDate(d.date)})',
+                style: AppTypography.bodySmall)),
+        Text(
+            '${up ? '+' : ''}${CurrencyFormatter.formatPaise(d.changePaise)} '
+            '(${up ? '+' : ''}${pct.toStringAsFixed(2)}%)',
+            style: AppTypography.bodySmall
+                .copyWith(color: color, fontWeight: FontWeight.w600)),
+      ]),
     );
   }
 

@@ -5,6 +5,12 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.40.1] - 2026-12-10
+
+### Added
+
+- **Daily gain / loss on the NPS page**, for each NPS account: how much it moved on the latest NAV day (units x newest NAV minus the NAV before it), as an amount and a percentage with the NAV date. It is worked out from the scheme's NAV history, downloaded once a day per scheme you hold and kept, so it still shows offline. Accounts named APY don't show it.
+
 ## [0.40.0] - 2026-12-10
 
 ### Added
