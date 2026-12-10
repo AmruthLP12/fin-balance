@@ -223,26 +223,26 @@ class SipsDao extends DatabaseAccessor<AppDatabase> with _$SipsDaoMixin {
       final sip = await getSipById(sipPlanId);
       if (sip == null) throw ArgumentError('SIP $sipPlanId does not exist.');
 
-      // 1. Close preceding schedule period
-      final existingPeriods = await (select(sipSchedulePeriods)
-            ..where((tbl) => tbl.sipPlanId.equals(sipPlanId))
-            ..orderBy([(t) => OrderingTerm.desc(t.effectiveFrom)]))
-          .get();
-
-      if (existingPeriods.isNotEmpty) {
-        final lastPeriod = existingPeriods.first;
-        // End the previous period one day before the new effectiveFrom
-        final closingDate = effectiveFrom.subtract(const Duration(days: 1));
-        await (update(sipSchedulePeriods)
-              ..where((tbl) => tbl.id.equals(lastPeriod.id)))
-            .write(
-          SipSchedulePeriodsCompanion(
-            effectiveTo: Value(closingDate),
-            status: const Value('superseded'),
-            updatedAt: Value(DateTime.now().toUtc()),
-          ),
-        );
-      }
+      // 1. Close every period that is still open (not only the latest), so two
+      // periods are never "ongoing" at once.
+      final closingDate = effectiveFrom.subtract(const Duration(days: 1));
+      await (update(sipSchedulePeriods)
+            ..where((tbl) =>
+                tbl.sipPlanId.equals(sipPlanId) & tbl.status.equals('active')))
+          .write(
+        SipSchedulePeriodsCompanion(
+          effectiveTo: Value(closingDate),
+          status: const Value('superseded'),
+          updatedAt: Value(DateTime.now().toUtc()),
+        ),
+      );
+      // A new open period makes a stopped plan run again.
+      await (update(sipPlans)..where((tbl) => tbl.id.equals(sipPlanId))).write(
+        SipPlansCompanion(
+          status: const Value('active'),
+          updatedAt: Value(DateTime.now().toUtc()),
+        ),
+      );
 
       // 2. Create the new schedule period
       final newPeriodId = await into(sipSchedulePeriods).insert(
@@ -331,7 +331,45 @@ class SipsDao extends DatabaseAccessor<AppDatabase> with _$SipsDaoMixin {
         .get();
     final categoryId = await db.categoriesDao.mutualFundCategoryId();
     var recorded = 0;
+    // Transactions already linked to an installment of this plan.
+    final linked = {
+      for (final i in await (select(sipInstallments)
+            ..where((t) => t.sipPlanId.equals(sipPlanId)))
+          .get())
+        if (i.transactionId != null) i.transactionId!
+    };
     for (final inst in due) {
+      // Already bought (CAS import or typed by hand) near this date for about
+      // this amount? Link it instead of buying twice.
+      final nearby = await (select(transactions)
+            ..where((t) =>
+                t.financialItemId.equals(itemId) &
+                t.transactionType
+                    .isIn(['investment_purchase', 'sip_investment']) &
+                t.transactionDate.isBetweenValues(
+                    inst.scheduledDate.subtract(const Duration(days: 5)),
+                    inst.scheduledDate.add(const Duration(days: 5)))))
+          .get();
+      final existing = nearby
+          .where((t) =>
+              !linked.contains(t.id) &&
+              (t.amountPaise + t.chargesPaise - inst.expectedAmountPaise)
+                      .abs() <=
+                  200)
+          .firstOrNull;
+      if (existing != null) {
+        linked.add(existing.id);
+        await linkTransactionToInstallment(
+          sipPlanId: sipPlanId,
+          transactionId: existing.id,
+          transactionDate: inst.scheduledDate,
+          amountPaise: existing.amountPaise,
+          navMicroPaise: existing.unitPriceMicroPaise,
+          unitsMicroUnits: existing.unitsMicroUnits,
+          tolerance: Duration.zero,
+        );
+        continue;
+      }
       final nav = await db.mutualFundDao
           .getNavOnOrBefore(sip.schemeCode, inst.scheduledDate);
       if (nav == null || nav.navMicroPaise <= 0) continue;
@@ -364,6 +402,33 @@ class SipsDao extends DatabaseAccessor<AppDatabase> with _$SipsDaoMixin {
       recorded++;
     }
     return recorded;
+  }
+
+  /// Records the due installments of every SIP plan (see [recordDueInstallments]).
+  /// [prepare] runs once per scheme first, e.g. to download its NAV history.
+  Future<int> recordAllDueInstallments(
+      {Future<void> Function(int schemeCode)? prepare}) async {
+    final now = DateTime.now();
+    final today = DateTime.utc(now.year, now.month, now.day);
+    final due = await (select(sipInstallments)
+          ..where((t) =>
+              t.status.equals('upcoming') &
+              t.scheduledDate.isSmallerOrEqualValue(today)))
+        .get();
+    final planIds = {for (final i in due) i.sipPlanId};
+    var total = 0;
+    final prepared = <int>{};
+    for (final id in planIds) {
+      final sip = await getSipById(id);
+      if (sip == null) continue;
+      if (prepare != null && prepared.add(sip.schemeCode)) {
+        try {
+          await prepare(sip.schemeCode);
+        } catch (_) {}
+      }
+      total += await recordDueInstallments(id);
+    }
+    return total;
   }
 
   /// Close the active schedule period for a SIP plan, cancelling remaining future simulated installments.

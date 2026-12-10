@@ -5,6 +5,17 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.40.0] - 2026-12-10
+
+### Added
+
+- **SIP installments are added automatically.** When the app opens or resumes, every installment whose date has come is recorded at that day's NAV (units and invested amount update). One already bought near that date for about the same amount (for example from a CAS import) is linked instead of bought twice. If the NAV history can't be downloaded (offline) it tries again next time.
+
+### Changed
+
+- **Closed SIP schedule periods are hidden** in the SIP schedule card and in Edit SIP Schedule; "Show N closed periods" reveals them. The edit screen's title now counts active periods.
+- **Adding a schedule period closes every open one** (not only the latest) and restarts a stopped SIP, so two periods are never "ongoing" at once and a stopped plan runs again.
+
 ## [0.39.2] - 2026-12-10
 
 ### Changed

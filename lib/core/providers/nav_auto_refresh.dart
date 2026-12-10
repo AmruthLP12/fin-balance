@@ -70,6 +70,15 @@ class _NavAutoRefreshState extends ConsumerState<NavAutoRefresh>
       final posted =
           await applyDueDepositTransactions(ref.read(databaseProvider));
       if (posted > 0) debugPrint('Auto-posted $posted RD installment(s).');
+      final sips = await ref.read(sipsDaoProvider).recordAllDueInstallments(
+          prepare: (code) => ref
+              .read(navSyncServiceProvider)
+              .getOrFetchSchemeDetails(code, includeHistoricalNav: true));
+      if (sips > 0) {
+        debugPrint('Auto-recorded $sips SIP installment(s).');
+        ref.invalidate(activeProfileAssetsProvider);
+        ref.invalidate(activeProfileTransactionsProvider);
+      }
       final nps = await ref.read(npsServiceProvider).postDueMonthly();
       if (nps > 0) {
         debugPrint('Auto-added $nps monthly NPS/APY contribution(s).');

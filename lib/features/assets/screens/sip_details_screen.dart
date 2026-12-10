@@ -46,6 +46,26 @@ class SipDetailsScreen extends ConsumerStatefulWidget {
 
 class _SipDetailsScreenState extends ConsumerState<SipDetailsScreen>
     with SingleTickerProviderStateMixin {
+  bool _showClosedPeriods = false;
+
+  bool _isClosedPeriod(String status) =>
+      status == 'closed' || status == 'superseded';
+
+  /// Closed schedule periods are hidden; this reveals them on request.
+  Widget _closedToggle(int closed) => closed == 0
+      ? const SizedBox.shrink()
+      : Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+            onPressed: () =>
+                setState(() => _showClosedPeriods = !_showClosedPeriods),
+            child: Text(_showClosedPeriods
+                ? 'Hide closed periods'
+                : 'Show $closed closed period${closed == 1 ? '' : 's'}'),
+          ),
+        );
+
   late TabController _tabController;
 
   String _selectedTimeRange = '1M'; // '1M', '3M', '6M', '1Y', 'ALL'
@@ -693,7 +713,13 @@ class _SipDetailsScreenState extends ConsumerState<SipDetailsScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (schedulePeriods.isNotEmpty) ...[
-                  ...schedulePeriods.map((p) {
+                  _closedToggle(schedulePeriods
+                      .where((p) => _isClosedPeriod(p.status))
+                      .length),
+                  ...schedulePeriods
+                      .where((p) =>
+                          _showClosedPeriods || !_isClosedPeriod(p.status))
+                      .map((p) {
                     final isClosed =
                         p.status == 'closed' || p.status == 'superseded';
 
@@ -972,7 +998,13 @@ class _SipDetailsScreenState extends ConsumerState<SipDetailsScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ...schedulePeriods.map((p) {
+                _closedToggle(schedulePeriods
+                    .where((p) => _isClosedPeriod(p.status))
+                    .length),
+                ...schedulePeriods
+                    .where(
+                        (p) => _showClosedPeriods || !_isClosedPeriod(p.status))
+                    .map((p) {
                   final isClosed =
                       p.status == 'closed' || p.status == 'superseded';
 

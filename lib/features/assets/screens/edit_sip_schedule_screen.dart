@@ -35,6 +35,9 @@ class EditSipScheduleScreen extends ConsumerStatefulWidget {
 }
 
 class _EditSipScheduleScreenState extends ConsumerState<EditSipScheduleScreen> {
+  bool _showClosed = false;
+  bool _closed(String status) => status == 'closed' || status == 'superseded';
+
   final _formKey = GlobalKey<FormState>();
 
   late TextEditingController _amountController;
@@ -243,13 +246,29 @@ class _EditSipScheduleScreenState extends ConsumerState<EditSipScheduleScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Schedule History (${periods.length} period(s))',
+                                'Schedule (${periods.where((p) => !_closed(p.status)).length} active)',
                                 style: AppTypography.titleMedium.copyWith(
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
                               const SizedBox(height: AppSpacing.xs),
-                              ...periods.map((p) {
+                              if (periods.any((p) => _closed(p.status)))
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton(
+                                    style: TextButton.styleFrom(
+                                        visualDensity: VisualDensity.compact),
+                                    onPressed: () => setState(
+                                        () => _showClosed = !_showClosed),
+                                    child: Text(_showClosed
+                                        ? 'Hide closed periods'
+                                        : 'Show ${periods.where((p) => _closed(p.status)).length} closed'),
+                                  ),
+                                ),
+                              ...periods
+                                  .where(
+                                      (p) => _showClosed || !_closed(p.status))
+                                  .map((p) {
                                 final isSuperseded = p.status == 'superseded';
                                 return Padding(
                                   padding:
