@@ -154,10 +154,22 @@ class _AddInvestmentTransactionScreenState
     super.dispose();
   }
 
+  /// A purchase or SIP: the charges come out of the amount you enter, so
+  /// Rs 1,000 with Rs 5 charges buys Rs 995 of units.
+  bool get _chargesInsideAmount =>
+      _selectedType == 'investment_purchase' ||
+      _selectedType == 'sip_investment';
+
+  double get _chargesRupees => _chargesInsideAmount
+      ? (double.tryParse(_chargesController.text.trim()) ?? 0.0)
+      : 0.0;
+
   void _syncUnitsFromAmount() {
     if (_isSyncing) return;
     _isSyncing = true;
-    final amt = double.tryParse(_amountController.text.trim()) ?? 0.0;
+    final amt = ((double.tryParse(_amountController.text.trim()) ?? 0.0) -
+            _chargesRupees)
+        .clamp(0.0, double.infinity);
     final nav = double.tryParse(_navController.text.trim()) ?? 0.0;
     if (nav > 0 && amt >= 0) {
       final units = amt / nav;
@@ -172,7 +184,7 @@ class _AddInvestmentTransactionScreenState
     final units = double.tryParse(_unitsController.text.trim()) ?? 0.0;
     final nav = double.tryParse(_navController.text.trim()) ?? 0.0;
     if (nav > 0 && units >= 0) {
-      final amt = units * nav;
+      final amt = units * nav + _chargesRupees;
       _amountController.text = amt.toStringAsFixed(2);
     }
     _isSyncing = false;
@@ -437,6 +449,15 @@ class _AddInvestmentTransactionScreenState
           double.tryParse(_chargesController.text.trim()) ?? 0.0;
       final chargesPaise = FinancialPrecision.rupeesToPaise(chargesRupees);
 
+      if (_chargesInsideAmount && chargesPaise >= grossAmountPaise) {
+        throw ArgumentError('Charges must be less than the amount.');
+      }
+      // Purchases and SIPs: what is invested is the amount less charges; the
+      // cash that leaves your account is still the amount you entered.
+      final investedPaise = _chargesInsideAmount
+          ? grossAmountPaise - chargesPaise
+          : grossAmountPaise;
+
       final navDouble = double.tryParse(_navController.text.trim()) ?? 0.0;
       final navMicroPaise = FinancialPrecision.navToMicroPaise(navDouble);
 
@@ -650,7 +671,7 @@ class _AddInvestmentTransactionScreenState
             categoryId: widget.holding.categoryId,
             transactionType: _selectedType,
             transactionDate: _transactionDate,
-            amountPaise: grossAmountPaise,
+            amountPaise: investedPaise,
             chargesPaise: chargesPaise,
             unitsMicroUnits: unitsMicro,
             unitPriceMicroPaise: navMicroPaise,
@@ -665,7 +686,7 @@ class _AddInvestmentTransactionScreenState
               sipPlanId: sipId,
               transactionId: txId,
               transactionDate: _transactionDate,
-              amountPaise: grossAmountPaise,
+              amountPaise: investedPaise,
               navMicroPaise: navMicroPaise,
               unitsMicroUnits: unitsMicro,
             );
@@ -674,7 +695,7 @@ class _AddInvestmentTransactionScreenState
               swpPlanId: swpId,
               transactionId: txId,
               transactionDate: _transactionDate,
-              amountPaise: grossAmountPaise,
+              amountPaise: investedPaise,
               navMicroPaise: navMicroPaise,
               unitsMicroUnits: unitsMicro,
             );
@@ -716,11 +737,15 @@ class _AddInvestmentTransactionScreenState
     switch (_selectedType) {
       case 'investment_purchase':
       case 'sip_investment':
-      case 'switch_in':
+        final charges = double.tryParse(_chargesController.text.trim()) ?? 0;
         final stamp = amount * 0.00005; // 0.005% stamp duty on purchases
-        return amount > 0
-            ? 'Stamp duty is typically 0.005% (about ${CurrencyFormatter.formatPaise(FinancialPrecision.rupeesToPaise(stamp))}). Charges add to the cash outflow.'
-            : 'Stamp duty is typically 0.005% of the amount. Charges add to the cash outflow.';
+        return amount > 0 && charges > 0 && charges < amount
+            ? 'Charges come out of the amount: ${CurrencyFormatter.formatPaise(FinancialPrecision.rupeesToPaise(amount))} pays ${CurrencyFormatter.formatPaise(FinancialPrecision.rupeesToPaise(amount - charges))} of units. Stamp duty is typically 0.005%.'
+            : amount > 0
+                ? 'Charges come out of the amount, so units are bought with the rest. Stamp duty is typically 0.005% (about ${CurrencyFormatter.formatPaise(FinancialPrecision.rupeesToPaise(stamp))}).'
+                : 'Charges come out of the amount, so units are bought with the rest. Stamp duty is typically 0.005%.';
+      case 'switch_in':
+        return 'Charges are deducted from the amount switched in.';
       case 'redemption':
       case 'swp_withdrawal':
       case 'switch_out':
@@ -1246,6 +1271,10 @@ class _AddInvestmentTransactionScreenState
                       controller: _chargesController,
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
+                      onChanged: (_) {
+                        _syncUnitsFromAmount();
+                        setState(() {});
+                      },
                       decoration: InputDecoration(
                         prefixText: '₹ ',
                         hintText: '0.00',

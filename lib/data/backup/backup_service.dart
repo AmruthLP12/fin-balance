@@ -58,7 +58,8 @@ class BackupService {
     // Backups from before schema 10 stored NPS percentages as whole numbers.
     if ((doc['schemaVersion'] as int? ?? 0) < 10 &&
         data['nps_allocations'] is List) {
-      for (final r in (data['nps_allocations'] as List).cast<Map<String, dynamic>>()) {
+      for (final r
+          in (data['nps_allocations'] as List).cast<Map<String, dynamic>>()) {
         r['percent'] = (r['percent'] as int) * 100;
       }
     }

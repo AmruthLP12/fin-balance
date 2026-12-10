@@ -311,6 +311,61 @@ class SipsDao extends DatabaseAccessor<AppDatabase> with _$SipsDaoMixin {
     });
   }
 
+  /// Records every installment of [sipPlanId] that is already due (its date is
+  /// today or earlier) at the NAV on that date, as a SIP transaction on the
+  /// holding. A schedule that starts in the past (say 2 Dec when today is 10 Dec)
+  /// therefore takes 2 Dec at once instead of leaving it hanging. An installment
+  /// with no NAV on or before its date is left upcoming. Returns how many were recorded.
+  Future<int> recordDueInstallments(int sipPlanId) async {
+    final sip = await getSipById(sipPlanId);
+    final itemId = sip?.financialItemId;
+    if (sip == null || itemId == null) return 0;
+    final now = DateTime.now();
+    final today = DateTime.utc(now.year, now.month, now.day);
+    final due = await (select(sipInstallments)
+          ..where((t) =>
+              t.sipPlanId.equals(sipPlanId) &
+              t.status.equals('upcoming') &
+              t.scheduledDate.isSmallerOrEqualValue(today))
+          ..orderBy([(t) => OrderingTerm.asc(t.scheduledDate)]))
+        .get();
+    final categoryId = await db.categoriesDao.mutualFundCategoryId();
+    var recorded = 0;
+    for (final inst in due) {
+      final nav = await db.mutualFundDao
+          .getNavOnOrBefore(sip.schemeCode, inst.scheduledDate);
+      if (nav == null || nav.navMicroPaise <= 0) continue;
+      final units = FinancialPrecision.calculateUnitsPurchased(
+          amountPaise: inst.expectedAmountPaise,
+          navMicroPaise: nav.navMicroPaise);
+      await transaction(() async {
+        final txId = await db.transactionsDao.recordInvestmentTransaction(
+          profileId: inst.profileId,
+          financialItemId: itemId,
+          categoryId: categoryId,
+          transactionType: 'sip_investment',
+          transactionDate: inst.scheduledDate,
+          amountPaise: inst.expectedAmountPaise,
+          unitsMicroUnits: units,
+          unitPriceMicroPaise: nav.navMicroPaise,
+          sipPlanId: sipPlanId,
+          source: 'sip_installment',
+        );
+        await linkTransactionToInstallment(
+          sipPlanId: sipPlanId,
+          transactionId: txId,
+          transactionDate: inst.scheduledDate,
+          amountPaise: inst.expectedAmountPaise,
+          navMicroPaise: nav.navMicroPaise,
+          unitsMicroUnits: units,
+          tolerance: Duration.zero,
+        );
+      });
+      recorded++;
+    }
+    return recorded;
+  }
+
   /// Close the active schedule period for a SIP plan, cancelling remaining future simulated installments.
   Future<void> closeSchedulePeriod({
     required int sipPlanId,

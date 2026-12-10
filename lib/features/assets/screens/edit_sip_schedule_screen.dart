@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/formatting/currency_formatter.dart';
 import '../../../core/formatting/date_formatter.dart';
 import '../../../core/providers/database_provider.dart';
+import '../../../core/providers/nav_providers.dart';
 import '../../../core/scheduling/investment_schedule_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -91,6 +92,19 @@ class _EditSipScheduleScreenState extends ConsumerState<EditSipScheduleScreen> {
     }
   }
 
+  /// A schedule that starts in the past takes its already-due dates right away
+  /// (at the NAV on each date), so the start date is not skipped.
+  Future<void> _recordDue(int sipId, int schemeCode) async {
+    try {
+      await ref
+          .read(navSyncServiceProvider)
+          .getOrFetchSchemeDetails(schemeCode, includeHistoricalNav: true);
+    } catch (_) {}
+    await ref.read(sipsDaoProvider).recordDueInstallments(sipId);
+    ref.invalidate(activeProfileAssetsProvider);
+    ref.invalidate(activeProfileTransactionsProvider);
+  }
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -117,6 +131,7 @@ class _EditSipScheduleScreenState extends ConsumerState<EditSipScheduleScreen> {
             : null,
         generateFutureInstallments: true,
       );
+      await _recordDue(widget.sip.id, widget.sip.schemeCode);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

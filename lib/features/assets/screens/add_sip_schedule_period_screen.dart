@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/formatting/date_formatter.dart';
 import '../../../core/providers/database_provider.dart';
+import '../../../core/providers/nav_providers.dart';
 import '../../../core/scheduling/investment_schedule_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -88,6 +89,19 @@ class _AddSipSchedulePeriodScreenState
     }
   }
 
+  /// A schedule that starts in the past takes its already-due dates right away
+  /// (at the NAV on each date), so the start date is not skipped.
+  Future<void> _recordDue(int sipId, int schemeCode) async {
+    try {
+      await ref
+          .read(navSyncServiceProvider)
+          .getOrFetchSchemeDetails(schemeCode, includeHistoricalNav: true);
+    } catch (_) {}
+    await ref.read(sipsDaoProvider).recordDueInstallments(sipId);
+    ref.invalidate(activeProfileAssetsProvider);
+    ref.invalidate(activeProfileTransactionsProvider);
+  }
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -117,9 +131,10 @@ class _AddSipSchedulePeriodScreenState
               : null,
           generateFutureInstallments: true,
         );
+        await _recordDue(widget.existingSip!.id, schemeCode);
       } else {
         // Create initial master SIP linked to holding
-        await sipsDao.createSipWithPeriod(
+        final newSipId = await sipsDao.createSipWithPeriod(
           profileId: widget.holding.profileId,
           schemeCode: schemeCode,
           name: '${widget.holding.name} (SIP)',
@@ -135,6 +150,7 @@ class _AddSipSchedulePeriodScreenState
           generateInstallments: true,
           isSimulated: true,
         );
+        await _recordDue(newSipId, schemeCode);
       }
 
       if (mounted) {

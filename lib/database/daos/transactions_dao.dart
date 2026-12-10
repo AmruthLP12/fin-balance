@@ -795,6 +795,70 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
     });
   }
 
+  /// Deletes a mutual fund transaction (any type) and reverses its effect on
+  /// the holding: buys give back their cost and units; a sale gives back its
+  /// units at the average cost per unit.
+  Future<void> deleteInvestmentTransaction(int transactionId) async {
+    return transaction(() async {
+      final tx = await getTransactionById(transactionId);
+      final itemId = tx?.financialItemId;
+      final holding = itemId == null
+          ? null
+          : await db.financialItemsDao.getItemById(itemId);
+      if (tx == null) return;
+      if (holding == null) {
+        await deleteTransaction(transactionId);
+        return;
+      }
+      final type = tx.transactionType.toLowerCase();
+      final txUnits = tx.unitsMicroUnits ?? 0;
+      var units = holding.unitCountMicroUnits;
+      var invested = holding.initialValuePaise;
+      if (_buyTypes.contains(type)) {
+        units -= txUnits;
+        invested -= tx.amountPaise + tx.chargesPaise;
+      } else if (type == 'dividend_reinvestment') {
+        units -= txUnits;
+      } else if (_sellTypes.contains(type)) {
+        double avgCost = units > 0 ? invested / units : 0;
+        if (units == 0) {
+          final buys = await (select(transactions)
+                ..where((t) =>
+                    t.financialItemId.equals(holding.id) &
+                    t.transactionType.isIn(_buyTypes)))
+              .get();
+          final cost =
+              buys.fold<int>(0, (s, t) => s + t.amountPaise + t.chargesPaise);
+          final bought =
+              buys.fold<int>(0, (s, t) => s + (t.unitsMicroUnits ?? 0));
+          avgCost = bought > 0 ? cost / bought : 0;
+        }
+        units += txUnits;
+        invested += (avgCost * txUnits).round();
+      }
+      units = units.clamp(0, 1 << 62).toInt();
+      invested = invested.clamp(0, 1 << 62).toInt();
+
+      await deleteTransaction(transactionId);
+
+      final scheme = int.tryParse(holding.externalCode ?? '');
+      final nav = scheme == null
+          ? 0
+          : (await db.mutualFundDao.getSchemeByCode(scheme))
+                  ?.latestNavMicroPaise ??
+              0;
+      await db.financialItemsDao.updateItem(holding.copyWith(
+        unitCountMicroUnits: units,
+        initialValuePaise: invested,
+        currentValuationPaise: nav > 0
+            ? FinancialPrecision.calculateValuationPaise(
+                unitCountMicroUnits: units, navMicroPaise: nav)
+            : invested,
+        updatedAt: DateTime.now().toUtc(),
+      ));
+    });
+  }
+
   /// Record an investment transaction with atomic unit, valuation, and cost basis updates.
   Future<int> recordInvestmentTransaction({
     required int profileId,

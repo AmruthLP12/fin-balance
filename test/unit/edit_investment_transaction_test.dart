@@ -111,4 +111,40 @@ void main() {
     expect(h.unitCountMicroUnits, FinancialPrecision.unitsToMicroUnits(40));
     expect(h.initialValuePaise, 400000); // 40 units at ₹100
   });
+
+  test('deleting a purchase gives back its cost and units', () async {
+    await record('investment_purchase', 10000, 100);
+    final second = await record('investment_purchase', 5000, 40);
+    await db.transactionsDao.deleteInvestmentTransaction(second);
+    final h = await holding();
+    expect(h.unitCountMicroUnits, FinancialPrecision.unitsToMicroUnits(100));
+    expect(h.initialValuePaise, 1000000);
+    expect(await db.transactionsDao.getTransactionById(second), isNull);
+  });
+
+  test('deleting a sale gives the units back at the average cost', () async {
+    await record('investment_purchase', 10000, 100);
+    final sale = await record('redemption', 3000, 25);
+    await db.transactionsDao.deleteInvestmentTransaction(sale);
+    final h = await holding();
+    expect(h.unitCountMicroUnits, FinancialPrecision.unitsToMicroUnits(100));
+    expect(h.initialValuePaise, 1000000);
+  });
+
+  test('charges on a purchase are part of the cash paid', () async {
+    // Rs 1,000 entered with Rs 5 charges: Rs 995 invested, Rs 1,000 paid.
+    final id = await db.transactionsDao.recordInvestmentTransaction(
+      profileId: profileId,
+      financialItemId: holdingId,
+      categoryId: categoryId,
+      transactionType: 'investment_purchase',
+      transactionDate: DateTime(2026, 1, 1),
+      amountPaise: 99500,
+      chargesPaise: 500,
+      unitsMicroUnits: FinancialPrecision.unitsToMicroUnits(9.95),
+    );
+    final tx = (await db.transactionsDao.getTransactionById(id))!;
+    expect(tx.netAmountPaise, 100000);
+    expect((await holding()).initialValuePaise, 100000);
+  });
 }

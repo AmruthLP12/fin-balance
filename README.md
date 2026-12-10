@@ -2,7 +2,11 @@
 
 > **FinBalance** is an offline-first, multi-profile personal finance and net worth management application for Android and Web, built with Flutter and SQLite (Drift).
 
-### Current Release Focus (0.39.1)
+### Current Release Focus (0.39.2)
+
+- Mutual funds: **charges now come out of the amount** on a purchase or SIP (Rs 1,000 with Rs 5 charges invests Rs 995 and still shows Rs 1,000 paid), and any transaction can now be **deleted** from its menu, reversing its units and invested amount. A SIP schedule that starts in the past (say 2 Dec when today is 10 Dec) now records the dates already due at once, at that day's NAV, instead of skipping to the next month.
+
+### Earlier in 0.39.1
 
 - Settings → About now thanks **Pradeep R** for being a huge part of FinBalance.
 - An NPS / APY account can now be **renamed**: menu → "Edit name / split". Each financial-year header (NPS contributions and the FD/PPF/SSS ledgers) shows how many entries it holds, e.g. "FY 2026-27 (4)", and so does the year filter.

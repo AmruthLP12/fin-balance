@@ -5,6 +5,17 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.39.2] - 2026-12-10
+
+### Changed
+
+- **Charges on a mutual fund purchase or SIP** now come out of the amount you enter: Rs 1,000 with Rs 5 charges invests Rs 995 (units are worked out from Rs 995) and the cash paid stays Rs 1,000. The hint under the field shows this as you type. The one-time investment form (add a fund) works the same way.
+
+### Added
+
+- **A SIP schedule that starts in the past now takes its already-due dates.** Adding a schedule or schedule period from, say, 2 Dec when today is 10 Dec records the 2 Dec installment immediately at that day's NAV (later dates stay planned); before, only the next future date was shown. If the NAV for a date isn't available yet it stays upcoming and shows as due.
+- **Delete any mutual fund transaction** (not only SIP ones) from its menu. Its units and invested amount are reversed; a sale gives the units back at the average cost.
+
 ## [0.39.1] - 2026-12-09
 
 ### Added

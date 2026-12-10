@@ -249,9 +249,10 @@ void main() {
           await db.transactionsDao.getTransactionsByItem(profileId, holdingId);
       expect(txs.length, 2);
       final newTx = txs.last;
-      expect(newTx.amountPaise, 200000);
+      // Charges come out of the amount entered: Rs 2,000 paid, Rs 1,985 invested.
+      expect(newTx.amountPaise, 198500);
       expect(newTx.chargesPaise, 1500);
-      expect(newTx.netAmountPaise, 201500); // Outflow = amount + charges
+      expect(newTx.netAmountPaise, 200000);
 
       await tester.pumpWidget(const SizedBox());
       await tester.pumpAndSettle();

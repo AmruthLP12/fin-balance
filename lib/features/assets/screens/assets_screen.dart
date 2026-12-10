@@ -654,7 +654,7 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
   static final _tabOrder = [for (final g in assetGroups) g.value];
   final _pillKeys = {for (final v in _tabOrder) v: GlobalKey()};
 
-    String _defaultSub(String category) => 'all';
+  String _defaultSub(String category) => 'all';
 
   void _select(String category) {
     final sub = _defaultSub(category);

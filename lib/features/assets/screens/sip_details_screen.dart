@@ -700,19 +700,19 @@ class _SipDetailsScreenState extends ConsumerState<SipDetailsScreen>
                     final periodInstallments = installments
                         .where((i) => i.schedulePeriodId == p.id)
                         .toList();
-                    final nextInstallment = periodInstallments
-                            .where((i) =>
-                                i.status == 'upcoming' &&
-                                !i.scheduledDate.isBefore(startOfToday))
-                            .firstOrNull ??
-                        periodInstallments
+                    // The earliest installment still to record, even if its date has passed
+                    // (a period that starts in the past must not hide its first date).
+                    final nextInstallment = (periodInstallments
                             .where((i) => i.status == 'upcoming')
-                            .firstOrNull;
+                            .toList()
+                          ..sort((a, b) =>
+                              a.scheduledDate.compareTo(b.scheduledDate)))
+                        .firstOrNull;
 
                     String statusText;
                     if (nextInstallment != null) {
                       statusText =
-                          'Next: ${DateFormatter.formatDate(nextInstallment.scheduledDate)}';
+                          'Next: ${DateFormatter.formatDate(nextInstallment.scheduledDate)}${nextInstallment.scheduledDate.isBefore(startOfToday) ? ' (due)' : ''}';
                     } else if (isClosed && p.effectiveTo != null) {
                       statusText =
                           'Ended: ${DateFormatter.formatDate(p.effectiveTo!)}';
@@ -979,19 +979,19 @@ class _SipDetailsScreenState extends ConsumerState<SipDetailsScreen>
                   final periodInstallments = installments
                       .where((i) => i.schedulePeriodId == p.id)
                       .toList();
-                  final nextInstallment = periodInstallments
-                          .where((i) =>
-                              i.status == 'upcoming' &&
-                              !i.scheduledDate.isBefore(startOfToday))
-                          .firstOrNull ??
-                      periodInstallments
+                  // The earliest installment still to record, even if its date has passed
+                  // (a period that starts in the past must not hide its first date).
+                  final nextInstallment = (periodInstallments
                           .where((i) => i.status == 'upcoming')
-                          .firstOrNull;
+                          .toList()
+                        ..sort((a, b) =>
+                            a.scheduledDate.compareTo(b.scheduledDate)))
+                      .firstOrNull;
 
                   String statusText;
                   if (nextInstallment != null) {
                     statusText =
-                        'Next: ${DateFormatter.formatDate(nextInstallment.scheduledDate)}';
+                        'Next: ${DateFormatter.formatDate(nextInstallment.scheduledDate)}${nextInstallment.scheduledDate.isBefore(startOfToday) ? ' (due)' : ''}';
                   } else if (isClosed && p.effectiveTo != null) {
                     statusText =
                         'Ended: ${DateFormatter.formatDate(p.effectiveTo!)}';
@@ -1440,11 +1440,8 @@ class _SipDetailsScreenState extends ConsumerState<SipDetailsScreen>
                       itemBuilder: (_) => [
                         const PopupMenuItem(
                             value: 'edit', child: Text('Edit transaction')),
-                        // Deleting reverses the SIP installment; other types are edit-only for now.
-                        if (tx.sipPlanId != null)
-                          const PopupMenuItem(
-                              value: 'delete',
-                              child: Text('Delete transaction')),
+                        const PopupMenuItem(
+                            value: 'delete', child: Text('Delete transaction')),
                       ],
                     ),
                   ],
@@ -2155,9 +2152,10 @@ class _SipDetailsScreenState extends ConsumerState<SipDetailsScreen>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete SIP transaction?'),
-        content: const Text(
-            'This removes the transaction and the linked installment, and reverses its units and invested amount.'),
+        title: const Text('Delete transaction?'),
+        content: Text(tx.sipPlanId != null
+            ? 'This removes the transaction and the linked installment, and reverses its units and invested amount.'
+            : 'This removes the transaction and reverses its units and invested amount.'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -2169,18 +2167,22 @@ class _SipDetailsScreenState extends ConsumerState<SipDetailsScreen>
       ),
     );
     if (confirmed != true) return;
-    final installments =
-        await ref.read(sipsDaoProvider).watchInstallments(tx.sipPlanId!).first;
+    final planId = tx.sipPlanId;
+    final installments = planId == null
+        ? const <SipInstallment>[]
+        : await ref.read(sipsDaoProvider).watchInstallments(planId).first;
     final installment =
         installments.where((i) => i.transactionId == tx.id).firstOrNull;
     if (installment != null) {
       await ref.read(sipsDaoProvider).deleteInstallment(installment.id);
     } else {
-      await ref.read(transactionsDaoProvider).deleteTransaction(tx.id);
+      await ref
+          .read(transactionsDaoProvider)
+          .deleteInvestmentTransaction(tx.id);
     }
     ref.invalidate(activeProfileAssetsProvider);
     ref.invalidate(activeProfileTransactionsProvider);
-    ref.invalidate(sipInstallmentsProvider(tx.sipPlanId!));
+    if (planId != null) ref.invalidate(sipInstallmentsProvider(planId));
   }
 
   Future<void> _openEditSipSchedule(BuildContext context, SipPlan sip) async {

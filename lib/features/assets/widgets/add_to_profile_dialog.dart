@@ -109,7 +109,9 @@ class _AddToProfileDialogState extends ConsumerState<AddToProfileDialog> {
   void _syncUnitsFromAmount() {
     if (_isSyncing) return;
     _isSyncing = true;
-    final amt = double.tryParse(_amountController.text.trim()) ?? 0.0;
+    final amt = ((double.tryParse(_amountController.text.trim()) ?? 0.0) -
+            (double.tryParse(_chargesController.text.trim()) ?? 0.0))
+        .clamp(0.0, double.infinity);
     final nav = double.tryParse(_navController.text.trim()) ?? 0.0;
     if (nav > 0 && amt >= 0) {
       _unitsController.text = (amt / nav).toStringAsFixed(4);
@@ -363,10 +365,14 @@ class _AddToProfileDialogState extends ConsumerState<AddToProfileDialog> {
                           controller: _chargesController,
                           keyboardType: const TextInputType.numberWithOptions(
                               decimal: true),
+                          onChanged: (_) => _syncUnitsFromAmount(),
                           decoration: const InputDecoration(
                             prefixText: '₹ ',
                             border: OutlineInputBorder(),
                             hintText: '0.00',
+                            helperText:
+                                'Charges come out of the amount, so units are bought with the rest.',
+                            helperMaxLines: 2,
                           ),
                         ),
                         const SizedBox(height: AppSpacing.md),
@@ -959,6 +965,12 @@ class _AddToProfileDialogState extends ConsumerState<AddToProfileDialog> {
     final chargesRupees =
         double.tryParse(_chargesController.text.trim()) ?? 0.0;
     final chargesPaise = FinancialPrecision.rupeesToPaise(chargesRupees);
+    if (chargesPaise >= amountPaise) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Charges must be less than the amount.'),
+          backgroundColor: AppColors.liability));
+      return;
+    }
     final navDouble = double.tryParse(_navController.text.trim()) ?? 0.0;
     final navMicroPaise = FinancialPrecision.navToMicroPaise(navDouble);
     final unitsDouble = double.tryParse(_unitsController.text.trim()) ?? 0.0;
@@ -1019,7 +1031,7 @@ class _AddToProfileDialogState extends ConsumerState<AddToProfileDialog> {
         categoryId: categoryId,
         transactionType: 'investment_purchase',
         transactionDate: _startDate,
-        amountPaise: amountPaise,
+        amountPaise: amountPaise - chargesPaise,
         chargesPaise: chargesPaise,
         unitsMicroUnits: unitsMicro,
         unitPriceMicroPaise: navMicroPaise,

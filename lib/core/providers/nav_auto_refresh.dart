@@ -71,7 +71,9 @@ class _NavAutoRefreshState extends ConsumerState<NavAutoRefresh>
           await applyDueDepositTransactions(ref.read(databaseProvider));
       if (posted > 0) debugPrint('Auto-posted $posted RD installment(s).');
       final nps = await ref.read(npsServiceProvider).postDueMonthly();
-      if (nps > 0) debugPrint('Auto-added $nps monthly NPS/APY contribution(s).');
+      if (nps > 0) {
+        debugPrint('Auto-added $nps monthly NPS/APY contribution(s).');
+      }
     } catch (e) {
       debugPrint('Could not auto-post RD installments: $e');
     } finally {
