@@ -5,6 +5,17 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.41.0] - 2026-12-10
+
+### Added
+
+- **Saved logins** (Settings > Security) for the usernames, passwords and sites of your MF, stocks, NPS, loan and bank accounts. Unlock with fingerprint, face or the phone PIN; it locks again when the app goes to the background or you tap the lock. Username and password are hidden behind an eye button (hidden again after 15 s) with a copy button that clears the clipboard after 30 s. Screenshots, screen recording and the recent-apps preview are blocked while it is open (Android).
+- Entries are encrypted with AES-256-GCM in their own file; the key is kept in the Android Keystore. They are not in the database, so they are **not** included in backups and cannot be restored on another phone.
+
+### Changed
+
+- Android: the activity is now a fragment activity with AppCompat themes (needed for the biometric prompt). Privacy policy updated in both copies.
+
 ## [0.40.1] - 2026-12-10
 
 ### Added

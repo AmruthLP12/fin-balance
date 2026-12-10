@@ -90,6 +90,7 @@ FinBalance maintains a transparent approach to third-party integrations, adverti
 We take the security of your financial records seriously:
 - **Transport Security:** All network requests for public mutual fund NAV rates use encrypted HTTPS/TLS connections.
 - **OS-Level Protection:** Your local database relies on your device's operating system security sandbox.
+- **Saved Logins:** The optional Saved logins section (Settings > Security) keeps the names, websites, usernames and passwords you type in a file on your device, encrypted with AES-256-GCM. The key is held in the Android Keystore, the section opens only after your fingerprint, face or phone PIN, and screenshots are blocked while it is open. It is never uploaded and is not part of a backup file, so it cannot be restored on another phone.
 - **User Responsibility:** Because data is stored locally without external password gates, your device security is paramount. We strongly recommend protecting your device with a strong passcode, biometric authentication (fingerprint/face recognition), full-disk encryption, and keeping your operating system up to date.
 
 ---

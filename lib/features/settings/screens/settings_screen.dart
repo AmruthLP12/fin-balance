@@ -27,6 +27,7 @@ import '../../../core/widgets/status_badge.dart';
 import '../../../data/nav/models/nav_models.dart';
 import '../../profile/screens/profile_management_screen.dart';
 import '../../profile/widgets/profile_menu_button.dart';
+import '../../vault/vault_screen.dart';
 import 'cas_import_screen.dart';
 import 'privacy_policy_screen.dart';
 
@@ -436,6 +437,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   onTap: _importBackup,
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+
+          const SectionHeader(title: 'Security'),
+          FinCard(
+            padding: EdgeInsets.zero,
+            child: ListTile(
+              leading: const Icon(Icons.key_outlined),
+              title: const Text('Saved logins',
+                  style: AppTypography.titleMedium),
+              subtitle: const Text(
+                  'Usernames and passwords, locked with fingerprint or PIN',
+                  style: AppTypography.bodySmall),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(builder: (_) => const VaultScreen()),
+              ),
             ),
           ),
           const SizedBox(height: AppSpacing.lg),

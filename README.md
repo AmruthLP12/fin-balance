@@ -2,7 +2,11 @@
 
 > **FinBalance** is an offline-first, multi-profile personal finance and net worth management application for Android and Web, built with Flutter and SQLite (Drift).
 
-### Current Release Focus (0.40.1)
+### Current Release Focus (0.41.0)
+
+- New **Saved logins** (Settings > Security): keep the name, website, username and password for your MF, stocks, NPS, loan and bank sites. It opens only with fingerprint, face or phone PIN and locks when the app goes to the background; usernames and passwords stay hidden behind an eye button (re-hidden after 15 s); screenshots and screen recording are blocked on that screen. Stored encrypted (AES-256-GCM, key in the Android Keystore) in its own file, so it is **not** part of backups.
+
+### Earlier in 0.40.1
 
 - The NPS page now shows the **daily gain / loss** (amount and %, with its NAV date) for NPS accounts; APY accounts, being a fixed pension, don't show it.
 
