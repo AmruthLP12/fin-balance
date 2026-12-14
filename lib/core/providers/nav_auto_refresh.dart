@@ -131,9 +131,14 @@ class _NavAutoRefreshState extends ConsumerState<NavAutoRefresh>
             ? 'Auto-refresh at ${_hm(now)}: ${summary.successCount} updated, ${summary.failedCount} failed. Will retry.'
             : 'Auto-refresh checked at ${_hm(now)}.';
         final last = await service.getLastSuccessfulSyncTime();
+        // Still holding yesterday's-or-older NAVs (e.g. Friday's not out yet on
+        // Saturday morning)? Look again in a few hours, not tomorrow.
+        final behind = summary.failedCount == 0 && await service.anyNavBehind();
         final next = summary.failedCount > 0
             ? now.add(_retryAfter)
-            : service.getNextEligibleSync(last, frequency)?.toLocal();
+            : behind
+                ? now.add(const Duration(hours: 3, minutes: 1))
+                : service.getNextEligibleSync(last, frequency)?.toLocal();
         if (next != null) {
           final wait = next.difference(now);
           _timer = Timer(

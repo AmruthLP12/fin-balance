@@ -2,7 +2,11 @@
 
 > **FinBalance** is an offline-first, multi-profile personal finance and net worth management application for Android and Web, built with Flutter and SQLite (Drift).
 
-### Current Release Focus (0.41.1)
+### Current Release Focus (0.41.2)
+
+- NAVs no longer lag on weekends: if a fund's stored NAV is older than the newest one due (Friday's on Saturday, Sunday and Monday), the app checks again within a few hours instead of waiting until the next day.
+
+### Earlier in 0.41.1
 
 - Other Borrowings: the top card now also shows **Ongoing borrowing, Borrowed till now and Repaid till now** (replacing the separate Total remaining card on that tab).
 - Lent to Others / Other Borrowings: the top card now shows **interest earned (or paid) this month and overall**. "Lent this month" counts only entries dated in the current month (a later-dated entry no longer shows there), and interest totals now use every transaction, not just the latest 50. The Saved logins form is now a full screen.

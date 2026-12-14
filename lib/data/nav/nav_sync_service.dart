@@ -31,6 +31,40 @@ class NavSyncService {
               AmfiProvider(),
             ];
 
+  /// The newest NAV date that should exist by now: yesterday, or the Friday
+  /// before when yesterday was a weekend. A fund's NAV for a day is published
+  /// that evening or the next morning, so on Saturday (and Sunday, Monday) the
+  /// latest NAV is Friday's.
+  static DateTime expectedNavDate([DateTime? now]) {
+    final n = now ?? DateTime.now();
+    var d = DateTime(n.year, n.month, n.day).subtract(const Duration(days: 1));
+    while (d.weekday == DateTime.saturday || d.weekday == DateTime.sunday) {
+      d = d.subtract(const Duration(days: 1));
+    }
+    return d;
+  }
+
+  /// True when a scheme's stored NAV is older than [expectedNavDate] and it
+  /// has not been tried in the last 3 hours (a holiday keeps this true, so the
+  /// retry is spaced out).
+  bool navBehind(MutualFundScheme? scheme, [DateTime? now]) {
+    final d = scheme?.latestNavDate;
+    if (scheme == null || d == null) return false;
+    final last = scheme.lastSyncedAt;
+    final n = now ?? DateTime.now();
+    if (last != null && n.difference(last).inHours < 3) return false;
+    return DateTime(d.year, d.month, d.day).isBefore(expectedNavDate(n));
+  }
+
+  /// Whether any held or favourite scheme is behind (see [navBehind]); the
+  /// auto-refresh uses it to check again in a few hours instead of tomorrow.
+  Future<bool> anyNavBehind() async {
+    for (final code in await _portfolioCodes()) {
+      if (navBehind(await _mutualFundDao.getSchemeByCode(code))) return true;
+    }
+    return false;
+  }
+
   /// Determines whether NAV synchronization is due based on the last sync timestamp
   /// and the configured refresh policy ('daily', 'weekly', 'manual').
   bool isSyncDue(DateTime? lastSyncedAt, String frequency) {
@@ -207,6 +241,7 @@ class NavSyncService {
         !needFullHistory &&
         cachedScheme != null &&
         cachedScheme.latestNavMicroPaise != null &&
+        !navBehind(cachedScheme) &&
         !isSyncDue(cachedScheme.lastSyncedAt, refreshFrequency)) {
       return _detailFromCache(cachedScheme, includeHistoricalNav);
     }
@@ -338,7 +373,9 @@ class NavSyncService {
     final schemeName = cachedScheme?.schemeName ?? 'Scheme $schemeCode';
 
     // Respect refresh policy: if not forced and sync is not due, return cached state
-    if (!force && !isSyncDue(cachedScheme?.lastSyncedAt, frequency)) {
+    if (!force &&
+        !navBehind(cachedScheme) &&
+        !isSyncDue(cachedScheme?.lastSyncedAt, frequency)) {
       return SchemeNavSyncResult(
         schemeCode: schemeCode,
         schemeName: schemeName,
@@ -417,11 +454,7 @@ class NavSyncService {
     );
   }
 
-  /// Sync latest NAVs for all mutual fund schemes held across all profiles and bookmarked favourites.
-  Future<PortfolioSyncSummary> syncAllPortfolioSchemes({
-    bool force = true,
-    String frequency = 'daily',
-  }) async {
+  Future<Set<int>> _portfolioCodes() async {
     final distinctCodes = <int>{};
 
     // 1. Collect all mutual funds held across all profiles
@@ -454,6 +487,15 @@ class NavSyncService {
     for (final f in profileFavs) {
       distinctCodes.add(f.schemeCode);
     }
+    return distinctCodes;
+  }
+
+  /// Sync latest NAVs for all mutual fund schemes held across all profiles and bookmarked favourites.
+  Future<PortfolioSyncSummary> syncAllPortfolioSchemes({
+    bool force = true,
+    String frequency = 'daily',
+  }) async {
+    final distinctCodes = await _portfolioCodes();
 
     final results = <SchemeNavSyncResult>[];
     int successCount = 0;
