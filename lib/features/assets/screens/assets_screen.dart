@@ -61,7 +61,7 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
     final isDark = theme.brightness == Brightness.dark;
     final activeProfileAsync = ref.watch(activeProfileProvider);
     final assetsAsync = ref.watch(activeProfileAssetsProvider);
-    final transactionsAsync = ref.watch(activeProfileTransactionsProvider);
+    final transactionsAsync = ref.watch(allProfileTransactionsProvider);
     final sips =
         ref.watch(activeProfileSipPlansProvider).value ?? const <SipPlan>[];
 

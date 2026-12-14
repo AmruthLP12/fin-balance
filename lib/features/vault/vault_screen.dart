@@ -113,9 +113,12 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
 
   Future<void> _edit([VaultEntry? old]) async {
     final e = old ??
-        VaultEntry(id: DateTime.now().microsecondsSinceEpoch.toString(), name: '');
-    final result = await showDialog<bool>(
-        context: context, builder: (_) => _EntryDialog(entry: e));
+        VaultEntry(
+            id: DateTime.now().microsecondsSinceEpoch.toString(), name: '');
+    final result = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(
+            fullscreenDialog: true, builder: (_) => _EntryDialog(entry: e)));
     if (result != true) return;
     if (old == null) _entries!.add(e);
     await _persist();
@@ -203,8 +206,7 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(children: [
-                Expanded(
-                    child: Text(e.name, style: AppTypography.titleMedium)),
+                Expanded(child: Text(e.name, style: AppTypography.titleMedium)),
                 Text(e.category, style: AppTypography.bodySmall),
                 IconButton(
                     tooltip: 'Edit',
@@ -220,8 +222,8 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
                   onTap: () => openLink(context,
                       e.url.contains('://') ? e.url : 'https://${e.url}'),
                   child: Text(e.url,
-                      style: AppTypography.bodySmall.copyWith(
-                          decoration: TextDecoration.underline)),
+                      style: AppTypography.bodySmall
+                          .copyWith(decoration: TextDecoration.underline)),
                 ),
               _secret(e, 'u', 'Username', e.username),
               _secret(e, 'p', 'Password', e.password),
@@ -240,15 +242,15 @@ class _VaultScreenState extends State<VaultScreen> with WidgetsBindingObserver {
     final key = '${e.id}:$f';
     final shown = _shown.contains(key);
     return Row(children: [
-      SizedBox(
-          width: 76, child: Text(label, style: AppTypography.bodySmall)),
+      SizedBox(width: 76, child: Text(label, style: AppTypography.bodySmall)),
       Expanded(
         child: Text(shown ? value : '••••••••',
             key: ValueKey('vault-$key'), style: AppTypography.bodyMedium),
       ),
       IconButton(
         tooltip: shown ? 'Hide $label' : 'Show $label',
-        icon: Icon(shown ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+        icon: Icon(
+            shown ? Icons.visibility_off_outlined : Icons.visibility_outlined),
         onPressed: () => _toggle(key),
       ),
       IconButton(
@@ -285,32 +287,64 @@ class _EntryDialogState extends State<_EntryDialog> {
     super.dispose();
   }
 
+  void _save() {
+    if (_name.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Enter a name')));
+      return;
+    }
+    widget.entry
+      ..name = _name.text.trim()
+      ..category = _category
+      ..url = _url.text.trim()
+      ..username = _user.text.trim()
+      ..password = _pass.text
+      ..notes = _notes.text.trim();
+    Navigator.pop(context, true);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.entry.name.isEmpty ? 'Add login' : 'Edit login'),
-      content: SingleChildScrollView(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+    const gap = SizedBox(height: AppSpacing.lg);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.entry.name.isEmpty ? 'Add login' : 'Edit login'),
+      ),
+      body: ListView(
+        padding: AppSpacing.scrollPadding(context,
+            bottom: AppSpacing.xxl, side: AppSpacing.lg),
+        children: [
+          const SizedBox(height: AppSpacing.sm),
           TextField(
               controller: _name,
-              decoration: const InputDecoration(labelText: 'Name')),
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                  labelText: 'Name', border: OutlineInputBorder())),
+          gap,
           DropdownButtonFormField<String>(
             initialValue: _category,
-            decoration: const InputDecoration(labelText: 'For'),
+            decoration: const InputDecoration(
+                labelText: 'For', border: OutlineInputBorder()),
             items: [
               for (final c in vaultCategories)
                 DropdownMenuItem(value: c, child: Text(c))
             ],
             onChanged: (v) => _category = v ?? _category,
           ),
+          gap,
           TextField(
               controller: _url,
               keyboardType: TextInputType.url,
-              decoration: const InputDecoration(labelText: 'Website (URL)')),
+              autocorrect: false,
+              decoration: const InputDecoration(
+                  labelText: 'Website (URL)', border: OutlineInputBorder())),
+          gap,
           TextField(
               controller: _user,
               autocorrect: false,
-              decoration: const InputDecoration(labelText: 'Username')),
+              decoration: const InputDecoration(
+                  labelText: 'Username', border: OutlineInputBorder())),
+          gap,
           TextField(
             controller: _pass,
             obscureText: _hide,
@@ -318,7 +352,9 @@ class _EntryDialogState extends State<_EntryDialog> {
             enableSuggestions: false,
             decoration: InputDecoration(
               labelText: 'Password',
+              border: const OutlineInputBorder(),
               suffixIcon: IconButton(
+                tooltip: _hide ? 'Show password' : 'Hide password',
                 icon: Icon(_hide
                     ? Icons.visibility_outlined
                     : Icons.visibility_off_outlined),
@@ -326,31 +362,17 @@ class _EntryDialogState extends State<_EntryDialog> {
               ),
             ),
           ),
+          gap,
           TextField(
               controller: _notes,
-              maxLines: 2,
-              decoration: const InputDecoration(labelText: 'Notes')),
-        ]),
+              minLines: 3,
+              maxLines: 6,
+              decoration: const InputDecoration(
+                  labelText: 'Notes', border: OutlineInputBorder())),
+          const SizedBox(height: AppSpacing.xxl),
+          FilledButton(onPressed: _save, child: const Text('Save')),
+        ],
       ),
-      actions: [
-        TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel')),
-        TextButton(
-          onPressed: () {
-            if (_name.text.trim().isEmpty) return;
-            widget.entry
-              ..name = _name.text.trim()
-              ..category = _category
-              ..url = _url.text.trim()
-              ..username = _user.text.trim()
-              ..password = _pass.text
-              ..notes = _notes.text.trim();
-            Navigator.pop(context, true);
-          },
-          child: const Text('Save'),
-        ),
-      ],
     );
   }
 }

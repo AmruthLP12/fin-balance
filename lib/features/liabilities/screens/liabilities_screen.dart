@@ -130,8 +130,11 @@ class _LiabilitiesScreenState extends ConsumerState<LiabilitiesScreen> {
                     ],
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  _SummaryCard(ongoing: ongoing, isDark: isDark),
-                  const SizedBox(height: AppSpacing.sm),
+                  // Other Borrowings has its own totals in the card below.
+                  if (isLoans) ...[
+                    _SummaryCard(ongoing: ongoing, isDark: isDark),
+                    const SizedBox(height: AppSpacing.sm),
+                  ],
                   FlowStatusCard(
                       kind: isLoans ? FlowKind.loans : FlowKind.borrowed,
                       items: all),

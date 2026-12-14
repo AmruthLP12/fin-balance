@@ -5,6 +5,23 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.41.1] - 2026-12-11
+
+### Fixed
+
+- **"Lent this month" counted entries dated in a later month.** Anything dated after this calendar month (for example a ₹2,500 entry dated next month) showed up as lent / borrowed this month. It now counts only entries dated within the current month.
+- Interest figures on the Assets and Lent to Others pages were worked out from only the latest 50 transactions, so they could be too low once you had more. They now use every transaction.
+
+### Added
+
+- Lent to Others and Other Borrowings top card: **Interest earned this month** and **Interest earned overall** (**Interest paid** on the borrowing side), from the interest entries you recorded.
+
+- **Other Borrowings top card** now shows the whole picture: **Ongoing borrowing** (what is still owed, with the count), **Borrowed till now**, **Repaid till now**, plus interest paying / month, **Borrowed this month**, **Interest paid this month** and **overall**. The separate "Total remaining" card is gone from this tab (Loans keeps it).
+
+### Changed
+
+- The add / edit login form in Saved logins is a full screen with roomy outlined fields (not a cramped popup).
+
 ## [0.41.0] - 2026-12-10
 
 ### Added

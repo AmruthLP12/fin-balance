@@ -224,6 +224,14 @@ final activeProfileTransactionsProvider =
       .watchRecentTransactionsForProfile(activeId);
 });
 
+/// Every transaction of the active profile (the one above stops at 50 rows).
+final allProfileTransactionsProvider = StreamProvider<List<Transaction>>((ref) {
+  final activeId = ref.watch(activeProfileIdProvider);
+  return ref
+      .watch(transactionsDaoProvider)
+      .watchTransactionsFrom(activeId, DateTime(1970));
+});
+
 /// The active profile's transactions dated this calendar month.
 final thisMonthTransactionsProvider = StreamProvider<List<Transaction>>((ref) {
   final activeId = ref.watch(activeProfileIdProvider);

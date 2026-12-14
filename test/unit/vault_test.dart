@@ -72,4 +72,25 @@ void main() {
     expect(find.text('Zerodha'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('adding a login opens a full screen form and saves it',
+      (tester) async {
+    await tester.pumpWidget(
+        MaterialApp(home: VaultScreen(service: svc, unlock: () async => true)));
+    await settle(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('Add login'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Groww');
+    await tester.enterText(find.widgetWithText(TextField, 'Password'), 'pw1');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    await settle(tester);
+    expect(find.text('Groww'), findsOneWidget);
+    final saved = await tester.runAsync(svc.load);
+    expect(saved!.single.password, 'pw1');
+    await tester.pumpWidget(const SizedBox());
+  });
 }
