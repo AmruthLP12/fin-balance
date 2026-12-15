@@ -35,7 +35,7 @@ build-debug:
 	$(FLUTTER) build apk --debug
 
 build-release:
-	$(FLUTTER) build apk --release
+	$(FLUTTER) build apk --release $(if $(wildcard prices.env),--dart-define-from-file=prices.env)
 
 build-web:
 	$(FLUTTER) build web

@@ -2,7 +2,11 @@
 
 > **FinBalance** is an offline-first, multi-profile personal finance and net worth management application for Android and Web, built with Flutter and SQLite (Drift).
 
-### Current Release Focus (0.41.4)
+### Current Release Focus (0.42.0)
+
+- NPS NAVs are read from our own price service first (official NPS CRA file) and from npsnav.in only as a fallback. Turn it on with `prices.env` (copy `prices.env.example`; `make build-release` picks it up); the NPS page shows a **NAV source** line so you can see which one answered; without them only npsnav.in is used. Server side: the `fin-balance-prices` repo (`npm run nps`, `/nps/*` endpoints).
+
+### Earlier in 0.41.4
 
 - NPS "NAV as of" now shows the real date of the newest NAV (not the day you refreshed), so it matches the daily gain / loss date.
 
@@ -202,6 +206,8 @@ make test
 make build-debug
 
 # Build Android release APK (/snap/bin/flutter build apk --release)
+# With our NPS price service on: copy prices.env.example to prices.env (git-ignored), fill in the key, then
+#   (make build-release adds it by itself when prices.env exists)
 # Signed with android/key.properties + keystore (git-ignored); copy both to every build machine
 # and raise the number after "+" in pubspec.yaml before each release.
 make build-release

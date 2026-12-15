@@ -101,6 +101,16 @@ class NpsDetailsScreen extends ConsumerWidget {
                   _dailyRow(ref.watch(npsDailyChangeProvider(item.id)).value),
                 if (asOf != null)
                   _row('NAV as of', DateFormatter.formatDate(asOf)),
+                if (ref.watch(npsNavSourceProvider).value case final src?
+                    when src.isNotEmpty)
+                  _row(
+                      'NAV source',
+                      switch (src) {
+                        'service' => 'FinBalance price service',
+                        'npsnav-unset' =>
+                          'npsnav.in (price service not set up in this build)',
+                        _ => 'npsnav.in (price service unavailable)',
+                      }),
               ],
             ),
           ),

@@ -5,6 +5,18 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.42.0] - 2026-12-15
+
+### Added
+
+- **NPS NAVs now come from our own price service first, npsnav.in second.** The fin-balance-prices service keeps the official NPS CRA NAV file (and a copy of npsnav's days, so no day is missing). The app asks it for the scheme list, the latest and previous NAV (daily gain / loss) and the NAV on a past date, and only goes to npsnav.in directly when the service is not set up, offline, or has nothing. This is the first step of moving off npsnav.in (its data is CC BY-NC 4.0).
+- The NPS page now has a **NAV source** line saying who answered the last refresh: "FinBalance price service", "npsnav.in (price service unavailable)" (the service is set up but failed or had nothing) or "npsnav.in (price service not set up in this build)" (the build has no URL / key).
+- Set it at build time: `flutter build apk --release --dart-define=PRICES_API_URL=https://... --dart-define=PRICES_API_KEY=...`. Without them the app behaves as before (npsnav.in only).
+
+### Changed
+
+- Privacy policy (both copies) now says NPS NAVs come from FinBalance's price service first. Nothing personal is sent: only public scheme codes and dates.
+
 ## [0.41.4] - 2026-12-15
 
 ### Fixed

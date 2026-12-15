@@ -33,3 +33,10 @@ final npsDailyChangeProvider = FutureProvider.autoDispose
   ref.watch(npsSchemesProvider);
   return ref.read(npsServiceProvider).dailyChange(id);
 });
+
+/// Where the last NAV refresh came from (see [NpsNavClient.lastSource]); null
+/// before the first refresh.
+final npsNavSourceProvider = FutureProvider.autoDispose<String?>((ref) {
+  ref.watch(npsSchemesProvider);
+  return ref.read(appSettingsDaoProvider).getSetting('nps_nav_source');
+});

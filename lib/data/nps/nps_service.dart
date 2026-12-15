@@ -33,11 +33,23 @@ Map<String, int> splitByPercent(int amountPaise, Map<String, int> percents) {
 
 int _micro(num nav) => (nav * 1000000).round();
 
-/// NPS NAVs from npsnav.in (data is CC BY-NC 4.0: fine for a personal app).
-// ponytail: direct fetch; move behind the fin-balance-prices Worker if the
-// app is ever distributed widely.
+/// Our own NAV service (the fin-balance-prices Worker), set at build time:
+///   flutter build apk --dart-define=PRICES_API_URL=https://... --dart-define=PRICES_API_KEY=...
+/// Empty means "not set", and only npsnav.in is used.
+const _pricesUrl = String.fromEnvironment('PRICES_API_URL');
+const _pricesKey = String.fromEnvironment('PRICES_API_KEY');
+
+DateTime _isoDate(String s) {
+  final p = s.split('-'); // YYYY-MM-DD
+  return DateTime(int.parse(p[0]), int.parse(p[1]), int.parse(p[2]));
+}
+
+/// NPS NAVs. Our own price service (official NPS CRA file, merged with
+/// npsnav.in on the server) is asked first; npsnav.in directly is only the
+/// fallback, for when that is not set up, offline, or has nothing.
+/// (npsnav.in data is CC BY-NC 4.0, which is why we are moving off it.)
 class NpsNavClient {
-  NpsNavClient({Dio? dio})
+  NpsNavClient({Dio? dio, Dio? api})
       : _dio = dio ??
             Dio(BaseOptions(
               baseUrl: 'https://npsnav.in/api',
@@ -48,13 +60,46 @@ class NpsNavClient {
                 'Accept': 'application/json',
                 'User-Agent': 'Mozilla/5.0 (Linux; Android 14; FinBalance)',
               },
-            ));
+            )),
+        _api = api ??
+            (_pricesUrl.isEmpty
+                ? null
+                : Dio(BaseOptions(
+                    baseUrl: _pricesUrl,
+                    connectTimeout: const Duration(seconds: 12),
+                    receiveTimeout: const Duration(seconds: 30),
+                    headers: {'x-api-key': _pricesKey},
+                  )));
   final Dio _dio;
+  final Dio? _api;
+
+  /// Who answered the last lookup: 'service' (our price service), 'npsnav'
+  /// (the service failed or had nothing) or 'npsnav-unset' (this build has no
+  /// service configured). Shown on the NPS page so you can tell.
+  String lastSource = '';
   final _history = <String, List<dynamic>>{}; // so a date change is instant
+
+  /// Runs [f] against our service; null when it is not set up or fails, so the
+  /// caller falls back to npsnav.in.
+  Future<T?> _ours<T>(Future<T?> Function(Dio api) f) async {
+    final api = _api;
+    if (api == null) return null;
+    try {
+      return await f(api);
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<List<dynamic>> _data(String path) async {
     final r = await _dio.get<dynamic>(path);
     return (r.data as Map)['data'] as List;
+  }
+
+  Future<List<dynamic>> _list(Dio api, String path,
+      [Map<String, dynamic>? q]) async {
+    final r = await api.get<dynamic>(path, queryParameters: q);
+    return r.data as List;
   }
 
   /// Forget the downloaded histories so the next lookup is fresh.
@@ -62,6 +107,34 @@ class NpsNavClient {
 
   /// Every scheme with its latest NAV.
   Future<List<({String code, String name, int? navMicro})>> schemes() async {
+    final mine = await _ours((api) async {
+      final names = await _list(api, '/nps/schemes');
+      final codes = [for (final e in names) e['code'] as String];
+      final navs = <String, num>{};
+      for (var i = 0; i < codes.length; i += 100) {
+        final chunk =
+            codes.sublist(i, i + 100 > codes.length ? codes.length : i + 100);
+        for (final e
+            in await _list(api, '/nps/latest', {'codes': chunk.join(',')})) {
+          navs[e['code'] as String] = e['nav'] as num;
+        }
+      }
+      if (names.isEmpty || navs.isEmpty) return null;
+      return [
+        for (final e in names)
+          (
+            code: e['code'] as String,
+            name: e['name'] as String,
+            navMicro: navs[e['code']] == null ? null : _micro(navs[e['code']]!),
+          )
+      ];
+    });
+    if (mine != null) {
+      lastSource = 'service';
+      return mine;
+    }
+    lastSource = _api == null ? 'npsnav-unset' : 'npsnav';
+
     final names = await _data('/schemes');
     final navs = {
       for (final e in await _data('/latest-min'))
@@ -79,6 +152,17 @@ class NpsNavClient {
 
   /// The newest NAV, the one before it and the newest date, or null.
   Future<({int latest, int prev, DateTime date})?> lastTwo(String code) async {
+    final mine = await _ours((api) async {
+      final rows = await _list(api, '/nps/latest', {'codes': code});
+      if (rows.isEmpty || rows[0]['prevNav'] == null) return null;
+      return (
+        latest: _micro(rows[0]['nav'] as num),
+        prev: _micro(rows[0]['prevNav'] as num),
+        date: _isoDate(rows[0]['date'] as String),
+      );
+    });
+    if (mine != null) return mine;
+
     final rows = _history[code] ??= await _data('/historical/$code');
     if (rows.length < 2) return null;
     final p =
@@ -92,6 +176,15 @@ class NpsNavClient {
 
   /// The NAV in force on [date] (the latest one on or before it), or null.
   Future<int?> navOn(String code, DateTime date) async {
+    final mine = await _ours((api) async {
+      final to = '${date.year.toString().padLeft(4, '0')}-'
+          '${date.month.toString().padLeft(2, '0')}-'
+          '${date.day.toString().padLeft(2, '0')}';
+      final rows = await _list(api, '/nps/history', {'code': code, 'to': to});
+      return rows.isEmpty ? null : _micro(rows[0]['nav'] as num);
+    });
+    if (mine != null) return mine;
+
     final rows = _history[code] ??= await _data('/historical/$code');
     for (final e in rows) {
       final p = (e['date'] as String).split('-'); // DD-MM-YYYY, newest first
@@ -129,6 +222,7 @@ class NpsService {
                 // the schemes you hold (the refresh time is not a NAV date).
                 navDate: const Value(null)),
         ]));
+    await db.appSettingsDao.setSetting('nps_nav_source', client.lastSource);
     await _stampNavDates();
     final items = await (db.select(db.financialItems)
           ..where((t) => t.subType.equals('nps')))
@@ -143,9 +237,8 @@ class NpsService {
   /// Sets "NAV as of" to the date of the newest NAV (from the history) for each
   /// scheme held in an NPS account, and keeps the daily-change figures.
   Future<void> _stampNavDates() async {
-    final codes = (await db.select(db.npsLots).get())
-        .map((l) => l.schemeCode)
-        .toSet();
+    final codes =
+        (await db.select(db.npsLots).get()).map((l) => l.schemeCode).toSet();
     final now = DateTime.now();
     final today = '${now.year}-${now.month}-${now.day}';
     for (final code in codes) {
