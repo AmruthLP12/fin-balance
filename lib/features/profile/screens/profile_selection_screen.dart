@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/formatting/currency_formatter.dart';
+import '../../../core/providers/daily_pnl.dart';
 import '../../../core/providers/database_provider.dart';
 import '../../../core/providers/hide_amounts_provider.dart';
 import '../../../core/theme/app_colors.dart';
@@ -40,6 +41,10 @@ class ProfileSelectionScreen extends ConsumerWidget {
         0, (sum, item) => sum + item.currentValuationPaise);
     final familyNetWorthPaise =
         totalFamilyAssetsPaise - totalFamilyLiabilitiesPaise;
+    final daily = ref.watch(householdDailyPnlProvider).value ?? const {};
+    int pnlOf(Iterable<FinancialItem> items) => items.fold<int>(
+        0, (s, a) => s + a.currentValuationPaise - a.initialValuePaise);
+    final activeAssets = householdAssets.where((a) => a.status == 'active');
     final hide = ref.watch(hideAmountsProvider);
     String money(String text) => hide ? '₹ ••••••' : text;
 
@@ -103,6 +108,8 @@ class ProfileSelectionScreen extends ConsumerWidget {
                           netWorthPaise: familyNetWorthPaise,
                           assetsPaise: totalFamilyAssetsPaise,
                           liabilitiesPaise: totalFamilyLiabilitiesPaise,
+                          pnlPaise: pnlOf(activeAssets),
+                          dailyPaise: daily[0],
                         ),
                         const SizedBox(height: AppSpacing.xl),
 
@@ -167,6 +174,10 @@ class ProfileSelectionScreen extends ConsumerWidget {
                               assetsPaise: profileAssets,
                               liabilitiesPaise: profileLiabilities,
                               netWorthPaise: profileNetWorth,
+                              pnlPaise: pnlOf(householdAssets.where((a) =>
+                                  a.profileId == profile.id &&
+                                  a.status == 'active')),
+                              dailyPaise: daily[profile.id],
                             ),
                           );
                         },
@@ -214,6 +225,8 @@ class ProfileSelectionScreen extends ConsumerWidget {
     required int netWorthPaise,
     required int assetsPaise,
     required int liabilitiesPaise,
+    required int pnlPaise,
+    required int? dailyPaise,
   }) {
     return Container(
       decoration: BoxDecoration(
@@ -314,6 +327,8 @@ class ProfileSelectionScreen extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.md),
+          _pnlRow(money, isDark, pnlPaise, dailyPaise, 'Profit / Loss'),
+          const SizedBox(height: AppSpacing.md),
           const Divider(height: 1),
           const SizedBox(height: AppSpacing.md),
           Text(
@@ -350,6 +365,8 @@ class ProfileSelectionScreen extends ConsumerWidget {
     required int assetsPaise,
     required int liabilitiesPaise,
     required int netWorthPaise,
+    required int pnlPaise,
+    required int? dailyPaise,
   }) {
     final relLabel = profile.relationship.trim().isNotEmpty
         ? profile.relationship.trim().toUpperCase()
@@ -478,9 +495,50 @@ class ProfileSelectionScreen extends ConsumerWidget {
               ),
             ],
           ),
+          const SizedBox(height: AppSpacing.sm),
+          _pnlRow(money, isDark, pnlPaise, dailyPaise, 'P&L'),
         ],
       ),
     );
+  }
+
+  /// Profit / loss on holdings and today's change, signed and coloured.
+  Widget _pnlRow(String Function(String) money, bool isDark, int pnl,
+      int? daily, String label) {
+    Widget cell(String title, int? v) {
+      final color = v == null || v == 0
+          ? (isDark
+              ? AppColors.darkTextSecondary
+              : AppColors.lightTextSecondary)
+          : (v > 0 ? AppColors.asset : AppColors.liability);
+      return Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title,
+                style: AppTypography.labelSmall.copyWith(
+                    color: isDark
+                        ? AppColors.darkTextMuted
+                        : AppColors.lightTextMuted,
+                    fontSize: 11)),
+            const SizedBox(height: 2),
+            Text(
+              v == null
+                  ? '—'
+                  : money(
+                      '${v > 0 ? '+' : v < 0 ? '-' : ''}${CurrencyFormatter.formatPaiseCompact(v.abs())}'),
+              style: AppTypography.bodyMedium
+                  .copyWith(fontWeight: FontWeight.w600, color: color),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Row(children: [
+      cell(label, pnl),
+      cell("Today's P&L", daily),
+    ]);
   }
 
   void _selectProfile(BuildContext context, WidgetRef ref, int profileId) {

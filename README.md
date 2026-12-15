@@ -2,7 +2,11 @@
 
 > **FinBalance** is an offline-first, multi-profile personal finance and net worth management application for Android and Web, built with Flutter and SQLite (Drift).
 
-### Current Release Focus (0.41.2)
+### Current Release Focus (0.41.3)
+
+- The family overview page now shows **Profit / Loss and Today's P&L** for the whole family and on each member's card.
+
+### Earlier in 0.41.2
 
 - NAVs no longer lag on weekends: if a fund's stored NAV is older than the newest one due (Friday's on Saturday, Sunday and Monday), the app checks again within a few hours instead of waiting until the next day.
 

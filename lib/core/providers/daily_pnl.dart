@@ -71,3 +71,30 @@ final dailyChangeByItemProvider =
       .tableUpdates(TableUpdateQuery.onTable(db.navHistory))
       .asyncMap((_) => load());
 });
+
+/// Today's change per family member (profile id -> paise; null when none of
+/// their funds has two NAVs yet) and the family total under key 0.
+final householdDailyPnlProvider = StreamProvider<Map<int, int?>>((ref) async* {
+  final db = ref.watch(databaseProvider);
+  final assets = ref.watch(householdAssetsProvider).value ?? [];
+  Future<Map<int, int?>> load() async {
+    final byProfile = <int, List<FinancialItem>>{};
+    for (final a in assets) {
+      byProfile.putIfAbsent(a.profileId, () => []).add(a);
+    }
+    final out = <int, int?>{};
+    int? total;
+    for (final e in byProfile.entries) {
+      final v = await dailyPnlPaise(db, e.value);
+      out[e.key] = v;
+      if (v != null) total = (total ?? 0) + v;
+    }
+    out[0] = total;
+    return out;
+  }
+
+  yield await load();
+  yield* db
+      .tableUpdates(TableUpdateQuery.onTable(db.navHistory))
+      .asyncMap((_) => load());
+});

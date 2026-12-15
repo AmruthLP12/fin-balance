@@ -47,6 +47,10 @@ void main() {
     expect(find.textContaining('FAMILY PROFILES'), findsOneWidget);
     expect(find.text('John Doe'), findsOneWidget);
     expect(find.text('Manage Family Profiles'), findsOneWidget);
+    // P&L and today's P&L on the family card and on each member's card.
+    expect(find.text('Profit / Loss'), findsOneWidget);
+    expect(find.text('P&L'), findsWidgets);
+    expect(find.text("Today's P&L"), findsWidgets);
 
     // The eye icon masks the amounts and the choice is remembered.
     expect(find.text('₹ ••••••'), findsNothing);
