@@ -2,7 +2,11 @@
 
 > **FinBalance** is an offline-first, multi-profile personal finance and net worth management application for Android and Web, built with Flutter and SQLite (Drift).
 
-### Current Release Focus (0.42.0)
+### Current Release Focus (0.43.0)
+
+- **Insurance** policies in Deposits: company, policy number, premium, frequency (monthly / quarterly / half-yearly / yearly), first premium date (past ones are added up to today automatically) and a valid-until date. The policy page lets you edit or delete every entry and add interest and bonus received.
+
+### Earlier in 0.42.0
 
 - NPS NAVs are read from our own price service first (official NPS CRA file) and from npsnav.in only as a fallback. Turn it on with `prices.env` (copy `prices.env.example`; `make build-release` picks it up); the NPS page shows a **NAV source** line so you can see which one answered; without them only npsnav.in is used. Server side: the `fin-balance-prices` repo (`npm run nps`, `/nps/*` endpoints).
 

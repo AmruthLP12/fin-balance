@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../insurance/insurance_form.dart';
 import '../nps/nps_form.dart';
 import '../savings/savings_form.dart';
 import 'screens/deposit_form_screen.dart';
@@ -18,7 +19,8 @@ const depositChipsBuilt = {
   'sss',
   'nsc',
   'bond',
-  'nps'
+  'nps',
+  'insurance'
 };
 
 const _kinds = [
@@ -29,6 +31,11 @@ const _kinds = [
   ('nsc', 'NSC', 'National Savings Certificate'),
   ('bond', 'Bonds', 'RBI Floating Rate Savings Bond 2020'),
   ('nps', 'NPS / APY', 'National Pension System or Atal Pension Yojana'),
+  (
+    'insurance',
+    'Insurance',
+    'Policy premiums: monthly, quarterly, half-yearly or yearly'
+  ),
 ];
 
 Future<void> _pickKind(
@@ -59,6 +66,8 @@ Future<void> _pickKind(
       await SavingsFormScreen.show(context, subType: choice);
     case 'nps':
       await NpsFormScreen.show(context);
+    case 'insurance':
+      await InsuranceFormScreen.show(context);
     case 'recurring_deposit':
       await DepositFormScreen.show(context, recurring: true);
     default:

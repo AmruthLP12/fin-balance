@@ -223,7 +223,8 @@ class HoldingCard extends ConsumerWidget {
     'ppf',
     'sss',
     'nsc',
-    'bond'
+    'bond',
+    'insurance'
   };
 
   /// " · in 2y 3m" / " · in 12 days" / " · matured".

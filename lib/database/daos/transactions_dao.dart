@@ -492,7 +492,8 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
   };
   static const _savingsEntryTypes = {
     'investment_purchase',
-    'interest_received'
+    'interest_received',
+    'bonus_received' // insurance policies
   };
 
   Future<void> recalcSavings(int itemId) async {
@@ -505,7 +506,8 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
     for (final t in rows) {
       if (_savingsDepositTypes.contains(t.transactionType)) {
         deposited += t.amountPaise;
-      } else if (t.transactionType == 'interest_received') {
+      } else if (t.transactionType == 'interest_received' ||
+          t.transactionType == 'bonus_received') {
         interest += t.amountPaise;
       }
     }
@@ -597,6 +599,7 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
     DateTime? maturityDate,
     String? notes,
     SavingsPlan? plan,
+    String? policyNo,
   }) async {
     return transaction(() async {
       final categoryId = await db.categoriesDao.categoryIdForSubType(subType);
@@ -611,6 +614,10 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
               Value(bank == null || bank.trim().isEmpty ? null : bank.trim()),
           startDate: Value(openedOn),
           maturityDate: Value(maturityDate),
+          // an insurance policy's number
+          externalCode: policyNo == null || policyNo.trim().isEmpty
+              ? const Value.absent()
+              : Value(policyNo.trim()),
           notes: notes == null || notes.trim().isEmpty
               ? const Value.absent()
               : Value(notes.trim()),
@@ -656,7 +663,7 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
         financialItemId: Value(itemId),
         categoryId: Value(item.categoryId),
         amountPaise: Value(plan.amountPaise),
-        frequency: const Value('monthly'),
+        frequency: Value(plan.frequency),
         scheduledDay: Value(first.day),
         startDate: Value(first),
         endDate: Value(end),

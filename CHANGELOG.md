@@ -5,6 +5,19 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.43.0] - 2026-12-16
+
+### Added
+
+- **Insurance** in Deposits (+ > Insurance, and the Insurance chip): a simple policy record like an RD. Fields: **name of the company**, **policy number**, **premium amount**, **how often** (monthly, quarterly, half-yearly, yearly), the **first premium date** and an optional **valid-until** date (it must not be before the first premium).
+- **Premiums are added automatically** on their date. The first premium date can be any date: premiums from then up to today are added at once, then one each period on the same day (31st clamps to the month's last day), up to and including the valid-until date. Changing the valid-until date later also ends the running premium plan.
+- **Policy page:** every entry (premiums, interest, bonus) can be **edited or deleted**, and you can add **interest** and **bonus received** entries. A premium plan can be stopped and another added with a different amount or frequency. The policy's value is premiums paid plus bonus and interest, so bonus and interest show as the gain.
+- Bonus received is counted as income in Activity.
+
+### Changed
+
+- The Add / premium plan dialog asks how often the premium is paid; PPF / SSS deductions stay monthly.
+
 ## [0.42.0] - 2026-12-15
 
 ### Added

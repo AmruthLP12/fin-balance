@@ -10,22 +10,25 @@ import '../../data/assets/recurring_deposit_service.dart';
 import '../../core/widgets/fin_card.dart';
 import '../../database/app_database.dart';
 import '../../database/precision/financial_precision.dart';
+import '../insurance/insurance_form.dart';
 import 'savings_form.dart';
 import '../../core/widgets/entry_ledger.dart';
 import 'savings_plan_dialog.dart';
 
 const _depositType = 'investment_purchase';
 const _interestType = 'interest_received';
+const _bonusType = 'bonus_received';
 
-String _entryLabel(String type) => switch (type) {
-      _depositType => 'Deposit',
+String _entryLabel(String type, {bool insurance = false}) => switch (type) {
+      _depositType => insurance ? 'Premium paid' : 'Deposit',
+      _bonusType => 'Bonus received',
       'voluntary_deposit' => 'Deposit', // older entries; one deposit type now
       _interestType => 'Interest credited',
       _ => type,
     };
 
-/// A PPF / SSS account: balance, every deposit and interest entry (all
-/// editable), and the optional monthly deduction.
+/// A PPF / SSS account or an insurance policy: balance, every deposit (premium),
+/// interest and bonus entry (all editable and deletable), and the recurring plan.
 class SavingsDetailsScreen extends ConsumerWidget {
   final int itemId;
   const SavingsDetailsScreen({super.key, required this.itemId});
@@ -54,8 +57,12 @@ class SavingsDetailsScreen extends ConsumerWidget {
         .where((s) => s.recurringType == savingsDepositType)
         .toList()
       ..sort((a, b) => b.startDate.compareTo(a.startDate));
+    final insurance = item.subType == 'insurance';
     final interest = entries
         .where((t) => t.transactionType == _interestType)
+        .fold<int>(0, (s, t) => s + t.amountPaise);
+    final bonus = entries
+        .where((t) => t.transactionType == _bonusType)
         .fold<int>(0, (s, t) => s + t.amountPaise);
 
     return Scaffold(
@@ -64,12 +71,18 @@ class SavingsDetailsScreen extends ConsumerWidget {
         actions: [
           PopupMenuButton<String>(
             onSelected: (v) => v == 'edit'
-                ? SavingsFormScreen.show(context,
-                    subType: item.subType, item: item)
+                ? (insurance
+                    ? InsuranceFormScreen.show(context, item: item)
+                    : SavingsFormScreen.show(context,
+                        subType: item.subType, item: item))
                 : _deleteAccount(context, ref, item),
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'edit', child: Text('Edit account')),
-              PopupMenuItem(value: 'delete', child: Text('Delete account')),
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                  value: 'edit',
+                  child: Text(insurance ? 'Edit policy' : 'Edit account')),
+              PopupMenuItem(
+                  value: 'delete',
+                  child: Text(insurance ? 'Delete policy' : 'Delete account')),
             ],
           ),
         ],
@@ -81,21 +94,30 @@ class SavingsDetailsScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Balance', style: AppTypography.labelSmall),
+                Text(insurance ? 'Premiums paid + bonus' : 'Balance',
+                    style: AppTypography.labelSmall),
                 const SizedBox(height: 4),
                 Text(CurrencyFormatter.formatPaise(item.currentValuationPaise),
                     style: AppTypography.headlineMedium.copyWith(
                         color: AppColors.asset, fontWeight: FontWeight.bold)),
                 const SizedBox(height: AppSpacing.sm),
-                _row('Deposited',
+                _row(insurance ? 'Premiums paid' : 'Deposited',
                     CurrencyFormatter.formatPaise(item.initialValuePaise)),
+                if (insurance) ...[
+                  _row('Bonus received so far',
+                      CurrencyFormatter.formatPaise(bonus)),
+                  if (item.externalCode != null)
+                    _row('Policy number', item.externalCode!),
+                ],
                 _row('Interest credited so far',
                     CurrencyFormatter.formatPaise(interest)),
                 if (item.bankName != null) _row('Bank', item.bankName!),
                 if (item.startDate != null)
-                  _row('Opened', DateFormatter.formatDate(item.startDate!)),
+                  _row(insurance ? 'Started' : 'Opened',
+                      DateFormatter.formatDate(item.startDate!)),
                 if (item.maturityDate != null)
-                  _row('Matures', DateFormatter.formatDate(item.maturityDate!)),
+                  _row(insurance ? 'Valid until' : 'Matures',
+                      DateFormatter.formatDate(item.maturityDate!)),
                 if (item.notes != null && item.notes!.isNotEmpty)
                   _row('Notes', item.notes!),
               ],
@@ -108,7 +130,11 @@ class SavingsDetailsScreen extends ConsumerWidget {
             children: [
               FilledButton.icon(
                 icon: const Icon(Icons.add_rounded),
-                label: Text(item.subType == 'bond' ? 'Buy more' : 'Deposit'),
+                label: Text(item.subType == 'bond'
+                    ? 'Buy more'
+                    : insurance
+                        ? 'Premium'
+                        : 'Deposit'),
                 onPressed: () => _add(context, ref, item, _depositType),
               ),
               OutlinedButton.icon(
@@ -116,14 +142,21 @@ class SavingsDetailsScreen extends ConsumerWidget {
                 label: const Text('Interest'),
                 onPressed: () => _add(context, ref, item, _interestType),
               ),
+              if (insurance)
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text('Bonus'),
+                  onPressed: () => _add(context, ref, item, _bonusType),
+                ),
             ],
           ),
           if (item.subType != 'bond') ...[
             const SizedBox(height: AppSpacing.md),
             Row(
               children: [
-                const Expanded(
-                    child: Text('Monthly deductions',
+                Expanded(
+                    child: Text(
+                        insurance ? 'Premium plans' : 'Monthly deductions',
                         style: AppTypography.titleMedium)),
                 TextButton.icon(
                   icon: const Icon(Icons.add_rounded, size: 18),
@@ -133,13 +166,15 @@ class SavingsDetailsScreen extends ConsumerWidget {
               ],
             ),
             if (plans.isEmpty)
-              const Text(
-                  'None. Add a plan to deposit automatically every month.')
+              Text(insurance
+                  ? 'None. Add a plan to add premiums automatically.'
+                  : 'None. Add a plan to deposit automatically every month.')
             else
               for (final p in plans)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(planSummary(p.amountPaise, p.startDate, p.endDate,
+                      frequency: p.frequency,
                       installments: int.tryParse(
                           (p.notes ?? '').replaceAll(' installments', '')))),
                   subtitle: Text(switch (p.status) {
@@ -157,20 +192,25 @@ class SavingsDetailsScreen extends ConsumerWidget {
           const SizedBox(height: AppSpacing.md),
           EntryLedger(
             title: 'History',
-            investedLabel: item.subType == 'bond' ? 'Invested' : 'Deposits',
+            investedLabel: item.subType == 'bond'
+                ? 'Invested'
+                : insurance
+                    ? 'Premiums'
+                    : 'Deposits',
             entries: [
               for (final t in entries)
                 LedgerEntry(
                   date: t.transactionDate,
-                  interest: t.transactionType == _interestType,
-                  title: _entryLabel(t.transactionType),
+                  interest: t.transactionType == _interestType ||
+                      t.transactionType == _bonusType,
+                  title: _entryLabel(t.transactionType, insurance: insurance),
                   note: t.notes,
                   amountPaise: t.amountPaise,
                   menu: PopupMenuButton<String>(
                     icon: const Icon(Icons.more_vert_rounded, size: 18),
                     padding: EdgeInsets.zero,
                     onSelected: (a) => a == 'edit'
-                        ? _edit(context, ref, t)
+                        ? _edit(context, ref, t, insurance: insurance)
                         : _deleteEntry(context, ref, t),
                     itemBuilder: (_) => const [
                       PopupMenuItem(value: 'edit', child: Text('Edit entry')),
@@ -289,7 +329,8 @@ class SavingsDetailsScreen extends ConsumerWidget {
 
   Future<void> _add(BuildContext context, WidgetRef ref, FinancialItem item,
       String type) async {
-    final r = await _ask(context, title: _entryLabel(type));
+    final r = await _ask(context,
+        title: _entryLabel(type, insurance: item.subType == 'insurance'));
     if (r == null || !context.mounted) return;
     await _run(
         context,
@@ -301,10 +342,11 @@ class SavingsDetailsScreen extends ConsumerWidget {
             notes: r.note));
   }
 
-  Future<void> _edit(
-      BuildContext context, WidgetRef ref, Transaction entry) async {
+  Future<void> _edit(BuildContext context, WidgetRef ref, Transaction entry,
+      {bool insurance = false}) async {
     final r = await _ask(context,
-        title: 'Edit ${_entryLabel(entry.transactionType).toLowerCase()}',
+        title:
+            'Edit ${_entryLabel(entry.transactionType, insurance: insurance).toLowerCase()}',
         paise: entry.amountPaise,
         date: entry.transactionDate,
         note: entry.notes ?? '');
@@ -339,7 +381,8 @@ class SavingsDetailsScreen extends ConsumerWidget {
 
   Future<void> _addPlan(
       BuildContext context, WidgetRef ref, FinancialItem item) async {
-    final plan = await showSavingsPlanDialog(context);
+    final plan = await showSavingsPlanDialog(context,
+        insurance: item.subType == 'insurance');
     if (plan == null || !context.mounted) return;
     await _run(context, () async {
       await ref.read(transactionsDaoProvider).addSavingsPlan(item.id, plan);

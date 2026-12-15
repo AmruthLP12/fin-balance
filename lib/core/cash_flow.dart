@@ -5,6 +5,7 @@ MoneyFlow flowOf(String type) {
   switch (type) {
     case 'income':
     case 'interest_received':
+    case 'bonus_received':
     case 'lend_repaid':
     case 'borrowing_received':
       return MoneyFlow.income;
@@ -30,6 +31,7 @@ String? personalFlowLabel(String type) => switch (type) {
       'lend_given' => 'Money Lent',
       'lend_repaid' => 'Lent Money Returned',
       'interest_received' => 'Interest Received',
+      'bonus_received' => 'Bonus Received',
       'voluntary_deposit' => 'Deposit', // older entries; one deposit type now
       _ => null,
     };
@@ -42,6 +44,7 @@ const _personalTypes = [
   'lend_repaid',
   'lend_given',
   'voluntary_deposit',
+  'bonus_received',
 ];
 
 /// Breakdown key for loan / lending entries: negative so it never clashes

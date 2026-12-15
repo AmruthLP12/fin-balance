@@ -363,6 +363,12 @@ class AppDatabase extends _$AppDatabase {
         colorHex: Value('#EC4899'),
       ),
       const FinancialCategoriesCompanion(
+        name: Value('Insurance'),
+        classification: Value('asset'),
+        icon: Value('health_and_safety'),
+        colorHex: Value('#F97316'),
+      ),
+      const FinancialCategoriesCompanion(
         name: Value('Fixed & Recurring Deposits'),
         classification: Value('asset'),
         icon: Value('savings'),

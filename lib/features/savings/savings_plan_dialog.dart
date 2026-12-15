@@ -8,8 +8,10 @@ import '../../database/precision/financial_precision.dart';
 
 /// One line describing a plan, e.g. "₹5,000 on day 15 · 15 Jan 2024 to 15 Dec 2026".
 String planSummary(int amountPaise, DateTime first, DateTime? end,
-        {int? installments}) =>
-    '${CurrencyFormatter.formatPaise(amountPaise)} on day ${first.day} · '
+        {int? installments, String frequency = 'monthly'}) =>
+    '${CurrencyFormatter.formatPaise(amountPaise)}'
+    '${frequency == 'monthly' ? '' : ' ${frequencyLabel(frequency).toLowerCase()}'}'
+    ' on day ${first.day} · '
     '${DateFormatter.formatDate(first)}'
     '${end == null ? ' onwards' : ' to ${DateFormatter.formatDate(end)}'}'
     '${installments == null ? '' : ' ($installments installments)'}';
@@ -22,11 +24,15 @@ Future<SavingsPlan?> showSavingsPlanDialog(
   int? openingPaise,
   DateTime? openedOn,
   SavingsPlan? initial,
+  bool insurance = false,
 }) =>
     showDialog<SavingsPlan>(
       context: context,
       builder: (_) => _PlanDialog(
-          openingPaise: openingPaise, openedOn: openedOn, initial: initial),
+          openingPaise: openingPaise,
+          openedOn: openedOn,
+          initial: initial,
+          insurance: insurance),
     );
 
 enum _End { none, until, count }
@@ -35,7 +41,11 @@ class _PlanDialog extends StatefulWidget {
   final int? openingPaise;
   final DateTime? openedOn;
   final SavingsPlan? initial;
-  const _PlanDialog({this.openingPaise, this.openedOn, this.initial});
+
+  /// An insurance premium: asks how often it is paid, and words things as premiums.
+  final bool insurance;
+  const _PlanDialog(
+      {this.openingPaise, this.openedOn, this.initial, this.insurance = false});
 
   @override
   State<_PlanDialog> createState() => _PlanDialogState();
@@ -47,6 +57,7 @@ class _PlanDialogState extends State<_PlanDialog> {
   DateTime _first = addMonthsClamped(DateTime.now(), 1);
   DateTime? _until;
   _End _end = _End.none;
+  String _frequency = 'monthly';
   String? _error;
 
   bool get _canCopyOpening =>
@@ -60,6 +71,7 @@ class _PlanDialogState extends State<_PlanDialog> {
     _amount.text =
         (p.amountPaise / 100).toStringAsFixed(p.amountPaise % 100 == 0 ? 0 : 2);
     _first = p.first;
+    _frequency = p.frequency;
     if (p.installments != null) {
       _end = _End.count;
       _count.text = '${p.installments}';
@@ -88,7 +100,9 @@ class _PlanDialogState extends State<_PlanDialog> {
     final first = DateTime(_first.year, _first.month, _first.day);
     String? error;
     if (amount == null || amount <= 0) {
-      error = 'Enter the monthly amount';
+      error = widget.insurance
+          ? 'Enter the premium amount'
+          : 'Enter the monthly amount';
     } else if (_end == _End.count &&
         (count == null || count < 1 || count > 600)) {
       error = 'Installments: 1 to 600';
@@ -104,13 +118,14 @@ class _PlanDialogState extends State<_PlanDialog> {
           first: first,
           installments: _end == _End.count ? count : null,
           until: _end == _End.until ? _until : null,
+          frequency: _frequency,
         ));
   }
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Monthly deduction'),
+      title: Text(widget.insurance ? 'Premium plan' : 'Monthly deduction'),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -131,23 +146,39 @@ class _PlanDialogState extends State<_PlanDialog> {
               controller: _amount,
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
-                  labelText: 'Amount each month', prefixText: '₹ '),
+              decoration: InputDecoration(
+                  labelText:
+                      widget.insurance ? 'Premium amount' : 'Amount each month',
+                  prefixText: '₹ '),
             ),
             const SizedBox(height: AppSpacing.sm),
+            if (widget.insurance) ...[
+              DropdownButtonFormField<String>(
+                initialValue: _frequency,
+                decoration: const InputDecoration(labelText: 'How often'),
+                items: [
+                  for (final f in planFrequencies.keys)
+                    DropdownMenuItem(value: f, child: Text(frequencyLabel(f))),
+                ],
+                onChanged: (v) => setState(() => _frequency = v ?? _frequency),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
             OutlinedButton.icon(
               icon: const Icon(Icons.event_repeat_rounded, size: 16),
-              label:
-                  Text('First deduction ${DateFormatter.formatDate(_first)}'),
+              label: Text(
+                  '${widget.insurance ? 'First premium' : 'First deduction'} ${DateFormatter.formatDate(_first)}'),
               onPressed: () async {
                 final d = await _pick(_first);
                 if (d != null) setState(() => _first = d);
               },
             ),
             const SizedBox(height: 4),
-            const Text(
-                'Any date works. Deductions from then up to today are added automatically, then one each month on the same day.',
-                style: TextStyle(fontSize: 12)),
+            Text(
+                widget.insurance
+                    ? 'Any date works. Premiums from then up to today are added automatically, then one each ${frequencyLabel(_frequency).toLowerCase().replaceAll('ly', '')} on the same day.'
+                    : 'Any date works. Deductions from then up to today are added automatically, then one each month on the same day.',
+                style: const TextStyle(fontSize: 12)),
             const SizedBox(height: AppSpacing.sm),
             SegmentedButton<_End>(
               showSelectedIcon: false,

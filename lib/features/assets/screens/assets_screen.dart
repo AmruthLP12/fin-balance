@@ -448,6 +448,7 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
               builder: (_) => NpsDetailsScreen(itemId: item.id)));
         } else if (item.subType == 'ppf' ||
             item.subType == 'sss' ||
+            item.subType == 'insurance' ||
             item.subType == 'bond') {
           Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => SavingsDetailsScreen(itemId: item.id)));

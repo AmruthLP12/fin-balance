@@ -43,8 +43,11 @@ Future<int> applyDueDepositTransactions(AppDatabase db,
       // Interest and savings plans include their end date; an RD stops before maturity.
       final inclusiveEnd =
           paysInterest || schedule.recurringType == savingsDepositType;
-      final intervalMonths =
-          paysInterest ? await _itemCompoundingMonths(schedule, db) ?? 1 : 1;
+      final intervalMonths = paysInterest
+          ? await _itemCompoundingMonths(schedule, db) ?? 1
+          : schedule.recurringType == savingsDepositType
+              ? planFrequencyMonths(schedule.frequency)
+              : 1;
 
       while (due != null &&
           !due.isAfter(day) &&
@@ -151,6 +154,14 @@ Future<int> applyDueDepositTransactions(AppDatabase db,
   }
   return posted;
 }
+
+/// Months between deductions for a stored frequency (monthly when unknown).
+int planFrequencyMonths(String frequency) => switch (frequency) {
+      'quarterly' => 3,
+      'half_yearly' => 6,
+      'yearly' => 12,
+      _ => 1,
+    };
 
 DateTime nextDepositScheduledDate(DateTime date, int scheduledDay, int months) {
   final monthIndex = date.year * 12 + date.month - 1 + months;
