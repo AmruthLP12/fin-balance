@@ -57,6 +57,9 @@ class NpsNavClient {
     return (r.data as Map)['data'] as List;
   }
 
+  /// Forget the downloaded histories so the next lookup is fresh.
+  void clearHistory() => _history.clear();
+
   /// Every scheme with its latest NAV.
   Future<List<({String code, String name, int? navMicro})>> schemes() async {
     final names = await _data('/schemes');
@@ -114,16 +117,19 @@ class NpsService {
 
   /// Loads the scheme list and latest NAVs, then revalues every NPS account.
   Future<void> refreshNavs() async {
+    client.clearHistory();
     final list = await client.schemes();
-    final now = DateTime.now();
     await db.batch((b) => b.insertAllOnConflictUpdate(db.npsSchemes, [
           for (final s in list)
             NpsSchemesCompanion.insert(
                 code: s.code,
                 name: s.name,
                 navMicro: Value(s.navMicro),
-                navDate: Value(s.navMicro == null ? null : now)),
+                // The list has no dates; the real one is stamped below for
+                // the schemes you hold (the refresh time is not a NAV date).
+                navDate: const Value(null)),
         ]));
+    await _stampNavDates();
     final items = await (db.select(db.financialItems)
           ..where((t) => t.subType.equals('nps')))
         .get();
@@ -132,6 +138,26 @@ class NpsService {
     }
     await db.appSettingsDao.setSetting(
         'nps_last_refresh', DateTime.now().toUtc().toIso8601String());
+  }
+
+  /// Sets "NAV as of" to the date of the newest NAV (from the history) for each
+  /// scheme held in an NPS account, and keeps the daily-change figures.
+  Future<void> _stampNavDates() async {
+    final codes = (await db.select(db.npsLots).get())
+        .map((l) => l.schemeCode)
+        .toSet();
+    final now = DateTime.now();
+    final today = '${now.year}-${now.month}-${now.day}';
+    for (final code in codes) {
+      try {
+        final d = await client.lastTwo(code);
+        if (d == null) continue;
+        await (db.update(db.npsSchemes)..where((t) => t.code.equals(code)))
+            .write(NpsSchemesCompanion(navDate: Value(d.date)));
+        await db.appSettingsDao.setSetting('nps_day_$code',
+            '${d.latest}|${d.prev}|${d.date.toIso8601String()}|$today');
+      } catch (_) {} // offline for this one: leave it undated
+    }
   }
 
   Future<DateTime?> lastRefresh() async => DateTime.tryParse(

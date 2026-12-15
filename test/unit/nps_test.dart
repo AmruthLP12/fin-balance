@@ -103,6 +103,23 @@ void main() {
     expect(client.lastTwoCalls, 1);
   });
 
+  test('NAV as of is the newest NAV date, not the refresh day', () async {
+    final id = await svc
+        .createAccount(profileId: profile, name: 'NPS', percents: {'E': 10000});
+    await svc.addContribution(
+        itemId: id,
+        amountPaise: 1000000,
+        date: DateTime(2025, 5, 1),
+        navs: {'E': 40000000});
+    await svc.refreshNavs();
+    final e =
+        (await db.select(db.npsSchemes).get()).firstWhere((s) => s.code == 'E');
+    expect(e.navDate, DateTime(2026, 12, 9));
+    final g =
+        (await db.select(db.npsSchemes).get()).firstWhere((s) => s.code == 'G');
+    expect(g.navDate, isNull); // not held: no date claimed
+  });
+
   test('an account can be renamed', () async {
     final id = await svc
         .createAccount(profileId: profile, name: 'NPS', percents: {'E': 10000});

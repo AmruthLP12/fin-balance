@@ -5,6 +5,13 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.41.4] - 2026-12-15
+
+### Fixed
+
+- **NPS "NAV as of" showed the day you refreshed, not the NAV's own date.** On 15 Dec it said "NAV as of 15 Dec" while the newest NAV published was Friday 11 Dec's, which made the daily gain / loss (correctly dated 11 Dec) look stale. "NAV as of" now shows the date of the newest NAV for the schemes you hold, so both lines agree. Until the next NAV is published (the NPS NAV for a day usually appears that evening or the next day) the daily gain / loss stays on the last published day.
+- Refreshing NPS NAVs now also clears the NAV history held in memory, so a long-running app never shows an old day.
+
 ## [0.41.3] - 2026-12-15
 
 ### Added
