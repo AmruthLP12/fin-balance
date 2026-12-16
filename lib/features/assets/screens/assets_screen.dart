@@ -203,178 +203,186 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
                   const SizedBox(height: AppSpacing.sm),
                 ],
 
-                // 2. Compact Portfolio Summary Card
-                FinCard(
-                  backgroundColor: isDark
-                      ? AppColors.darkSurfaceElevated
-                      : AppColors.lightSurface,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            '${_categoryDisplayName(_selectedCategoryFilter).toUpperCase()} SUMMARY',
-                            style: AppTypography.labelSmall.copyWith(
-                              color: isDark
-                                  ? AppColors.darkTextMuted
-                                  : AppColors.lightTextMuted,
-                              letterSpacing: 0.8,
-                              fontWeight: FontWeight.w700,
+                // 2. Compact Portfolio Summary Card (not for FD / RD: each has
+                // its own details page)
+                if (!(_selectedCategoryFilter == 'other_deposit' &&
+                    (_subFilter == 'fixed_deposit' ||
+                        _subFilter == 'recurring_deposit')))
+                  FinCard(
+                    backgroundColor: isDark
+                        ? AppColors.darkSurfaceElevated
+                        : AppColors.lightSurface,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              '${_categoryDisplayName(_selectedCategoryFilter).toUpperCase()} SUMMARY',
+                              style: AppTypography.labelSmall.copyWith(
+                                color: isDark
+                                    ? AppColors.darkTextMuted
+                                    : AppColors.lightTextMuted,
+                                letterSpacing: 0.8,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
-                          ),
-                          StatusBadge(
-                            label: isMoneyLentCategory
-                                ? '${filteredItems.length} ${filteredItems.length == 1 ? 'Person' : 'People'}'
-                                : '${filteredItems.length} ${filteredItems.length == 1 ? 'Holding' : 'Holdings'}',
-                            type: BadgeType.neutral,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: AppSpacing.sm,
-                        runSpacing: AppSpacing.xs,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'CURRENT VALUE',
-                                style: AppTypography.labelSmall.copyWith(
-                                  color: isDark
-                                      ? AppColors.darkTextMuted
-                                      : AppColors.lightTextMuted,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w600,
+                            StatusBadge(
+                              label: isMoneyLentCategory
+                                  ? '${filteredItems.length} ${filteredItems.length == 1 ? 'Person' : 'People'}'
+                                  : '${filteredItems.length} ${filteredItems.length == 1 ? 'Holding' : 'Holdings'}',
+                              type: BadgeType.neutral,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: AppSpacing.sm,
+                          runSpacing: AppSpacing.xs,
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'CURRENT VALUE',
+                                  style: AppTypography.labelSmall.copyWith(
+                                    color: isDark
+                                        ? AppColors.darkTextMuted
+                                        : AppColors.lightTextMuted,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                CurrencyFormatter.formatPaise(
-                                    totalCurrentPaise),
-                                style: AppTypography.heroAmount.copyWith(
-                                  fontSize: 20,
-                                  color: isDark
-                                      ? AppColors.darkTextPrimary
-                                      : AppColors.lightTextPrimary,
+                                const SizedBox(height: 2),
+                                Text(
+                                  CurrencyFormatter.formatPaise(
+                                      totalCurrentPaise),
+                                  style: AppTypography.heroAmount.copyWith(
+                                    fontSize: 20,
+                                    color: isDark
+                                        ? AppColors.darkTextPrimary
+                                        : AppColors.lightTextPrimary,
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                isMoneyLentCategory
-                                    ? 'INTEREST RECORDED'
-                                    : 'OVERALL P&L',
-                                style: AppTypography.labelSmall.copyWith(
-                                  color: isDark
-                                      ? AppColors.darkTextMuted
-                                      : AppColors.lightTextMuted,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w600,
+                              ],
+                            ),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  isMoneyLentCategory
+                                      ? 'INTEREST RECORDED'
+                                      : 'OVERALL P&L',
+                                  style: AppTypography.labelSmall.copyWith(
+                                    color: isDark
+                                        ? AppColors.darkTextMuted
+                                        : AppColors.lightTextMuted,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                isMoneyLentCategory
-                                    ? CurrencyFormatter.formatPaise(
-                                        interestRecordedPaise)
-                                    : '${isProfit ? '+' : ''}${CurrencyFormatter.formatPaise(totalPnlPaise)} (${totalPnlPercent >= 0 ? '+' : ''}${totalPnlPercent.toStringAsFixed(1)}%)',
-                                style: AppTypography.titleMedium.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: isMoneyLentCategory
-                                      ? AppColors.asset
-                                      : (isProfit
-                                          ? AppColors.asset
-                                          : AppColors.liability),
-                                  fontSize: 14,
+                                const SizedBox(height: 2),
+                                Text(
+                                  isMoneyLentCategory
+                                      ? CurrencyFormatter.formatPaise(
+                                          interestRecordedPaise)
+                                      : '${isProfit ? '+' : ''}${CurrencyFormatter.formatPaise(totalPnlPaise)} (${totalPnlPercent >= 0 ? '+' : ''}${totalPnlPercent.toStringAsFixed(1)}%)',
+                                  style: AppTypography.titleMedium.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: isMoneyLentCategory
+                                        ? AppColors.asset
+                                        : (isProfit
+                                            ? AppColors.asset
+                                            : AppColors.liability),
+                                    fontSize: 14,
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      const Divider(height: 1),
-                      const SizedBox(height: AppSpacing.xs),
-                      Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: AppSpacing.md,
-                        runSpacing: 4,
-                        children: [
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                isMoneyLentCategory
-                                    ? 'Lent in total: '
-                                    : 'Invested: ',
-                                style: AppTypography.labelSmall.copyWith(
-                                  color: isDark
-                                      ? AppColors.darkTextMuted
-                                      : AppColors.lightTextMuted,
+                              ],
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        const Divider(height: 1),
+                        const SizedBox(height: AppSpacing.xs),
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: AppSpacing.md,
+                          runSpacing: 4,
+                          children: [
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  isMoneyLentCategory
+                                      ? 'Lent in total: '
+                                      : 'Invested: ',
+                                  style: AppTypography.labelSmall.copyWith(
+                                    color: isDark
+                                        ? AppColors.darkTextMuted
+                                        : AppColors.lightTextMuted,
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                CurrencyFormatter.formatPaise(
-                                    totalInvestedPaise),
-                                style: AppTypography.labelSmall.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: isDark
-                                      ? AppColors.darkTextSecondary
-                                      : AppColors.lightTextSecondary,
+                                Text(
+                                  CurrencyFormatter.formatPaise(
+                                      totalInvestedPaise),
+                                  style: AppTypography.labelSmall.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: isDark
+                                        ? AppColors.darkTextSecondary
+                                        : AppColors.lightTextSecondary,
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                isMoneyLentCategory
-                                    ? 'Outstanding: '
-                                    : 'Overall IRR: ',
-                                style: AppTypography.labelSmall.copyWith(
-                                  color: isDark
-                                      ? AppColors.darkTextMuted
-                                      : AppColors.lightTextMuted,
+                              ],
+                            ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  isMoneyLentCategory
+                                      ? 'Outstanding: '
+                                      : 'Overall IRR: ',
+                                  style: AppTypography.labelSmall.copyWith(
+                                    color: isDark
+                                        ? AppColors.darkTextMuted
+                                        : AppColors.lightTextMuted,
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                isMoneyLentCategory
-                                    ? CurrencyFormatter.formatPaise(
-                                        totalCurrentPaise)
-                                    : (overallXirr != null
-                                        ? '${overallXirr.toStringAsFixed(1)}%'
-                                        : '—'),
-                                style: AppTypography.labelSmall.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: (overallXirr != null &&
-                                          overallXirr >= 0)
-                                      ? AppColors.asset
-                                      : ((overallXirr != null &&
-                                              overallXirr < 0)
-                                          ? AppColors.liability
-                                          : (isDark
-                                              ? AppColors.darkTextSecondary
-                                              : AppColors.lightTextSecondary)),
+                                Text(
+                                  isMoneyLentCategory
+                                      ? CurrencyFormatter.formatPaise(
+                                          totalCurrentPaise)
+                                      : (overallXirr != null
+                                          ? '${overallXirr.toStringAsFixed(1)}%'
+                                          : '—'),
+                                  style: AppTypography.labelSmall.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: (overallXirr != null &&
+                                            overallXirr >= 0)
+                                        ? AppColors.asset
+                                        : ((overallXirr != null &&
+                                                overallXirr < 0)
+                                            ? AppColors.liability
+                                            : (isDark
+                                                ? AppColors.darkTextSecondary
+                                                : AppColors
+                                                    .lightTextSecondary)),
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ],
+                              ],
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
+                if (!(_selectedCategoryFilter == 'other_deposit' &&
+                    (_subFilter == 'fixed_deposit' ||
+                        _subFilter == 'recurring_deposit')))
+                  const SizedBox(height: AppSpacing.lg),
 
                 // 3. Compact Investment Holdings List
                 SectionHeader(

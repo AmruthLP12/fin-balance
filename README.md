@@ -2,7 +2,11 @@
 
 > **FinBalance** is an offline-first, multi-profile personal finance and net worth management application for Android and Web, built with Flutter and SQLite (Drift).
 
-### Current Release Focus (0.43.0)
+### Current Release Focus (0.43.1)
+
+- The FD and RD chips no longer show the combined summary card; open a deposit for its own overview.
+
+### Earlier in 0.43.0
 
 - **Insurance** policies in Deposits: company, policy number, premium, frequency (monthly / quarterly / half-yearly / yearly), first premium date (past ones are added up to today automatically) and a valid-until date. The policy page lets you edit or delete every entry and add interest and bonus received.
 
