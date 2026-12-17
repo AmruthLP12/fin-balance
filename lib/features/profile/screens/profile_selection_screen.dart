@@ -431,7 +431,8 @@ class ProfileSelectionScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      money(CurrencyFormatter.formatPaise(netWorthPaise)),
+                      money(
+                          CurrencyFormatter.formatPaiseCompact(netWorthPaise)),
                       style: AppTypography.bodyMedium.copyWith(
                         fontWeight: FontWeight.bold,
                         color: isDark

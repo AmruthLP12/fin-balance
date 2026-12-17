@@ -130,4 +130,18 @@ void main() {
     await c.schemes();
     expect(c.lastSource, 'npsnav-unset'); // no service in this build
   });
+
+  test('a NAV far older than the date is a gap in our data: npsnav answers',
+      () async {
+    // our database only has 1 Dec; the contribution is dated 12 Dec
+    final ours = _Fake({
+      '/nps/history': [
+        {'date': '2026-11-20', 'nav': 40.0, 'source': 'trust'}
+      ],
+    });
+    final c = NpsNavClient(dio: _dio(_Fake(npsnav)), api: _dio(ours));
+    expect(await c.navOn('SM1', DateTime(2026, 12, 12)), 50000000);
+    // within a few days (weekend or holiday) our answer is used
+    expect(await c.navOn('SM1', DateTime(2026, 11, 22)), 40000000);
+  });
 }

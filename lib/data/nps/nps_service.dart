@@ -181,7 +181,11 @@ class NpsNavClient {
           '${date.month.toString().padLeft(2, '0')}-'
           '${date.day.toString().padLeft(2, '0')}';
       final rows = await _list(api, '/nps/history', {'code': code, 'to': to});
-      return rows.isEmpty ? null : _micro(rows[0]['nav'] as num);
+      if (rows.isEmpty) return null;
+      // Our database may only hold recent days (until it is backfilled): a NAV much
+      // older than the date is a gap, not the NAV in force, so ask npsnav.in instead.
+      final gap = date.difference(_isoDate(rows[0]['date'] as String)).inDays;
+      return gap > 10 ? null : _micro(rows[0]['nav'] as num);
     });
     if (mine != null) return mine;
 

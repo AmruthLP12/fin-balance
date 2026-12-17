@@ -5,6 +5,16 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.43.2] - 2026-12-17
+
+### Fixed
+
+- **NPS contribution on an old date**: the NAV is looked up in FinBalance's price service first, but if the service only holds a few recent days (a NAV much older than the date is a gap, not the NAV in force) the app now asks npsnav.in instead of leaving the field empty.
+
+### Changed
+
+- The family overview and member cards show **short amounts** (₹34L, ₹55.2K) everywhere, including each member's net worth, so all figures match.
+
 ## [0.43.1] - 2026-12-16
 
 ### Changed
