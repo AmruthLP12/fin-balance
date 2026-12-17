@@ -311,13 +311,18 @@ class _ContributionState extends ConsumerState<_ContributionDialog> {
     });
     final client = ref.read(npsServiceProvider).client;
     var failed = false;
+    var missing = 0;
     await Future.wait([
       for (final e in _navs.entries)
         () async {
           e.value.clear();
           try {
             final n = await client.navOn(e.key, _date);
-            if (n != null) e.value.text = (n / 1e6).toStringAsFixed(4);
+            if (n == null) {
+              missing++;
+            } else {
+              e.value.text = (n / 1e6).toStringAsFixed(4);
+            }
           } catch (_) {
             failed = true;
           }
@@ -328,6 +333,10 @@ class _ContributionState extends ConsumerState<_ContributionDialog> {
       _loading = false;
       if (failed) {
         _error = 'Could not fetch NAVs. Check the internet, or type them in.';
+      } else if (missing > 0) {
+        _error = 'No NAV exists on or before this date for '
+            '${missing == 1 ? 'a scheme' : '$missing schemes'}: the scheme may '
+            'not have started yet. Pick a later date, or type the NAV.';
       }
     });
   }

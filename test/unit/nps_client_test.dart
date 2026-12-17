@@ -144,4 +144,27 @@ void main() {
     // within a few days (weekend or holiday) our answer is used
     expect(await c.navOn('SM1', DateTime(2026, 11, 22)), 40000000);
   });
+
+  test(
+      'before a backfilled scheme existed: answered by our service, npsnav not asked',
+      () async {
+    final ours = _Fake({
+      '/nps/history': <dynamic>[],
+      '/nps/first': {'date': '2026-06-10', 'backfilled': true},
+    });
+    final theirs = _Fake(npsnav);
+    final c = NpsNavClient(dio: _dio(theirs), api: _dio(ours));
+    expect(await c.navOn('SM1', DateTime(2012, 12, 1)), isNull);
+    expect(theirs.calls, isEmpty);
+
+    // not backfilled yet: npsnav is asked as before
+    final c2 = NpsNavClient(
+        dio: _dio(theirs),
+        api: _dio(_Fake({
+          '/nps/history': <dynamic>[],
+          '/nps/first': {'date': '2026-06-10', 'backfilled': false},
+        })));
+    expect(await c2.navOn('SM1', DateTime(2026, 12, 12)), 50000000);
+    expect(theirs.calls, ['/historical/SM1']);
+  });
 }

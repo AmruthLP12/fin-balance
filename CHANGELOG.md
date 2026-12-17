@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **NPS contribution on an old date**: the NAV is looked up in FinBalance's price service first, but if the service only holds a few recent days (a NAV much older than the date is a gap, not the NAV in force) the app now asks npsnav.in instead of leaving the field empty.
 
+- The **Add contribution** dialog now says so when a scheme has no NAV on or before the chosen date (for example the new "Direct" schemes, whose NAVs start on 28 Nov 2026), instead of just leaving the field empty.
+
+- **No more "Could not fetch NAVs" for a scheme that didn't exist yet.** When FinBalance's price service holds a scheme's whole history and it starts after the chosen date, the app takes that as the answer and no longer asks npsnav.in (which could fail on some networks). It needs the price service's new `/nps/first` (deploy the Worker).
+
 ### Changed
 
 - The family overview and member cards show **short amounts** (₹34L, ₹55.2K) everywhere, including each member's net worth, so all figures match.
