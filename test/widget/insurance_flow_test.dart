@@ -82,4 +82,57 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(milliseconds: 50));
   });
+
+  testWidgets('Money back policy type shows its fields and checks them',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(500, 1800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    await tester.pumpWidget(ProviderScope(
+      overrides: [databaseProvider.overrideWithValue(db)],
+      child: MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => InsuranceFormScreen.show(context),
+              child: const Text('Open form'),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('Open form'));
+    await tester.pumpAndSettle();
+
+    // Normal by default: no money back fields
+    expect(find.text('Money back amount'), findsNothing);
+
+    await tester.enterText(
+        find.widgetWithText(TextFormField, 'Name of the company'), 'LIC');
+    await tester.enterText(
+        find.widgetWithText(TextFormField, 'Policy number'), 'P-1');
+    await tester.enterText(
+        find.widgetWithText(TextFormField, 'Premium amount'), '10000');
+
+    await tester.ensureVisible(find.text('Normal'));
+    await tester.tap(find.text('Normal'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Money back').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Refund from (date)'), findsOneWidget);
+    expect(find.text('Every'), findsOneWidget);
+    expect(find.text('Years'), findsOneWidget);
+    expect(find.text('Money back amount'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Save'));
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+    expect(find.text('Pick the date of the first refund'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(milliseconds: 50));
+  });
 }

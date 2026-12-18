@@ -6,6 +6,7 @@ import '../../core/providers/database_provider.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../data/assets/recurring_deposit_service.dart';
 import '../../data/assets/savings_plan.dart';
+import 'money_back_fields.dart';
 import '../../database/app_database.dart';
 import '../../database/precision/financial_precision.dart';
 
@@ -34,6 +35,8 @@ class _InsuranceFormScreenState extends ConsumerState<InsuranceFormScreen> {
   final _premium = TextEditingController();
   final _notes = TextEditingController();
   String _frequency = 'yearly';
+  bool _moneyBack = false;
+  final _mb = MoneyBackDraft();
   DateTime _first = DateTime.now();
   DateTime? _validTill;
   bool _saving = false;
@@ -57,6 +60,7 @@ class _InsuranceFormScreenState extends ConsumerState<InsuranceFormScreen> {
     for (final c in [_company, _policyNo, _premium, _notes]) {
       c.dispose();
     }
+    _mb.dispose();
     super.dispose();
   }
 
@@ -86,6 +90,13 @@ class _InsuranceFormScreenState extends ConsumerState<InsuranceFormScreen> {
           .showSnackBar(SnackBar(content: Text(dateError)));
       return;
     }
+    if (_moneyBack && !_editing) {
+      final e = _mb.error(_validTill);
+      if (e != null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e)));
+        return;
+      }
+    }
     setState(() => _saving = true);
     try {
       final dao = ref.read(transactionsDaoProvider);
@@ -108,6 +119,7 @@ class _InsuranceFormScreenState extends ConsumerState<InsuranceFormScreen> {
             until: _validTill,
             frequency: _frequency,
           ),
+          moneyBack: _moneyBack ? _mb.plan(_validTill!) : null,
         );
         // Premiums dated up to today are added now.
         await applyDueDepositTransactions(ref.read(databaseProvider));
@@ -126,7 +138,7 @@ class _InsuranceFormScreenState extends ConsumerState<InsuranceFormScreen> {
         await (db.update(db.recurringTransactions)
               ..where((t) =>
                   t.financialItemId.equals(item.id) &
-                  t.recurringType.equals(savingsDepositType) &
+                  t.recurringType.isIn([savingsDepositType, moneyBackType]) &
                   t.status.equals('active')))
             .write(RecurringTransactionsCompanion(
                 endDate: drift.Value(_validTill)));
@@ -243,6 +255,23 @@ class _InsuranceFormScreenState extends ConsumerState<InsuranceFormScreen> {
                   ),
               ],
             ),
+            if (!_editing) ...[
+              const SizedBox(height: AppSpacing.md),
+              DropdownButtonFormField<bool>(
+                initialValue: _moneyBack,
+                decoration: const InputDecoration(
+                    labelText: 'Policy type', border: OutlineInputBorder()),
+                items: const [
+                  DropdownMenuItem(value: false, child: Text('Normal')),
+                  DropdownMenuItem(value: true, child: Text('Money back')),
+                ],
+                onChanged: (v) => setState(() => _moneyBack = v ?? false),
+              ),
+              if (_moneyBack) ...[
+                const SizedBox(height: AppSpacing.md),
+                MoneyBackFields(draft: _mb, validTill: _validTill),
+              ],
+            ],
             const SizedBox(height: AppSpacing.md),
             TextFormField(
               controller: _notes,

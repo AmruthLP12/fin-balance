@@ -10,7 +10,9 @@ import '../../data/assets/recurring_deposit_service.dart';
 import '../../core/widgets/fin_card.dart';
 import '../../database/app_database.dart';
 import '../../database/precision/financial_precision.dart';
+import '../../data/assets/money_back_plan.dart';
 import '../insurance/insurance_form.dart';
+import '../insurance/money_back_fields.dart';
 import 'savings_form.dart';
 import '../../core/widgets/entry_ledger.dart';
 import 'savings_plan_dialog.dart';
@@ -18,10 +20,12 @@ import 'savings_plan_dialog.dart';
 const _depositType = 'investment_purchase';
 const _interestType = 'interest_received';
 const _bonusType = 'bonus_received';
+const _moneyBackEntry = 'money_back_received';
 
 String _entryLabel(String type, {bool insurance = false}) => switch (type) {
       _depositType => insurance ? 'Premium paid' : 'Deposit',
       _bonusType => 'Bonus received',
+      _moneyBackEntry => 'Money back received',
       'voluntary_deposit' => 'Deposit', // older entries; one deposit type now
       _interestType => 'Interest credited',
       _ => type,
@@ -64,6 +68,17 @@ class SavingsDetailsScreen extends ConsumerWidget {
     final bonus = entries
         .where((t) => t.transactionType == _bonusType)
         .fold<int>(0, (s, t) => s + t.amountPaise);
+    final moneyBack = entries
+        .where((t) => t.transactionType == _moneyBackEntry)
+        .fold<int>(0, (s, t) => s + t.amountPaise);
+    final moneyPlans = (ref
+                .watch(schedulesByItemProvider(
+                    (profileId: item.profileId, itemId: item.id)))
+                .value ??
+            const <RecurringTransaction>[])
+        .where((s) => s.recurringType == moneyBackType)
+        .toList()
+      ..sort((a, b) => b.startDate.compareTo(a.startDate));
 
     return Scaffold(
       appBar: AppBar(
@@ -106,6 +121,8 @@ class SavingsDetailsScreen extends ConsumerWidget {
                 if (insurance) ...[
                   _row('Bonus received so far',
                       CurrencyFormatter.formatPaise(bonus)),
+                  _row('Money back received so far',
+                      CurrencyFormatter.formatPaise(moneyBack)),
                   if (item.externalCode != null)
                     _row('Policy number', item.externalCode!),
                 ],
@@ -148,6 +165,12 @@ class SavingsDetailsScreen extends ConsumerWidget {
                   label: const Text('Bonus'),
                   onPressed: () => _add(context, ref, item, _bonusType),
                 ),
+              if (insurance)
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text('Money back'),
+                  onPressed: () => _add(context, ref, item, _moneyBackEntry),
+                ),
             ],
           ),
           if (item.subType != 'bond') ...[
@@ -189,6 +212,43 @@ class SavingsDetailsScreen extends ConsumerWidget {
                       : null,
                 ),
           ],
+          if (insurance) ...[
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              children: [
+                const Expanded(
+                    child: Text('Money back plans',
+                        style: AppTypography.titleMedium)),
+                TextButton.icon(
+                  icon: const Icon(Icons.add_rounded, size: 18),
+                  label: const Text('Add plan'),
+                  onPressed: () => _addMoneyBackPlan(context, ref, item),
+                ),
+              ],
+            ),
+            if (moneyPlans.isEmpty)
+              const Text(
+                  'None. Add a plan if this policy pays money back, and it is added automatically.')
+            else
+              for (final p in moneyPlans)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('${CurrencyFormatter.formatPaise(p.amountPaise)} '
+                      '${moneyBackEvery(p.frequency)} '
+                      'from ${DateFormatter.formatDate(p.startDate)}'
+                      '${p.endDate == null ? '' : ' to ${DateFormatter.formatDate(p.endDate!)}'}'),
+                  subtitle: Text(switch (p.status) {
+                    'active' => 'Running',
+                    'completed' => 'Completed',
+                    _ => 'Stopped',
+                  }),
+                  trailing: p.status == 'active'
+                      ? TextButton(
+                          onPressed: () => _stopPlan(context, ref, p),
+                          child: const Text('Stop'))
+                      : null,
+                ),
+          ],
           const SizedBox(height: AppSpacing.md),
           EntryLedger(
             title: 'History',
@@ -202,7 +262,8 @@ class SavingsDetailsScreen extends ConsumerWidget {
                 LedgerEntry(
                   date: t.transactionDate,
                   interest: t.transactionType == _interestType ||
-                      t.transactionType == _bonusType,
+                      t.transactionType == _bonusType ||
+                      t.transactionType == _moneyBackEntry,
                   title: _entryLabel(t.transactionType, insurance: insurance),
                   note: t.notes,
                   amountPaise: t.amountPaise,
@@ -392,6 +453,23 @@ class SavingsDetailsScreen extends ConsumerWidget {
       if (context.mounted && posted > 0) {
         ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('Added $posted past deduction(s).')));
+      }
+    });
+  }
+
+  Future<void> _addMoneyBackPlan(
+      BuildContext context, WidgetRef ref, FinancialItem item) async {
+    final plan =
+        await showMoneyBackDialog(context, validTill: item.maturityDate);
+    if (plan == null || !context.mounted) return;
+    await _run(context, () async {
+      await ref.read(transactionsDaoProvider).addMoneyBackPlan(item.id, plan);
+      // Refunds dated up to today are added to the policy right away.
+      final posted =
+          await applyDueDepositTransactions(ref.read(databaseProvider));
+      if (context.mounted && posted > 0) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Added $posted past refund(s).')));
       }
     });
   }

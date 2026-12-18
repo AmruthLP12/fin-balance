@@ -1,12 +1,17 @@
 import 'package:drift/drift.dart';
 
 import '../../database/app_database.dart';
+import 'money_back_plan.dart';
 
 const recurringDepositType = 'recurring_deposit';
 const fixedDepositInterestType = 'fixed_deposit_interest';
 
 /// Monthly deduction into a PPF / SSS style savings account.
 const savingsDepositType = 'savings_deposit';
+
+/// Money an insurance policy pays back, on a repeat of N days / months / years.
+const moneyBackType = 'insurance_money_back';
+const moneyBackAutoPostSource = 'auto_money_back';
 const savingsDepositAutoPostSource = 'auto_savings_deposit';
 const recurringDepositAutoPostSource = 'auto_recurring_deposit';
 const fixedDepositInterestAutoPostSource = 'auto_fixed_deposit_interest';
@@ -20,7 +25,8 @@ Future<int> applyDueDepositTransactions(AppDatabase db,
             t.recurringType.isIn([
               recurringDepositType,
               fixedDepositInterestType,
-              savingsDepositType
+              savingsDepositType,
+              moneyBackType
             ]) &
             t.status.equals('active')))
       .get();
@@ -41,13 +47,18 @@ Future<int> applyDueDepositTransactions(AppDatabase db,
       var status = schedule.status;
       final paysInterest = schedule.recurringType == fixedDepositInterestType;
       // Interest and savings plans include their end date; an RD stops before maturity.
-      final inclusiveEnd =
-          paysInterest || schedule.recurringType == savingsDepositType;
+      final inclusiveEnd = paysInterest ||
+          schedule.recurringType == savingsDepositType ||
+          schedule.recurringType == moneyBackType;
       final intervalMonths = paysInterest
           ? await _itemCompoundingMonths(schedule, db) ?? 1
           : schedule.recurringType == savingsDepositType
               ? planFrequencyMonths(schedule.frequency)
               : 1;
+
+      DateTime step(DateTime d) => schedule.recurringType == moneyBackType
+          ? nextMoneyBackDate(d, schedule.scheduledDay, schedule.frequency)
+          : nextDepositScheduledDate(d, schedule.scheduledDay, intervalMonths);
 
       while (due != null &&
           !due.isAfter(day) &&
@@ -57,8 +68,7 @@ Future<int> applyDueDepositTransactions(AppDatabase db,
                   : due.isBefore(maturityDate)))) {
         final dueDay = DateTime(due.year, due.month, due.day);
         if (lastProcessed != null && !dueDay.isAfter(lastProcessed)) {
-          due = nextDepositScheduledDate(
-              dueDay, schedule.scheduledDay, intervalMonths);
+          due = step(dueDay);
           continue;
         }
 
@@ -92,6 +102,16 @@ Future<int> applyDueDepositTransactions(AppDatabase db,
             ));
             posted++;
           }
+        } else if (schedule.recurringType == moneyBackType) {
+          await db.transactionsDao.recordSavingsEntry(
+            itemId: item.id,
+            type: 'money_back_received',
+            amountPaise: schedule.amountPaise,
+            date: dueDay,
+            notes: 'Money back · ${item.name}',
+            source: moneyBackAutoPostSource,
+          );
+          posted++;
         } else if (schedule.recurringType == savingsDepositType) {
           await db.transactionsDao.recordSavingsEntry(
             itemId: item.id,
@@ -124,8 +144,7 @@ Future<int> applyDueDepositTransactions(AppDatabase db,
         }
 
         lastProcessed = dueDay;
-        final nextDue = nextDepositScheduledDate(
-            dueDay, schedule.scheduledDay, intervalMonths);
+        final nextDue = step(dueDay);
         due = paysInterest &&
                 maturityDate != null &&
                 nextDue.isAfter(maturityDate) &&

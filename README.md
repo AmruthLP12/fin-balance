@@ -2,7 +2,11 @@
 
 > **FinBalance** is an offline-first, multi-profile personal finance and net worth management application for Android and Web, built with Flutter and SQLite (Drift).
 
-### Current Release Focus (0.43.2)
+### Current Release Focus (0.44.0)
+
+- Insurance: **Money back** policies. Policy type Normal / Money back, with refund-from date, "every N days / months / years", amount, and refunds that end on the valid-until date and are added automatically (past ones up to today).
+
+### Earlier in 0.43.2
 
 - NPS contribution on an old date: a gap in the price service's history now falls back to npsnav.in instead of leaving the NAV empty.
 - Family overview and member cards use K / L short amounts for every figure, net worth included.

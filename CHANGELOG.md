@@ -5,6 +5,18 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.44.0] - 2026-12-18
+
+### Added
+
+- **Money back insurance.** The insurance form has a new **Policy type** dropdown: **Normal** (as before) or **Money back**. For money back you enter:
+  - **Refund from**: the date of the first refund (any date; past refunds up to today are added automatically).
+  - **Every**: a number and **Days / Months / Years** (for example every 5 years, every 6 months, every 90 days).
+  - **Money back amount**: what you get back each time.
+  - The refunds **end on the policy's valid-until date**, which is required for a money back policy. Changing the valid-until date later also ends the running refund plan.
+- **Policy page:** a "Money back plans" section (add a plan to an existing policy, stop a running one), a **Money back** button for a refund you add by hand, and "Money back received so far". Every refund can be edited or deleted like any other entry.
+- Money back received counts as income in Activity and adds to the policy's value, like bonus and interest.
+
 ## [0.43.2] - 2026-12-17
 
 ### Fixed

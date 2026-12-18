@@ -1,4 +1,5 @@
 import 'package:drift/native.dart';
+import 'package:finbalance/data/assets/money_back_plan.dart';
 import 'package:finbalance/data/assets/recurring_deposit_service.dart';
 import 'package:finbalance/data/assets/savings_plan.dart';
 import 'package:finbalance/database/app_database.dart';
@@ -114,5 +115,119 @@ void main() {
     item = (await db.financialItemsDao.getItemById(id))!;
     expect(item.initialValuePaise, 0);
     expect(item.currentValuationPaise, 5000); // just the interest left
+  });
+
+  group('money back', () {
+    Future<int> policy(MoneyBackPlan? mb, {DateTime? validTill}) =>
+        db.transactionsDao.openSavingsAccount(
+          profileId: profile,
+          subType: 'insurance',
+          name: 'Jeevan',
+          openedOn: DateTime(2020, 1, 15),
+          maturityDate: validTill,
+          moneyBack: mb,
+        );
+
+    Future<List<Transaction>> back(int id) async => (await entries(id))
+        .where((t) => t.transactionType == 'money_back_received')
+        .toList();
+
+    test('every 5 years from the first date, up to the valid-until date',
+        () async {
+      final id = await policy(
+          MoneyBackPlan(
+              amountPaise: 2500000,
+              first: DateTime(2025, 1, 15),
+              every: 5,
+              unit: MoneyBackUnit.years,
+              until: DateTime(2035, 1, 15)),
+          validTill: DateTime(2035, 1, 15));
+      expect(
+          await applyDueDepositTransactions(db, today: DateTime(2026, 12, 18)),
+          1); // 2025 only
+      expect((await back(id)).map((t) => t.transactionDate),
+          [DateTime(2025, 1, 15)]);
+      await applyDueDepositTransactions(db, today: DateTime(2040, 1, 1));
+      expect((await back(id)).map((t) => t.transactionDate).toSet(), {
+        DateTime(2025, 1, 15),
+        DateTime(2030, 1, 15),
+        DateTime(2035, 1, 15)
+      });
+      final item = (await db.financialItemsDao.getItemById(id))!;
+      expect(item.currentValuationPaise, 7500000); // refunds count as received
+      expect(item.initialValuePaise, 0); // not premiums
+    });
+
+    test('every 90 days and every 6 months', () async {
+      final days = await policy(
+          MoneyBackPlan(
+              amountPaise: 100000,
+              first: DateTime(2026, 1, 1),
+              every: 90,
+              unit: MoneyBackUnit.days,
+              until: DateTime(2026, 12, 31)),
+          validTill: DateTime(2026, 12, 31));
+      final months = await policy(
+          MoneyBackPlan(
+              amountPaise: 100000,
+              first: DateTime(2026, 1, 31),
+              every: 6,
+              unit: MoneyBackUnit.months,
+              until: DateTime(2026, 12, 31)),
+          validTill: DateTime(2026, 12, 31));
+      await applyDueDepositTransactions(db, today: DateTime(2026, 12, 18));
+      expect(
+          (await back(days)).map((t) => t.transactionDate).toSet(),
+          {
+            DateTime(2026, 1, 1),
+            DateTime(2026, 4, 1),
+            DateTime(2026, 6, 30),
+            DateTime(2026, 9, 28),
+            DateTime(2026, 12, 27) // after today: not yet
+          }.where((d) => !d.isAfter(DateTime(2026, 12, 18))).toSet());
+      expect((await back(months)).map((t) => t.transactionDate).toSet(),
+          {DateTime(2026, 1, 31), DateTime(2026, 7, 31)});
+    });
+
+    test('needs a valid-until date and a sane first date', () async {
+      expect(
+          () => policy(MoneyBackPlan(
+              amountPaise: 1,
+              first: DateTime(2025, 1, 1),
+              every: 1,
+              unit: MoneyBackUnit.years)),
+          throwsArgumentError);
+      expect(
+          () => policy(
+              MoneyBackPlan(
+                  amountPaise: 1,
+                  first: DateTime(2030, 1, 1),
+                  every: 1,
+                  unit: MoneyBackUnit.years),
+              validTill: DateTime(2029, 1, 1)),
+          throwsArgumentError);
+    });
+
+    test('a refund can be edited and deleted like any entry', () async {
+      final id = await policy(
+          MoneyBackPlan(
+              amountPaise: 100000,
+              first: DateTime(2026, 1, 1),
+              every: 1,
+              unit: MoneyBackUnit.years,
+              until: DateTime(2026, 12, 31)),
+          validTill: DateTime(2026, 12, 31));
+      await applyDueDepositTransactions(db, today: DateTime(2026, 12, 18));
+      final t = (await back(id)).single;
+      await db.transactionsDao.updateSavingsEntry(
+          transactionId: t.id, amountPaise: 150000, date: t.transactionDate);
+      expect(
+          (await db.financialItemsDao.getItemById(id))!.currentValuationPaise,
+          150000);
+      await db.transactionsDao.deleteSavingsEntry(t.id);
+      expect(
+          (await db.financialItemsDao.getItemById(id))!.currentValuationPaise,
+          0);
+    });
   });
 }

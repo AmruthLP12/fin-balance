@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import '../../data/assets/money_back_plan.dart';
 import '../../data/assets/savings_plan.dart';
 import '../app_database.dart';
 import '../precision/financial_precision.dart';
@@ -493,7 +494,8 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
   static const _savingsEntryTypes = {
     'investment_purchase',
     'interest_received',
-    'bonus_received' // insurance policies
+    'bonus_received', // insurance policies
+    'money_back_received'
   };
 
   Future<void> recalcSavings(int itemId) async {
@@ -507,7 +509,8 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
       if (_savingsDepositTypes.contains(t.transactionType)) {
         deposited += t.amountPaise;
       } else if (t.transactionType == 'interest_received' ||
-          t.transactionType == 'bonus_received') {
+          t.transactionType == 'bonus_received' ||
+          t.transactionType == 'money_back_received') {
         interest += t.amountPaise;
       }
     }
@@ -600,6 +603,7 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
     String? notes,
     SavingsPlan? plan,
     String? policyNo,
+    MoneyBackPlan? moneyBack,
   }) async {
     return transaction(() async {
       final categoryId = await db.categoriesDao.categoryIdForSubType(subType);
@@ -633,6 +637,9 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
       }
       if (plan != null) {
         await addSavingsPlan(itemId, plan);
+      }
+      if (moneyBack != null) {
+        await addMoneyBackPlan(itemId, moneyBack);
       }
       return itemId;
     });
@@ -671,6 +678,43 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
         notes: plan.installments == null
             ? const Value.absent()
             : Value('${plan.installments} installments'),
+      ),
+    );
+  }
+
+  /// Adds a money-back plan to an insurance policy: [MoneyBackPlan.amountPaise]
+  /// comes back on the first date and then every N days / months / years, up to
+  /// the policy's valid-until date. Refunds dated up to today are posted by
+  /// [applyDueDepositTransactions], which callers run right after.
+  Future<int> addMoneyBackPlan(int itemId, MoneyBackPlan plan) async {
+    if (plan.amountPaise <= 0) {
+      throw ArgumentError('Amount must be above zero.');
+    }
+    if (plan.every < 1) throw ArgumentError('Repeat must be at least 1.');
+    final item = await db.financialItemsDao.getItemById(itemId);
+    if (item == null) throw ArgumentError('Policy does not exist.');
+    final first = DateTime(plan.first.year, plan.first.month, plan.first.day);
+    final end = plan.until ?? item.maturityDate;
+    if (end == null) {
+      throw ArgumentError(
+          'Set the valid-until date first: money back ends then.');
+    }
+    if (end.isBefore(first)) {
+      throw ArgumentError('The valid-until date is before the first refund.');
+    }
+    return db.recurringTransactionsDao.insertSchedule(
+      RecurringTransactionsCompanion(
+        profileId: Value(item.profileId),
+        name: Value(item.name),
+        recurringType: const Value('insurance_money_back'),
+        financialItemId: Value(itemId),
+        categoryId: Value(item.categoryId),
+        amountPaise: Value(plan.amountPaise),
+        frequency: Value(plan.frequency),
+        scheduledDay: Value(first.day),
+        startDate: Value(first),
+        endDate: Value(end),
+        nextDueDate: Value(first),
       ),
     );
   }
