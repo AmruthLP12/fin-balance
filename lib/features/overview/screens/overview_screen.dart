@@ -1,4 +1,3 @@
-import '../../../core/cash_flow.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -35,7 +34,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
       : CurrencyFormatter.formatPaiseCompact(paise);
 
   int _selectedChartIndex =
-      0; // 0: Assets & Liabilities (Default), 1: Cash Flow, 2: Portfolio Assets
+      0; // 0: Assets & Liabilities (Default), 1: Portfolio Assets, 2: Assets, 3: Liabilities
   int _touchedIndex = -1;
 
   static const List<Color> _chartPalette = [
@@ -64,7 +63,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
           await db.appSettingsDao.getSetting('dashboard_selected_chart');
       if (saved != null && mounted) {
         final parsed = int.tryParse(saved);
-        if (parsed != null && parsed >= 0 && parsed <= 2) {
+        if (parsed != null && parsed >= 0 && parsed <= 3) {
           setState(() => _selectedChartIndex = parsed);
         }
       }
@@ -323,7 +322,6 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
             isDark: isDark,
             activeAssets: activeAssets,
             activeLiabilities: activeLiabilities,
-            transactions: transactions,
             categoriesMap: categoriesMap,
             totalAssetsPaise: totalAssetsPaise,
             totalLiabilitiesPaise: totalLiabilitiesPaise,
@@ -355,7 +353,6 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     required bool isDark,
     required List<FinancialItem> activeAssets,
     required List<FinancialItem> activeLiabilities,
-    required List<Transaction> transactions,
     required Map<int, String> categoriesMap,
     required int totalAssetsPaise,
     required int totalLiabilitiesPaise,
@@ -386,18 +383,17 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
                   isDark: isDark,
                   onTap: () => _onChartSelected(0),
                 ),
-                _buildSegmentPill(
-                  label: 'Cash Flow',
-                  isSelected: _selectedChartIndex == 1,
-                  isDark: isDark,
-                  onTap: () => _onChartSelected(1),
-                ),
-                _buildSegmentPill(
-                  label: 'Portfolio Assets',
-                  isSelected: _selectedChartIndex == 2,
-                  isDark: isDark,
-                  onTap: () => _onChartSelected(2),
-                ),
+                for (final (i, label) in const [
+                  (1, 'Portfolio Assets'),
+                  (2, 'Assets'),
+                  (3, 'Liabilities'),
+                ])
+                  _buildSegmentPill(
+                    label: label,
+                    isSelected: _selectedChartIndex == i,
+                    isDark: isDark,
+                    onTap: () => _onChartSelected(i),
+                  ),
               ],
             ),
           ),
@@ -414,18 +410,28 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
             totalLiabilitiesPaise: totalLiabilitiesPaise,
           )
         else if (_selectedChartIndex == 1)
-          _buildCashFlowChartCard(
-            context: context,
-            isDark: isDark,
-            transactions: transactions,
-          )
-        else
           _buildAssetAllocationCard(
             context: context,
             isDark: isDark,
             activeAssets: activeAssets,
             categoriesMap: categoriesMap,
             totalValuationPaise: totalAssetsPaise,
+          )
+        else if (_selectedChartIndex == 2)
+          _buildAllocationCard(
+            isDark: isDark,
+            title: 'Assets',
+            emptyTitle: 'No Assets Yet',
+            entries: _byItem(activeAssets),
+            total: totalAssetsPaise,
+          )
+        else
+          _buildAllocationCard(
+            isDark: isDark,
+            title: 'Liabilities',
+            emptyTitle: 'No Liabilities',
+            entries: _byCategory(activeLiabilities, categoriesMap),
+            total: totalLiabilitiesPaise,
           ),
       ],
     );
@@ -552,286 +558,131 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     );
   }
 
-  /// 2. Cash Flow Chart Card
-  Widget _buildCashFlowChartCard({
-    required BuildContext context,
-    required bool isDark,
-    required List<Transaction> transactions,
-  }) {
-    int incomePaise = 0;
-    int expensePaise = 0;
-    int investmentOutflowPaise = 0;
+  /// Biggest items first; anything past the top 8 is rolled into "Others".
+  List<MapEntry<String, int>> _byItem(List<FinancialItem> items) {
+    final sorted = [...items]..sort(
+        (a, b) => b.currentValuationPaise.compareTo(a.currentValuationPaise));
+    final rows = [
+      for (final i in sorted.take(8)) MapEntry(i.name, i.currentValuationPaise)
+    ];
+    final rest =
+        sorted.skip(8).fold<int>(0, (t, i) => t + i.currentValuationPaise);
+    if (rest > 0) rows.add(MapEntry('Others', rest));
+    return rows;
+  }
 
-    for (final txn in transactions) {
-      switch (flowOf(txn.transactionType)) {
-        case MoneyFlow.income:
-          incomePaise += txn.amountPaise;
-        case MoneyFlow.expense:
-          expensePaise += txn.amountPaise;
-        case MoneyFlow.investment:
-          investmentOutflowPaise += txn.amountPaise;
-        case MoneyFlow.none:
-          break;
-      }
+  List<MapEntry<String, int>> _byCategory(
+      List<FinancialItem> items, Map<int, String> categoriesMap) {
+    final totals = <String, int>{};
+    for (final i in items) {
+      final name = categoriesMap[i.categoryId] ?? i.subType;
+      totals[name] = (totals[name] ?? 0) + i.currentValuationPaise;
     }
+    return totals.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+  }
 
-    final totalOutflowPaise = expensePaise + investmentOutflowPaise;
-    final netCashFlowPaise = incomePaise - totalOutflowPaise;
-    final savingsRate = incomePaise > 0
-        ? (((incomePaise - expensePaise) / incomePaise) * 100)
-            .clamp(-100.0, 100.0)
-        : 0.0;
-
-    if (transactions.isEmpty || (incomePaise == 0 && totalOutflowPaise == 0)) {
+  /// Donut plus legend for a list of (label, amount) rows.
+  Widget _buildAllocationCard({
+    required bool isDark,
+    required String title,
+    required String emptyTitle,
+    required List<MapEntry<String, int>> entries,
+    required int total,
+  }) {
+    if (entries.isEmpty || total <= 0) {
       return FinCard(
         child: EmptyStateView(
-          icon: Icons.swap_vert_circle_outlined,
-          title: 'No Cash Flow Activity Yet',
-          description:
-              'Income, expense, or SIP transactions recorded for this profile will appear in the cash flow graph.',
-          actionLabel: 'Search Mutual Funds',
-          onAction: () => _openSearch(context),
+          icon: Icons.pie_chart_outline_rounded,
+          title: emptyTitle,
+          description: 'Nothing to chart yet.',
         ),
       );
     }
-
-    final maxVal = [
-      incomePaise.toDouble(),
-      totalOutflowPaise.toDouble(),
-      netCashFlowPaise.abs().toDouble(),
-    ].reduce((a, b) => a > b ? a : b);
-
-    final maxY = maxVal > 0 ? (maxVal * 1.25) / 100000 : 10.0;
-
+    Color color(int i) => _chartPalette[i % _chartPalette.length];
     return FinCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Cash Flow Overview',
-                style: AppTypography.titleMedium.copyWith(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                ),
-              ),
-              StatusBadge(
-                label: savingsRate >= 0
-                    ? '${savingsRate.toStringAsFixed(1)}% Saved'
-                    : 'Deficit',
-                type: savingsRate >= 20
-                    ? BadgeType.asset
-                    : (savingsRate >= 0
-                        ? BadgeType.neutral
-                        : BadgeType.liability),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            (netCashFlowPaise >= 0 ? '+' : '') +
-                CurrencyFormatter.formatPaise(netCashFlowPaise),
-            style: AppTypography.cardAmount.copyWith(
-              color:
-                  netCashFlowPaise >= 0 ? AppColors.asset : AppColors.liability,
-            ),
-          ),
-          Text(
-            'Net Cash Movement',
-            style: AppTypography.labelSmall.copyWith(
-              color:
-                  isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted,
-            ),
-          ),
+          Text(title,
+              style: AppTypography.titleMedium
+                  .copyWith(fontWeight: FontWeight.w700, fontSize: 14)),
           const SizedBox(height: AppSpacing.md),
           SizedBox(
-            height: 140,
-            child: BarChart(
-              BarChartData(
-                maxY: maxY,
-                alignment: BarChartAlignment.spaceAround,
-                barTouchData: BarTouchData(
-                  touchTooltipData: BarTouchTooltipData(
-                    getTooltipColor: (_) => isDark
-                        ? AppColors.darkSurfaceElevated
-                        : AppColors.lightSurfaceElevated,
-                    getTooltipItem: (group, groupIndex, rod, rodIndex) {
-                      final label = groupIndex == 0
-                          ? 'Inflow'
-                          : (groupIndex == 1 ? 'Outflow' : 'Net Flow');
-                      final paise = groupIndex == 0
-                          ? incomePaise
-                          : (groupIndex == 1
-                              ? totalOutflowPaise
-                              : netCashFlowPaise);
-                      return BarTooltipItem(
-                        '$label\n${CurrencyFormatter.formatPaise(paise)}',
-                        TextStyle(
-                          color: isDark
-                              ? AppColors.darkTextPrimary
-                              : AppColors.lightTextPrimary,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 11,
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                titlesData: FlTitlesData(
-                  show: true,
-                  topTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false)),
-                  rightTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false)),
-                  leftTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false)),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      getTitlesWidget: (value, meta) {
-                        String title;
-                        switch (value.toInt()) {
-                          case 0:
-                            title = 'Inflow';
-                            break;
-                          case 1:
-                            title = 'Outflow';
-                            break;
-                          case 2:
-                            title = 'Net';
-                            break;
-                          default:
-                            title = '';
-                        }
-                        return Padding(
-                          padding: const EdgeInsets.only(top: 4.0),
-                          child: Text(
-                            title,
-                            style: AppTypography.labelSmall.copyWith(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                              color: isDark
-                                  ? AppColors.darkTextMuted
-                                  : AppColors.lightTextMuted,
-                            ),
+            height: 190,
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 5,
+                  child: PieChart(
+                    PieChartData(
+                      sections: [
+                        for (var i = 0; i < entries.length; i++)
+                          PieChartSectionData(
+                            color: color(i),
+                            value: entries[i].value.toDouble(),
+                            title: entries[i].value / total >= 0.08
+                                ? '${(entries[i].value / total * 100).toStringAsFixed(0)}%'
+                                : '',
+                            radius: 36,
+                            titleStyle: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white),
                           ),
-                        );
-                      },
+                      ],
+                      centerSpaceRadius: 36,
+                      sectionsSpace: 2,
                     ),
                   ),
                 ),
-                gridData: const FlGridData(show: false),
-                borderData: FlBorderData(show: false),
-                barGroups: [
-                  BarChartGroupData(
-                    x: 0,
-                    barRods: [
-                      BarChartRodData(
-                        toY: incomePaise > 0 ? (incomePaise / 100000) : 0.1,
-                        color: AppColors.asset,
-                        width: 24,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ],
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  flex: 6,
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: entries.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    itemBuilder: (context, i) => Row(
+                      children: [
+                        Container(
+                            width: 10,
+                            height: 10,
+                            decoration: BoxDecoration(
+                                color: color(i), shape: BoxShape.circle)),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(entries[i].key,
+                              style: AppTypography.bodySmall.copyWith(
+                                  fontWeight: FontWeight.w500, fontSize: 12),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis),
+                        ),
+                        const SizedBox(width: 4),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(_money(entries[i].value),
+                                style: AppTypography.bodySmall.copyWith(
+                                    fontWeight: FontWeight.w600, fontSize: 12)),
+                            Text(
+                                '${(entries[i].value / total * 100).toStringAsFixed(1)}%',
+                                style: AppTypography.labelSmall.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: isDark
+                                        ? AppColors.darkTextMuted
+                                        : AppColors.lightTextMuted,
+                                    fontSize: 10)),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                  BarChartGroupData(
-                    x: 1,
-                    barRods: [
-                      BarChartRodData(
-                        toY: totalOutflowPaise > 0
-                            ? (totalOutflowPaise / 100000)
-                            : 0.1,
-                        color: AppColors.liability,
-                        width: 24,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ],
-                  ),
-                  BarChartGroupData(
-                    x: 2,
-                    barRods: [
-                      BarChartRodData(
-                        toY: netCashFlowPaise.abs() > 0
-                            ? (netCashFlowPaise.abs() / 100000)
-                            : 0.1,
-                        color: netCashFlowPaise >= 0
-                            ? AppColors.asset
-                            : AppColors.liability,
-                        width: 24,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          const Divider(height: 1),
-          const SizedBox(height: AppSpacing.sm),
-          Row(
-            children: [
-              Expanded(
-                child: _buildCashFlowMetric(
-                  label: 'Inflows',
-                  amountPaise: incomePaise,
-                  color: AppColors.asset,
-                  isDark: isDark,
-                ),
-              ),
-              Expanded(
-                child: _buildCashFlowMetric(
-                  label: 'Expenses',
-                  amountPaise: expensePaise,
-                  color: isDark
-                      ? AppColors.darkTextSecondary
-                      : AppColors.lightTextSecondary,
-                  isDark: isDark,
-                ),
-              ),
-              Expanded(
-                child: _buildCashFlowMetric(
-                  label: 'SIP Investments',
-                  amountPaise: investmentOutflowPaise,
-                  color: AppColors.brandPrimaryLight,
-                  isDark: isDark,
-                ),
-              ),
-            ],
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildCashFlowMetric({
-    required String label,
-    required int amountPaise,
-    required Color color,
-    required bool isDark,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: AppTypography.labelSmall.copyWith(
-            color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted,
-            fontSize: 10,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          CurrencyFormatter.formatPaise(amountPaise),
-          style: AppTypography.labelMedium.copyWith(
-            fontWeight: FontWeight.bold,
-            color: color,
-            fontSize: 11,
-          ),
-        ),
-      ],
     );
   }
 
