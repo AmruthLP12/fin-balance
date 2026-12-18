@@ -398,7 +398,7 @@ class ProfileSelectionScreen extends ConsumerWidget {
                         color: isDark
                             ? AppColors.darkTextMuted
                             : AppColors.lightTextMuted,
-                        fontSize: 11,
+                        fontSize: 13,
                         letterSpacing: 0.5,
                       ),
                     ),
@@ -421,45 +421,19 @@ class ProfileSelectionScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Net Worth',
-                      style: AppTypography.labelSmall.copyWith(
-                        color: isDark
-                            ? AppColors.darkTextMuted
-                            : AppColors.lightTextMuted,
-                        fontSize: 11,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      money(
-                          CurrencyFormatter.formatPaiseCompact(netWorthPaise)),
-                      style: AppTypography.bodyMedium.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: isDark
-                            ? AppColors.darkTextPrimary
-                            : AppColors.lightTextPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
                       'Assets',
                       style: AppTypography.labelSmall.copyWith(
                         color: isDark
                             ? AppColors.darkTextMuted
                             : AppColors.lightTextMuted,
-                        fontSize: 11,
+                        fontSize: 13,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       money(CurrencyFormatter.formatPaiseCompact(assetsPaise)),
                       style: AppTypography.bodyMedium.copyWith(
+                        fontSize: 16,
                         fontWeight: FontWeight.w600,
                         color: AppColors.asset,
                       ),
@@ -477,7 +451,7 @@ class ProfileSelectionScreen extends ConsumerWidget {
                         color: isDark
                             ? AppColors.darkTextMuted
                             : AppColors.lightTextMuted,
-                        fontSize: 11,
+                        fontSize: 13,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -485,6 +459,7 @@ class ProfileSelectionScreen extends ConsumerWidget {
                       money(CurrencyFormatter.formatPaiseCompact(
                           liabilitiesPaise)),
                       style: AppTypography.bodyMedium.copyWith(
+                        fontSize: 16,
                         fontWeight: FontWeight.w600,
                         color: isDark
                             ? AppColors.darkTextSecondary
@@ -494,10 +469,38 @@ class ProfileSelectionScreen extends ConsumerWidget {
                   ],
                 ),
               ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Net Worth',
+                      style: AppTypography.labelSmall.copyWith(
+                        color: isDark
+                            ? AppColors.darkTextMuted
+                            : AppColors.lightTextMuted,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      money(
+                          CurrencyFormatter.formatPaiseCompact(netWorthPaise)),
+                      style: AppTypography.bodyMedium.copyWith(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: isDark
+                            ? AppColors.darkTextPrimary
+                            : AppColors.lightTextPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
-          _pnlRow(money, isDark, pnlPaise, dailyPaise, 'P&L'),
+          _pnlRow(money, isDark, pnlPaise, dailyPaise, 'Overall P&L'),
         ],
       ),
     );
@@ -521,7 +524,7 @@ class ProfileSelectionScreen extends ConsumerWidget {
                     color: isDark
                         ? AppColors.darkTextMuted
                         : AppColors.lightTextMuted,
-                    fontSize: 11)),
+                    fontSize: 13)),
             const SizedBox(height: 2),
             Text(
               v == null
@@ -529,7 +532,8 @@ class ProfileSelectionScreen extends ConsumerWidget {
                   : money(
                       '${v > 0 ? '+' : v < 0 ? '-' : ''}${CurrencyFormatter.formatPaiseCompact(v.abs())}'),
               style: AppTypography.bodyMedium
-                  .copyWith(fontWeight: FontWeight.w600, color: color),
+                  .copyWith(
+                      fontSize: 16, fontWeight: FontWeight.w600, color: color),
             ),
           ],
         ),

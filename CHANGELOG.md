@@ -5,6 +5,12 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.44.1] - 2026-12-18
+
+### Changed
+
+- **Family overview cards.** Each member card now reads left to right as Assets, Liabilities, Net Worth (assets minus liabilities). Figures and labels are 2 sizes larger, and "P&L" is now "Overall P&L".
+
 ## [0.44.0] - 2026-12-18
 
 ### Added
