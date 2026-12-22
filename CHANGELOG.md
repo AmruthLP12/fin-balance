@@ -5,6 +5,12 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.44.3] - 2026-12-22
+
+### Changed
+
+- **Overview Assets chart:** every mutual fund, stock / ETF and deposit (FD, RD, PPF, NPS, Insurance...) is its own slice. Lent to Others and Other Assets are one total slice each.
+
 ## [0.44.2] - 2026-12-18
 
 ### Changed

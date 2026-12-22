@@ -120,7 +120,7 @@ void main() {
       expect(find.text('60.0%'), findsOneWidget);
       expect(find.text('40.0%'), findsOneWidget);
 
-      // Assets chart: one row per item
+      // Assets chart: one slice per type
       await tester.tap(find.text('Assets').first);
       await tester.pumpAndSettle();
       expect(find.byType(PieChart), findsOneWidget);

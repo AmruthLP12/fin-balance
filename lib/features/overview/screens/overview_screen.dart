@@ -1,6 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/constants/asset_categories.dart';
 import '../../../core/constants/financial_categories.dart';
 import '../../../core/formatting/currency_formatter.dart';
 import '../../../core/providers/database_provider.dart';
@@ -422,7 +423,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
             isDark: isDark,
             title: 'Assets',
             emptyTitle: 'No Assets Yet',
-            entries: _byItem(activeAssets),
+            entries: _bySlice(activeAssets),
             total: totalAssetsPaise,
           )
         else
@@ -558,17 +559,22 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     );
   }
 
-  /// Biggest items first; anything past the top 8 is rolled into "Others".
-  List<MapEntry<String, int>> _byItem(List<FinancialItem> items) {
-    final sorted = [...items]..sort(
-        (a, b) => b.currentValuationPaise.compareTo(a.currentValuationPaise));
-    final rows = [
-      for (final i in sorted.take(8)) MapEntry(i.name, i.currentValuationPaise)
-    ];
-    final rest =
-        sorted.skip(8).fold<int>(0, (t, i) => t + i.currentValuationPaise);
-    if (rest > 0) rows.add(MapEntry('Others', rest));
-    return rows;
+  /// Every mutual fund, stock / ETF and deposit gets its own slice; Lent to
+  /// Others and Other Assets are one total each.
+  List<MapEntry<String, int>> _bySlice(List<FinancialItem> items) {
+    const own = {'mutual_fund', 'stock', 'other_deposit'};
+    final rows = <MapEntry<String, int>>[];
+    final totals = <String, int>{};
+    for (final i in items) {
+      final g = groupOf(i.subType, assetGroups);
+      if (own.contains(g.value)) {
+        rows.add(MapEntry(i.name, i.currentValuationPaise));
+      } else {
+        totals[g.label] = (totals[g.label] ?? 0) + i.currentValuationPaise;
+      }
+    }
+    return [...rows, ...totals.entries]
+      ..sort((a, b) => b.value.compareTo(a.value));
   }
 
   List<MapEntry<String, int>> _byCategory(
