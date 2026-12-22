@@ -4,7 +4,7 @@
 
 ### Current Release Focus (0.44.3)
 
-- Overview Assets chart: each mutual fund, stock / ETF and deposit as its own slice; Other Assets as one total.
+- Overview Assets chart: each mutual fund, stock / ETF and deposit as its own slice; Other Assets as one total. Liabilities chart: each loan its own slice, Other Borrowings as one total.
 
 ### Earlier in 0.44.2
 

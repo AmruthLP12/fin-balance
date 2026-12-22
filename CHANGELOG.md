@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Overview Assets chart:** every mutual fund, stock / ETF and deposit (FD, RD, PPF, NPS, Insurance...) is its own slice. Lent to Others and Other Assets are one total slice each.
+- **Overview Assets chart:** every mutual fund, stock / ETF and deposit (FD, RD, PPF, NPS, Insurance...) is its own slice. Lent to Others and Other Assets are one total slice each. The **Liabilities** chart works the same way: every loan is its own slice (by its title) and Other Borrowings is one total.
 
 ## [0.44.2] - 2026-12-18
 

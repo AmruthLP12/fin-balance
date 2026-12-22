@@ -431,7 +431,8 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
             isDark: isDark,
             title: 'Liabilities',
             emptyTitle: 'No Liabilities',
-            entries: _byCategory(activeLiabilities, categoriesMap),
+            entries: _bySlice(activeLiabilities,
+                groups: liabilityGroups, own: const {'loans'}),
             total: totalLiabilitiesPaise,
           ),
       ],
@@ -559,14 +560,15 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     );
   }
 
-  /// Every mutual fund, stock / ETF and deposit gets its own slice; Lent to
-  /// Others and Other Assets are one total each.
-  List<MapEntry<String, int>> _bySlice(List<FinancialItem> items) {
-    const own = {'mutual_fund', 'stock', 'other_deposit'};
+  /// Items in the `own` groups get a slice each (named by what the user
+  /// entered); every other group is one total slice.
+  List<MapEntry<String, int>> _bySlice(List<FinancialItem> items,
+      {List<CategoryGroup> groups = assetGroups,
+      Set<String> own = const {'mutual_fund', 'stock', 'other_deposit'}}) {
     final rows = <MapEntry<String, int>>[];
     final totals = <String, int>{};
     for (final i in items) {
-      final g = groupOf(i.subType, assetGroups);
+      final g = groupOf(i.subType, groups);
       if (own.contains(g.value)) {
         rows.add(MapEntry(i.name, i.currentValuationPaise));
       } else {
@@ -575,16 +577,6 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     }
     return [...rows, ...totals.entries]
       ..sort((a, b) => b.value.compareTo(a.value));
-  }
-
-  List<MapEntry<String, int>> _byCategory(
-      List<FinancialItem> items, Map<int, String> categoriesMap) {
-    final totals = <String, int>{};
-    for (final i in items) {
-      final name = categoriesMap[i.categoryId] ?? i.subType;
-      totals[name] = (totals[name] ?? 0) + i.currentValuationPaise;
-    }
-    return totals.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
   }
 
   /// Donut plus legend for a list of (label, amount) rows.
