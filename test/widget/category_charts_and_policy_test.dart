@@ -109,8 +109,8 @@ void main() {
       expect(find.text('Portfolio'), findsOneWidget);
       expect(find.text('Liabilities'), findsWidgets);
 
-      // Default chart is Portfolio (asset category allocation)
-      expect(find.text('Asset Category Allocation'), findsOneWidget);
+      // Default chart is Portfolio: assets and liabilities in one donut
+      expect(find.text('Assets and Liabilities'), findsOneWidget);
       expect(find.text('60.0%'), findsOneWidget);
       expect(find.text('40.0%'), findsOneWidget);
 
@@ -118,6 +118,14 @@ void main() {
       await tester.tap(find.text('Assets').first);
       await tester.pumpAndSettle();
       expect(find.byType(PieChart), findsOneWidget);
+      // Assets tab: only the assets list below the chart
+      expect(find.text('Mutual Funds'), findsOneWidget);
+      expect(find.text('Loans'), findsNothing);
+
+      await tester.tap(find.text('Liabilities').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Loans'), findsOneWidget);
+      expect(find.text('Mutual Funds'), findsNothing);
 
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(milliseconds: 100));

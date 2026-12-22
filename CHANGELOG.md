@@ -5,6 +5,13 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.44.5] - 2026-12-22
+
+### Changed
+
+- **Portfolio chart** now combines assets and liabilities in one donut: every asset slice (blues and greens) and every liability slice (reds and oranges), each as a share of assets plus liabilities. A small key shows which colours are assets and which are liabilities.
+- **Overview lists follow the chart tab.** Under the chart, the Assets tab shows only the assets list, the Liabilities tab only the liabilities list, and Portfolio shows both.
+
 ## [0.44.4] - 2026-12-22
 
 ### Changed

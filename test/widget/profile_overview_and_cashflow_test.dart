@@ -152,7 +152,7 @@ void main() {
 
       // Default chart is Portfolio (category donut)
       expect(find.byType(PieChart), findsOneWidget);
-      expect(find.text('Asset Category Allocation'), findsOneWidget);
+      expect(find.text('Assets and Liabilities'), findsOneWidget);
 
       // FinBalance clickable logo and ProfileAvatar in header
       expect(find.byType(FinBalanceLogo), findsWidgets);

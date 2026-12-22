@@ -2,7 +2,6 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/asset_categories.dart';
-import '../../../core/constants/financial_categories.dart';
 import '../../../core/formatting/currency_formatter.dart';
 import '../../../core/providers/database_provider.dart';
 import '../../../core/theme/app_colors.dart';
@@ -14,7 +13,6 @@ import '../../../core/widgets/finbalance_logo.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/status_badge.dart';
 import '../../../database/app_database.dart';
-import '../../assets/screens/mutual_fund_search_screen.dart';
 import '../../profile/widgets/profile_menu_button.dart';
 import '../widgets/holdings_list_card.dart';
 import '../widgets/portfolio_summary_card.dart';
@@ -36,7 +34,6 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
 
   int _selectedChartIndex =
       0; // 0: Portfolio (default), 1: Assets, 2: Liabilities
-  int _touchedIndex = -1;
 
   static const List<Color> _chartPalette = [
     AppColors.brandPrimary,
@@ -50,6 +47,19 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     Color(0xFF14B8A6),
     Color(0xFFE11D48),
   ];
+
+  static const List<Color> _liabilityPalette = [
+    Color(0xFFEF4444),
+    Color(0xFFF97316),
+    Color(0xFFEC4899),
+    Color(0xFFB91C1C),
+    Color(0xFFFB7185),
+    Color(0xFFC2410C),
+  ];
+
+  Color _assetColor(int i) => _chartPalette[i % _chartPalette.length];
+  Color _liabilityColor(int i) =>
+      _liabilityPalette[i % _liabilityPalette.length];
 
   @override
   void initState() {
@@ -330,6 +340,9 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
           HoldingsListCard(
             assets: activeAssets,
             liabilities: activeLiabilities,
+            // Portfolio shows both lists; Assets / Liabilities only their own.
+            showAssets: _selectedChartIndex != 2,
+            showLiabilities: _selectedChartIndex != 1,
             onTap: (groupValue, {required isLiability}) {
               if (isLiability) {
                 ref.read(liabilitiesActiveCategoryProvider.notifier).state =
@@ -357,6 +370,9 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     required int totalAssetsPaise,
     required int totalLiabilitiesPaise,
   }) {
+    final assetRows = _bySlice(activeAssets);
+    final liabilityRows = _bySlice(activeLiabilities,
+        groups: liabilityGroups, own: const {'loans'});
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -394,19 +410,24 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
         ),
         const SizedBox(height: AppSpacing.sm),
         if (_selectedChartIndex == 0)
-          _buildAssetAllocationCard(
-            context: context,
+          _buildAllocationCard(
             isDark: isDark,
-            activeAssets: activeAssets,
-            categoriesMap: categoriesMap,
-            totalValuationPaise: totalAssetsPaise,
+            title: 'Assets and Liabilities',
+            emptyTitle: 'No Data Yet',
+            entries: [...assetRows, ...liabilityRows],
+            colors: [
+              for (var i = 0; i < assetRows.length; i++) _assetColor(i),
+              for (var i = 0; i < liabilityRows.length; i++) _liabilityColor(i),
+            ],
+            total: totalAssetsPaise + totalLiabilitiesPaise,
+            showKey: true,
           )
         else if (_selectedChartIndex == 1)
           _buildAllocationCard(
             isDark: isDark,
             title: 'Assets',
             emptyTitle: 'No Assets Yet',
-            entries: _bySlice(activeAssets),
+            entries: assetRows,
             total: totalAssetsPaise,
           )
         else
@@ -414,8 +435,10 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
             isDark: isDark,
             title: 'Liabilities',
             emptyTitle: 'No Liabilities',
-            entries: _bySlice(activeLiabilities,
-                groups: liabilityGroups, own: const {'loans'}),
+            entries: liabilityRows,
+            colors: [
+              for (var i = 0; i < liabilityRows.length; i++) _liabilityColor(i)
+            ],
             total: totalLiabilitiesPaise,
           ),
       ],
@@ -477,6 +500,8 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     required String emptyTitle,
     required List<MapEntry<String, int>> entries,
     required int total,
+    List<Color>? colors,
+    bool showKey = false,
   }) {
     if (entries.isEmpty || total <= 0) {
       return FinCard(
@@ -487,7 +512,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
         ),
       );
     }
-    Color color(int i) => _chartPalette[i % _chartPalette.length];
+    Color color(int i) => colors?[i] ?? _assetColor(i);
     return FinCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -495,6 +520,21 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
           Text(title,
               style: AppTypography.titleMedium
                   .copyWith(fontWeight: FontWeight.w700, fontSize: 14)),
+          if (showKey)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Row(children: [
+                for (final (c, t) in [
+                  (_assetColor(0), 'Assets'),
+                  (_liabilityColor(0), 'Liabilities'),
+                ]) ...[
+                  Icon(Icons.circle, size: 8, color: c),
+                  const SizedBox(width: 4),
+                  Text(t, style: AppTypography.labelSmall),
+                  const SizedBox(width: 12),
+                ],
+              ]),
+            ),
           const SizedBox(height: AppSpacing.md),
           SizedBox(
             height: 190,
@@ -571,183 +611,6 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  /// 3. Portfolio Asset Allocation Donut Chart Card
-  Widget _buildAssetAllocationCard({
-    required BuildContext context,
-    required bool isDark,
-    required List<FinancialItem> activeAssets,
-    required Map<int, String> categoriesMap,
-    required int totalValuationPaise,
-  }) {
-    if (activeAssets.isEmpty || totalValuationPaise <= 0) {
-      return FinCard(
-        child: EmptyStateView(
-          icon: Icons.pie_chart_outline_rounded,
-          title: 'No Asset Allocation Data',
-          description:
-              'Add mutual fund schemes or assets to view the category breakdown.',
-          actionLabel: 'Search Mutual Funds',
-          onAction: () => _openSearch(context),
-        ),
-      );
-    }
-
-    // Group valuation by canonical category
-    final Map<String, int> categoryTotals = {};
-    for (final item in activeAssets) {
-      final rawName = categoriesMap[item.categoryId] ?? item.subType;
-      final canonical = FinancialCategoryConstants.normalizeCategoryName(
-        rawName,
-        subType: item.subType,
-      );
-      categoryTotals[canonical] =
-          (categoryTotals[canonical] ?? 0) + item.currentValuationPaise;
-    }
-
-    // Sort categories descending by valuation
-    final sortedCategories = categoryTotals.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-
-    final List<PieChartSectionData> chartSections = [];
-    for (int i = 0; i < sortedCategories.length; i++) {
-      final entry = sortedCategories[i];
-      final isTouched = i == _touchedIndex;
-      final color = _chartPalette[i % _chartPalette.length];
-      final percentage = (entry.value / totalValuationPaise) * 100;
-
-      chartSections.add(
-        PieChartSectionData(
-          color: color,
-          value: entry.value.toDouble(),
-          title: percentage >= 8 ? '${percentage.toStringAsFixed(0)}%' : '',
-          radius: isTouched ? 42 : 36,
-          titleStyle: const TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-          ),
-        ),
-      );
-    }
-
-    return FinCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Asset Category Allocation',
-            style: AppTypography.titleMedium.copyWith(
-              fontWeight: FontWeight.w700,
-              fontSize: 14,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          SizedBox(
-            height: 190,
-            child: Row(
-              children: [
-                Expanded(
-                  flex: 5,
-                  child: PieChart(
-                    PieChartData(
-                      pieTouchData: PieTouchData(
-                        touchCallback: (FlTouchEvent event, pieTouchResponse) {
-                          setState(() {
-                            if (!event.isInterestedForInteractions ||
-                                pieTouchResponse == null ||
-                                pieTouchResponse.touchedSection == null) {
-                              _touchedIndex = -1;
-                              return;
-                            }
-                            _touchedIndex = pieTouchResponse
-                                .touchedSection!.touchedSectionIndex;
-                          });
-                        },
-                      ),
-                      sections: chartSections,
-                      centerSpaceRadius: 36,
-                      sectionsSpace: 2,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  flex: 6,
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    itemCount: sortedCategories.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 8),
-                    itemBuilder: (context, i) {
-                      final entry = sortedCategories[i];
-                      final color = _chartPalette[i % _chartPalette.length];
-                      final pct = (entry.value / totalValuationPaise) * 100;
-
-                      return Row(
-                        children: [
-                          Container(
-                            width: 10,
-                            height: 10,
-                            decoration: BoxDecoration(
-                              color: color,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              entry.key,
-                              style: AppTypography.bodySmall.copyWith(
-                                fontWeight: FontWeight.w500,
-                                fontSize: 12,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                CurrencyFormatter.formatPaise(entry.value),
-                                style: AppTypography.bodySmall.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 12,
-                                ),
-                              ),
-                              Text(
-                                '${pct.toStringAsFixed(1)}%',
-                                style: AppTypography.labelSmall.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: isDark
-                                      ? AppColors.darkTextMuted
-                                      : AppColors.lightTextMuted,
-                                  fontSize: 10,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _openSearch(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const MutualFundSearchScreen(),
       ),
     );
   }

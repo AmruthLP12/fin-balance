@@ -7,18 +7,22 @@ import '../../../core/widgets/fin_card.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../database/app_database.dart';
 
-/// Category breakdown of the profile's active assets and liabilities. Every category is listed, even when
+/// Category breakdown of the profile's active assets and liabilities (either list can be hidden). Every category is listed, even when
 /// empty, so gaps are visible. Rows are tappable and report their group value.
 class HoldingsListCard extends StatelessWidget {
   final List<FinancialItem> assets;
   final List<FinancialItem> liabilities;
   final void Function(String groupValue, {required bool isLiability}) onTap;
+  final bool showAssets;
+  final bool showLiabilities;
 
   const HoldingsListCard({
     super.key,
     required this.assets,
     required this.liabilities,
     required this.onTap,
+    this.showAssets = true,
+    this.showLiabilities = true,
   });
 
   @override
@@ -105,10 +109,12 @@ class HoldingsListCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        section('Assets', assets, AppColors.asset, false, assetGroups),
-        const SizedBox(height: 16),
-        section('Liabilities', liabilities, AppColors.liability, true,
-            liabilityGroups),
+        if (showAssets)
+          section('Assets', assets, AppColors.asset, false, assetGroups),
+        if (showAssets && showLiabilities) const SizedBox(height: 16),
+        if (showLiabilities)
+          section('Liabilities', liabilities, AppColors.liability, true,
+              liabilityGroups),
       ],
     );
   }
