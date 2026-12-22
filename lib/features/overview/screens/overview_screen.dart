@@ -35,7 +35,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
       : CurrencyFormatter.formatPaiseCompact(paise);
 
   int _selectedChartIndex =
-      0; // 0: Assets & Liabilities (Default), 1: Portfolio Assets, 2: Assets, 3: Liabilities
+      0; // 0: Portfolio (default), 1: Assets, 2: Liabilities
   int _touchedIndex = -1;
 
   static const List<Color> _chartPalette = [
@@ -60,16 +60,15 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
   Future<void> _loadSelectedChartPreference() async {
     try {
       final db = ref.read(databaseProvider);
-      final saved =
-          await db.appSettingsDao.getSetting('dashboard_selected_chart');
+      final saved = await db.appSettingsDao.getSetting('dashboard_chart_tab');
       if (saved != null && mounted) {
         final parsed = int.tryParse(saved);
-        if (parsed != null && parsed >= 0 && parsed <= 3) {
+        if (parsed != null && parsed >= 0 && parsed <= 2) {
           setState(() => _selectedChartIndex = parsed);
         }
       }
     } catch (_) {
-      // Default to 0 (Assets & Liabilities)
+      // Default to 0 (Portfolio)
     }
   }
 
@@ -78,7 +77,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     try {
       final db = ref.read(databaseProvider);
       await db.appSettingsDao
-          .setSetting('dashboard_selected_chart', index.toString());
+          .setSetting('dashboard_chart_tab', index.toString());
     } catch (_) {}
   }
 
@@ -378,16 +377,10 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _buildSegmentPill(
-                  label: 'Assets & Liabilities',
-                  isSelected: _selectedChartIndex == 0,
-                  isDark: isDark,
-                  onTap: () => _onChartSelected(0),
-                ),
                 for (final (i, label) in const [
-                  (1, 'Portfolio Assets'),
-                  (2, 'Assets'),
-                  (3, 'Liabilities'),
+                  (0, 'Portfolio'),
+                  (1, 'Assets'),
+                  (2, 'Liabilities'),
                 ])
                   _buildSegmentPill(
                     label: label,
@@ -401,16 +394,6 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
         ),
         const SizedBox(height: AppSpacing.sm),
         if (_selectedChartIndex == 0)
-          _buildUnifiedAssetLiabilityChartCard(
-            context: context,
-            isDark: isDark,
-            activeAssets: activeAssets,
-            activeLiabilities: activeLiabilities,
-            categoriesMap: categoriesMap,
-            totalAssetsPaise: totalAssetsPaise,
-            totalLiabilitiesPaise: totalLiabilitiesPaise,
-          )
-        else if (_selectedChartIndex == 1)
           _buildAssetAllocationCard(
             context: context,
             isDark: isDark,
@@ -418,7 +401,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
             categoriesMap: categoriesMap,
             totalValuationPaise: totalAssetsPaise,
           )
-        else if (_selectedChartIndex == 2)
+        else if (_selectedChartIndex == 1)
           _buildAllocationCard(
             isDark: isDark,
             title: 'Assets',
@@ -463,98 +446,6 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
                 ? Colors.white
                 : (isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted),
           ),
-        ),
-      ),
-    );
-  }
-
-  /// 1. Total assets vs total liabilities.
-  Widget _buildUnifiedAssetLiabilityChartCard({
-    required BuildContext context,
-    required bool isDark,
-    required List<FinancialItem> activeAssets,
-    required List<FinancialItem> activeLiabilities,
-    required Map<int, String> categoriesMap,
-    required int totalAssetsPaise,
-    required int totalLiabilitiesPaise,
-  }) {
-    final grand = totalAssetsPaise + totalLiabilitiesPaise;
-    if (grand <= 0) {
-      return FinCard(
-        child: EmptyStateView(
-          icon: Icons.pie_chart_outline_rounded,
-          title: 'No Data Yet',
-          description:
-              'Add mutual fund schemes or assets to compare assets and liabilities.',
-          actionLabel: 'Search Mutual Funds',
-          onAction: () => _openSearch(context),
-        ),
-      );
-    }
-    final rows = [
-      ('Total Assets', totalAssetsPaise, AppColors.asset),
-      ('Total Liabilities', totalLiabilitiesPaise, AppColors.liability),
-    ];
-    return FinCard(
-      child: SizedBox(
-        height: 150,
-        child: Row(
-          children: [
-            Expanded(
-              flex: 4,
-              child: PieChart(
-                PieChartData(
-                  sections: [
-                    for (final r in rows)
-                      if (r.$2 > 0)
-                        PieChartSectionData(
-                          color: r.$3,
-                          value: r.$2.toDouble(),
-                          title: '${(r.$2 / grand * 100).toStringAsFixed(0)}%',
-                          radius: 36,
-                          titleStyle: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white),
-                        ),
-                  ],
-                  centerSpaceRadius: 30,
-                  sectionsSpace: 2,
-                ),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              flex: 6,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final r in rows)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Row(
-                        children: [
-                          Container(
-                              width: 10,
-                              height: 10,
-                              decoration: BoxDecoration(
-                                  color: r.$3, shape: BoxShape.circle)),
-                          const SizedBox(width: 8),
-                          Expanded(
-                              child: Text(r.$1,
-                                  style: AppTypography.bodySmall
-                                      .copyWith(fontWeight: FontWeight.w500))),
-                          Text(_money(r.$2),
-                              style: AppTypography.bodySmall.copyWith(
-                                  fontWeight: FontWeight.w700, color: r.$3)),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
         ),
       ),
     );

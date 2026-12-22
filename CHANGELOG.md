@@ -5,6 +5,12 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.44.4] - 2026-12-22
+
+### Changed
+
+- **Overview charts.** The "Assets & Liabilities" tab is removed, and "Portfolio Assets" is now just **Portfolio**. The tabs are Portfolio (default), Assets and Liabilities.
+
 ## [0.44.3] - 2026-12-22
 
 ### Changed

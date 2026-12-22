@@ -28,7 +28,7 @@ void main() {
 
   group('Category Charts & Distribution Tests', () {
     testWidgets(
-        'Overview renders 3 switchable charts with Assets & Liabilities by Category as default',
+        'Overview renders 3 switchable charts with Portfolio as default',
         (tester) async {
       await tester.binding.setSurfaceSize(const Size(500, 1000));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -104,29 +104,18 @@ void main() {
 
       // Verify section header and the 3 segment options
       expect(find.text('Distribution & Analytics'), findsOneWidget);
-      expect(find.text('Assets & Liabilities'), findsOneWidget);
+      expect(find.text('Assets & Liabilities'), findsNothing);
       expect(find.text('Cash Flow'), findsNothing);
-      expect(find.text('Portfolio Assets'), findsOneWidget);
+      expect(find.text('Portfolio'), findsOneWidget);
       expect(find.text('Liabilities'), findsWidgets);
 
-      // 1. Verify Default Chart is 'Assets & Liabilities by Category'
-      expect(find.byType(PieChart), findsOneWidget);
-      expect(find.text('Total Assets'), findsWidgets);
-
-      // 3. Switch to 'Portfolio Assets' chart
-      await tester.tap(find.text('Portfolio Assets'));
-      await tester.pumpAndSettle();
+      // Default chart is Portfolio (asset category allocation)
       expect(find.text('Asset Category Allocation'), findsOneWidget);
       expect(find.text('60.0%'), findsOneWidget);
       expect(find.text('40.0%'), findsOneWidget);
 
-      // Assets chart: one slice per type
+      // Assets chart: one slice per holding
       await tester.tap(find.text('Assets').first);
-      await tester.pumpAndSettle();
-      expect(find.byType(PieChart), findsOneWidget);
-
-      // 4. Switch back to 'Assets & Liabilities'
-      await tester.tap(find.text('Assets & Liabilities'));
       await tester.pumpAndSettle();
       expect(find.byType(PieChart), findsOneWidget);
 
