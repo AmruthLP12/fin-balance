@@ -32,6 +32,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
       ? CurrencyFormatter.formatPaise(paise)
       : CurrencyFormatter.formatPaiseCompact(paise);
 
+  int _touchedIndex = -1;
   int _selectedChartIndex =
       0; // 0: Portfolio (default), 1: Assets, 2: Liabilities
 
@@ -83,7 +84,10 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
   }
 
   Future<void> _onChartSelected(int index) async {
-    setState(() => _selectedChartIndex = index);
+    setState(() {
+      _selectedChartIndex = index;
+      _touchedIndex = -1;
+    });
     try {
       final db = ref.read(databaseProvider);
       await db.appSettingsDao
@@ -425,6 +429,8 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
             ],
             total: totalAssetsPaise + totalLiabilitiesPaise,
             showKey: true,
+            centerLabel: 'Net worth',
+            centerPaise: totalAssetsPaise - totalLiabilitiesPaise,
           )
         else if (_selectedChartIndex == 1)
           _buildAllocationCard(
@@ -433,6 +439,8 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
             emptyTitle: 'No Assets Yet',
             entries: assetRows,
             total: totalAssetsPaise,
+            centerLabel: 'Assets',
+            centerPaise: totalAssetsPaise,
           )
         else
           _buildAllocationCard(
@@ -444,6 +452,8 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
               for (var i = 0; i < liabilityRows.length; i++) _liabilityColor(i)
             ],
             total: totalLiabilitiesPaise,
+            centerLabel: 'Liabilities',
+            centerPaise: totalLiabilitiesPaise,
           ),
       ],
     );
@@ -522,6 +532,8 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     required String emptyTitle,
     required List<MapEntry<String, int>> entries,
     required int total,
+    required String centerLabel,
+    required int centerPaise,
     List<Color>? colors,
     bool showKey = false,
   }) {
@@ -564,26 +576,79 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
               children: [
                 Expanded(
                   flex: 5,
-                  child: PieChart(
-                    PieChartData(
-                      sections: [
-                        for (var i = 0; i < entries.length; i++)
-                          PieChartSectionData(
-                            color: color(i),
-                            value: entries[i].value.toDouble(),
-                            title: entries[i].value / total >= 0.08
-                                ? '${(entries[i].value / total * 100).toStringAsFixed(0)}%'
-                                : '',
-                            radius: 36,
-                            titleStyle: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      // Soft shadow under the ring.
+                      Container(
+                        width: 148,
+                        height: 148,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black
+                                  .withValues(alpha: isDark ? 0.55 : 0.25),
+                              blurRadius: 14,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                      ),
+                      PieChart(
+                        PieChartData(
+                          pieTouchData: PieTouchData(
+                            touchCallback: (event, response) {
+                              final i = response
+                                      ?.touchedSection?.touchedSectionIndex ??
+                                  -1;
+                              final next =
+                                  event.isInterestedForInteractions ? i : -1;
+                              if (next != _touchedIndex) {
+                                setState(() => _touchedIndex = next);
+                              }
+                            },
                           ),
-                      ],
-                      centerSpaceRadius: 36,
-                      sectionsSpace: 2,
-                    ),
+                          sections: [
+                            for (var i = 0; i < entries.length; i++)
+                              PieChartSectionData(
+                                color: color(i),
+                                value: entries[i].value.toDouble(),
+                                title: entries[i].value / total >= 0.08
+                                    ? '${(entries[i].value / total * 100).toStringAsFixed(0)}%'
+                                    : '',
+                                radius: i == _touchedIndex ? 42 : 34,
+                                titleStyle: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white),
+                              ),
+                          ],
+                          centerSpaceRadius: 40,
+                          sectionsSpace: 2,
+                        ),
+                      ),
+                      SizedBox(
+                        width: 66,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(centerLabel,
+                                style: AppTypography.labelSmall.copyWith(
+                                    fontSize: 10,
+                                    color: isDark
+                                        ? AppColors.darkTextMuted
+                                        : AppColors.lightTextMuted)),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(_money(centerPaise),
+                                  style: AppTypography.bodyMedium
+                                      .copyWith(fontWeight: FontWeight.w700)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(width: AppSpacing.md),
