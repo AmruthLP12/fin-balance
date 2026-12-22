@@ -373,6 +373,9 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     final assetRows = _bySlice(activeAssets);
     final liabilityRows = _bySlice(activeLiabilities,
         groups: liabilityGroups, own: const {'loans'});
+    final portfolioAssets = _byType(activeAssets);
+    final portfolioLiabilities = _byType(activeLiabilities,
+        groups: liabilityGroups, perType: const {'loans'});
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -414,10 +417,11 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
             isDark: isDark,
             title: 'Assets and Liabilities',
             emptyTitle: 'No Data Yet',
-            entries: [...assetRows, ...liabilityRows],
+            entries: [...portfolioAssets, ...portfolioLiabilities],
             colors: [
-              for (var i = 0; i < assetRows.length; i++) _assetColor(i),
-              for (var i = 0; i < liabilityRows.length; i++) _liabilityColor(i),
+              for (var i = 0; i < portfolioAssets.length; i++) _assetColor(i),
+              for (var i = 0; i < portfolioLiabilities.length; i++)
+                _liabilityColor(i),
             ],
             total: totalAssetsPaise + totalLiabilitiesPaise,
             showKey: true,
@@ -491,6 +495,24 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     }
     return [...rows, ...totals.entries]
       ..sort((a, b) => b.value.compareTo(a.value));
+  }
+
+  /// Grouped view for the Portfolio chart: Mutual Funds and Stocks as one
+  /// total each, deposits and loans one slice per type (FD, RD, Home Loan...),
+  /// everything else one total per group (Other Assets, Other Borrowings).
+  List<MapEntry<String, int>> _byType(List<FinancialItem> items,
+      {List<CategoryGroup> groups = assetGroups,
+      Set<String> perType = const {'other_deposit'}}) {
+    final totals = <String, int>{};
+    for (final i in items) {
+      final g = groupOf(i.subType, groups);
+      final label =
+          perType.contains(g.value) && g.children.any((c) => c.$1 == i.subType)
+              ? categoryLabel(i.subType)
+              : g.label;
+      totals[label] = (totals[label] ?? 0) + i.currentValuationPaise;
+    }
+    return totals.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
   }
 
   /// Donut plus legend for a list of (label, amount) rows.

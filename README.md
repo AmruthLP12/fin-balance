@@ -2,9 +2,9 @@
 
 > **FinBalance** is an offline-first, multi-profile personal finance and net worth management application for Android and Web, built with Flutter and SQLite (Drift).
 
-### Current Release Focus (0.44.5)
+### Current Release Focus (0.44.6)
 
-- Overview Portfolio chart: one donut combining every asset slice and every liability slice.
+- Overview Portfolio chart: one donut combining assets and liabilities by type (all MFs in one, each deposit / loan type, Other Assets and Other Borrowings as totals).
 - Overview: the list under the chart follows the selected tab (Assets only, Liabilities only, or both on Portfolio).
 
 ### Earlier in 0.44.4
