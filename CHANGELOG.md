@@ -5,6 +5,18 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.45.0] - 2026-12-22
+
+### Added
+
+- **Stocks & ETFs.** The Stocks tab now works like Mutual Funds:
+  - **Search** NSE stocks and ETFs by symbol or name (the search icon or the + button on the Stocks tab).
+  - **Buy and sell** with date, quantity, price per share and charges. The price is filled in from the close on that date (or the last trading day before it) and can be changed. Trades can be edited or deleted.
+  - **Holding page:** current price and today's change, quantity, average price, invested, current value, profit / loss and IRR, plus the list of trades.
+  - **Prices** come from the FinBalance price service (NSE end-of-day closes, not live) and refresh with the NAVs. Holdings keep their last value offline. Stocks count in the Overview charts, lists and today's change like mutual funds.
+  - Needs a build with the price service set (`PRICES_API_URL`, `PRICES_API_KEY`), as for NPS. Prices are not adjusted for splits and bonuses.
+- Privacy policy: states that stock symbols and dates are sent to the price service.
+
 ## [0.44.7] - 2026-12-22
 
 ### Changed

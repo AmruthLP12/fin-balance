@@ -53,6 +53,7 @@ class CategoriesDao extends DatabaseAccessor<AppDatabase>
   /// The ledger category each kind of holding belongs to.
   static const _categoryBySubType = {
     'mutual_fund': 'Mutual Funds & SIPs',
+    'stock': 'Stocks & ETFs',
     'fixed_deposit': 'Fixed & Recurring Deposits',
     'recurring_deposit': 'Fixed & Recurring Deposits',
     'nsc': 'Fixed & Recurring Deposits',

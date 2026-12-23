@@ -63,7 +63,9 @@ class HoldingCard extends ConsumerWidget {
       valuationDate: scheme?.latestNavDate,
     );
 
-    final subtitle = scheme?.fundHouse ?? _formatSubType(item.subType);
+    final subtitle = item.subType == 'stock'
+        ? '${item.externalCode ?? ''} · ${item.unitCountMicroUnits ~/ 1000000} shares'
+        : scheme?.fundHouse ?? _formatSubType(item.subType);
     final linkedSips =
         ref.watch(sipsByHoldingProvider(item.id)).value ?? const <SipPlan>[];
     final now = DateTime.now();

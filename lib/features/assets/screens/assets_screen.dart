@@ -21,6 +21,8 @@ import '../../../database/app_database.dart';
 import '../../profile/widgets/profile_menu_button.dart';
 import '../widgets/holding_card.dart';
 import 'mutual_fund_search_screen.dart';
+import 'stock_details_screen.dart';
+import 'stock_search_screen.dart';
 import 'sip_details_screen.dart';
 import 'deposit_details_screen.dart';
 import '../../savings/savings_details_screen.dart';
@@ -92,12 +94,15 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
           ),
         ),
         actions: [
-          // The search is for mutual funds only.
+          // The search is for mutual funds and stocks.
           if (_selectedCategoryFilter == 'mutual_fund' ||
+              _selectedCategoryFilter == 'stock' ||
               _selectedCategoryFilter == 'all')
             IconButton(
               icon: const Icon(Icons.search_rounded),
-              tooltip: 'Search & Add Mutual Funds',
+              tooltip: _selectedCategoryFilter == 'stock'
+                  ? 'Search & Add Stocks'
+                  : 'Search & Add Mutual Funds',
               onPressed: () => _openSearchScreen(context),
             ),
           const ProfileMenuButton(radius: 16),
@@ -397,10 +402,12 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
                           ? (_depositAdd == null
                               ? null
                               : '+ ${_depositAdd!.label}')
-                          : _selectedCategoryFilter == 'mutual_fund' ||
-                                  _selectedCategoryFilter == 'all'
-                              ? 'Search Schemes'
-                              : null,
+                          : _selectedCategoryFilter == 'stock'
+                              ? 'Search Stocks'
+                              : _selectedCategoryFilter == 'mutual_fund' ||
+                                      _selectedCategoryFilter == 'all'
+                                  ? 'Search Schemes'
+                                  : null,
                   onActionTap: () => _selectedCategoryFilter == 'money_lent' ||
                           _selectedCategoryFilter == 'other_asset'
                       ? PersonalDebtForm.show(context, lent: true)
@@ -451,6 +458,9 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
       onTap: () {
         if (item.subType == 'other_asset') {
           PersonalDebtForm.show(context, lent: true, item: item);
+        } else if (item.subType == 'stock') {
+          Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => StockDetailsScreen(holding: item)));
         } else if (item.subType == 'nps') {
           Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => NpsDetailsScreen(itemId: item.id)));
@@ -816,11 +826,11 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
   }) {
     switch (category) {
       case 'stock':
-        return EmptyStateView(
+        return const EmptyStateView(
           icon: Icons.trending_up_rounded,
           title: 'No Stocks or ETFs Added',
           description:
-              'Equity holdings for $profileName will be tracked here. Stock portfolio management is planned for upcoming milestones.',
+              'Search for a stock or ETF by symbol or name and add your buys. Prices are end-of-day closes.',
         );
       case 'other_deposit':
         if (_subFilter != 'all' && !depositChipsBuilt.contains(_subFilter)) {
@@ -880,7 +890,9 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
   void _openSearchScreen(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => const MutualFundSearchScreen(),
+        builder: (_) => _selectedCategoryFilter == 'stock'
+            ? const StockSearchScreen()
+            : const MutualFundSearchScreen(),
       ),
     );
   }

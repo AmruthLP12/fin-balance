@@ -9,6 +9,7 @@ import '../../../core/widgets/finbalance_logo.dart';
 import '../../activity/screens/activity_screen.dart';
 import '../../assets/screens/assets_screen.dart';
 import '../../assets/screens/mutual_fund_search_screen.dart';
+import '../../assets/screens/stock_search_screen.dart';
 import '../../assets/deposit_add_actions.dart';
 import '../../liabilities/screens/liabilities_screen.dart';
 import '../../liabilities/widgets/add_liability_dialog.dart';
@@ -266,7 +267,7 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
           child: const Icon(Icons.add_rounded, size: 28),
         );
       }
-      if (tab != 'mutual_fund' && tab != 'all') return null;
+      if (tab != 'mutual_fund' && tab != 'all' && tab != 'stock') return null;
     }
 
     final String tooltip =
@@ -281,7 +282,10 @@ class _MainScaffoldState extends ConsumerState<MainScaffold> {
         Navigator.push(
           context,
           MaterialPageRoute<void>(
-            builder: (_) => const MutualFundSearchScreen(),
+            builder: (_) => _currentIndex == 1 &&
+                    ref.read(assetsActiveCategoryProvider) == 'stock'
+                ? const StockSearchScreen()
+                : const MutualFundSearchScreen(),
           ),
         );
       },

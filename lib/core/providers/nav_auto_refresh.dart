@@ -7,6 +7,7 @@ import '../../data/assets/recurring_deposit_service.dart';
 import '../../features/nps/nps_providers.dart';
 import 'database_provider.dart';
 import 'nav_providers.dart';
+import 'stock_providers.dart';
 
 /// Human readable outcome of the last automatic NAV refresh (shown in Settings).
 final navAutoRefreshStatusProvider = StateProvider<String?>((ref) => null);
@@ -119,6 +120,11 @@ class _NavAutoRefreshState extends ConsumerState<NavAutoRefresh>
         }
       } catch (e) {
         debugPrint('NPS NAV refresh failed: $e');
+      }
+      try {
+        await ref.read(stockSyncServiceProvider).refresh();
+      } catch (e) {
+        debugPrint('Stock price refresh failed: $e');
       }
       final now = DateTime.now();
       if (summary.offline ||

@@ -756,6 +756,24 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
     return type == 'dividend_reinvestment' ? 0 : amountPaise;
   }
 
+  /// Latest known price of a holding: a mutual fund's latest NAV, or a stock's
+  /// latest close. 0 when none is known yet.
+  Future<int> _latestPriceMicro(FinancialItem holding) async {
+    if (holding.subType == 'stock') {
+      final row = await (select(db.valuationHistory)
+            ..where((t) => t.financialItemId.equals(holding.id))
+            ..orderBy([(t) => OrderingTerm.desc(t.valuationDate)])
+            ..limit(1))
+          .getSingleOrNull();
+      return row?.unitPriceMicroPaise ?? 0;
+    }
+    final scheme = int.tryParse(holding.externalCode ?? '');
+    if (scheme == null) return 0;
+    return (await db.mutualFundDao.getSchemeByCode(scheme))
+            ?.latestNavMicroPaise ??
+        0;
+  }
+
   /// Edits a mutual fund transaction (any type, SIP or not) and re-applies its
   /// effect to the holding. Buys and reinvestments move cost and units by the
   /// change; a sale keeps the average cost per unit, so it only moves units.
@@ -828,12 +846,7 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
       ));
 
       // Same valuation rule as a new transaction: latest NAV, else cost.
-      final scheme = int.tryParse(holding.externalCode ?? '');
-      final nav = scheme == null
-          ? 0
-          : (await db.mutualFundDao.getSchemeByCode(scheme))
-                  ?.latestNavMicroPaise ??
-              0;
+      final nav = await _latestPriceMicro(holding);
       await db.financialItemsDao.updateItem(holding.copyWith(
         unitCountMicroUnits: units,
         initialValuePaise: invested,
@@ -892,12 +905,7 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
 
       await deleteTransaction(transactionId);
 
-      final scheme = int.tryParse(holding.externalCode ?? '');
-      final nav = scheme == null
-          ? 0
-          : (await db.mutualFundDao.getSchemeByCode(scheme))
-                  ?.latestNavMicroPaise ??
-              0;
+      final nav = await _latestPriceMicro(holding);
       await db.financialItemsDao.updateItem(holding.copyWith(
         unitCountMicroUnits: units,
         initialValuePaise: invested,
@@ -1014,16 +1022,8 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
       }
 
       // Recalculate valuation
-      int latestNav = unitPriceMicroPaise ?? 0;
-      final schemeCode = int.tryParse(holding.externalCode ?? '');
-      if (schemeCode != null && schemeCode > 0) {
-        final scheme = await db.mutualFundDao.getSchemeByCode(schemeCode);
-        if (scheme != null &&
-            scheme.latestNavMicroPaise != null &&
-            scheme.latestNavMicroPaise! > 0) {
-          latestNav = scheme.latestNavMicroPaise!;
-        }
-      }
+      final known = await _latestPriceMicro(holding);
+      final latestNav = known > 0 ? known : unitPriceMicroPaise ?? 0;
 
       // No known NAV -> value at cost basis rather than inventing a price.
       final newValuation = latestNav > 0

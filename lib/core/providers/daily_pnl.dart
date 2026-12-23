@@ -3,13 +3,53 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../database/app_database.dart';
 import 'database_provider.dart';
 
-/// Today's change (paise) across mutual fund holdings: units held times the
-/// difference between each scheme's latest and previous NAV. Null when no
-/// holding has two NAVs on record yet.
+/// Today's change (paise) across mutual fund and stock holdings: units held
+/// times the difference between the latest and previous NAV (or close). Null
+/// when no holding has two prices on record yet.
 Future<int?> dailyPnlPaise(AppDatabase db, List<FinancialItem> assets) async {
+  final fundChange = await _fundChange(db, assets);
+  final stockChange = await _stockChange(db, assets);
+  if (fundChange == null && stockChange == null) return null;
+  return (fundChange ?? 0) + (stockChange ?? 0);
+}
+
+/// Stocks: the holding's last two closes, kept in its valuation history.
+Future<int?> _stockChange(AppDatabase db, List<FinancialItem> assets) async {
+  final stocks = {
+    for (final a in assets)
+      if (a.subType == 'stock' && a.unitCountMicroUnits > 0)
+        a.id: a.unitCountMicroUnits
+  };
+  if (stocks.isEmpty) return null;
+  final rows = await db.customSelect(
+    'SELECT financial_item_id, unit_price_micro_paise, rn FROM ('
+    'SELECT financial_item_id, unit_price_micro_paise, ROW_NUMBER() OVER '
+    '(PARTITION BY financial_item_id ORDER BY valuation_date DESC) AS rn '
+    'FROM valuation_history WHERE financial_item_id IN (${stocks.keys.join(',')})'
+    ') WHERE rn <= 2',
+    readsFrom: {db.valuationHistory},
+  ).get();
+  final latest = <int, int>{}, previous = <int, int>{};
+  for (final r in rows) {
+    final id = r.read<int>('financial_item_id');
+    final price = r.read<int?>('unit_price_micro_paise');
+    if (price == null) continue;
+    (r.read<int>('rn') == 1 ? latest : previous)[id] = price;
+  }
+  int? total;
+  for (final e in stocks.entries) {
+    final l = latest[e.key], p = previous[e.key];
+    if (l == null || p == null) continue;
+    total = (total ?? 0) + (e.value * (l - p) * 100 / 1e12).round();
+  }
+  return total;
+}
+
+Future<int?> _fundChange(AppDatabase db, List<FinancialItem> assets) async {
   final units = <int, int>{}; // scheme code -> micro units
   for (final a in assets) {
-    final code = int.tryParse(a.externalCode ?? '');
+    final code =
+        a.subType == 'stock' ? null : int.tryParse(a.externalCode ?? '');
     if (code != null && a.unitCountMicroUnits > 0) {
       units[code] = (units[code] ?? 0) + a.unitCountMicroUnits;
     }
@@ -44,7 +84,8 @@ final dailyPnlProvider = StreamProvider<int?>((ref) async* {
   final assets = ref.watch(activeProfileAssetsProvider).value ?? [];
   yield await dailyPnlPaise(db, assets);
   yield* db
-      .tableUpdates(TableUpdateQuery.onTable(db.navHistory))
+      .tableUpdates(
+          TableUpdateQuery.onAllTables([db.navHistory, db.valuationHistory]))
       .asyncMap((_) => dailyPnlPaise(db, assets));
 });
 
@@ -68,7 +109,8 @@ final dailyChangeByItemProvider =
 
   yield await load();
   yield* db
-      .tableUpdates(TableUpdateQuery.onTable(db.navHistory))
+      .tableUpdates(
+          TableUpdateQuery.onAllTables([db.navHistory, db.valuationHistory]))
       .asyncMap((_) => load());
 });
 
@@ -95,6 +137,7 @@ final householdDailyPnlProvider = StreamProvider<Map<int, int?>>((ref) async* {
 
   yield await load();
   yield* db
-      .tableUpdates(TableUpdateQuery.onTable(db.navHistory))
+      .tableUpdates(
+          TableUpdateQuery.onAllTables([db.navHistory, db.valuationHistory]))
       .asyncMap((_) => load());
 });
