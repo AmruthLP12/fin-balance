@@ -2,7 +2,11 @@
 
 > **FinBalance** is an offline-first, multi-profile personal finance and net worth management application for Android and Web, built with Flutter and SQLite (Drift).
 
-### Current Release Focus (0.50.0)
+### Current Release Focus (0.51.0)
+
+- Stocks tab now has the same name filter, sort (name, cost, value, 1 day P&L %, return %) and a collapsed Sold section as mutual funds.
+
+### Earlier in 0.50.0
 
 - Settings: choose the font (System default, Sans, Serif, Monospace; all built into the phone) and the text size (Small, Normal, Large), with a Reset to default button.
 

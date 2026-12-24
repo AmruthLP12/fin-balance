@@ -5,6 +5,12 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.51.0] - 2026-12-25
+
+### Added
+
+- **Stocks list** has a name filter, sort (name, cost, value, 1 day P&L %, return %) and a Sold section behind a button, like mutual funds. Active holdings come first. The filter text clears when you change tab.
+
 ## [0.50.0] - 2026-12-25
 
 ### Added

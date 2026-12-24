@@ -259,7 +259,8 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
                     category: _selectedCategoryFilter,
                     profileName: profileName,
                   )
-                else if (_selectedCategoryFilter == 'mutual_fund')
+                else if (_selectedCategoryFilter == 'mutual_fund' ||
+                    _selectedCategoryFilter == 'stock')
                   ..._mutualFundSections(filteredItems, sips, isDark)
                 else
                   ...filteredItems.map(_holdingTile),
@@ -333,7 +334,9 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, setD) => SimpleDialog(
-          title: const Text('Sort mutual funds'),
+          title: Text(_selectedCategoryFilter == 'stock'
+              ? 'Sort stocks'
+              : 'Sort mutual funds'),
           children: [
             RadioGroup<String>(
               groupValue: by,
@@ -372,6 +375,9 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
   /// (zero-unit) funds in their own section behind a button.
   List<Widget> _mutualFundSections(
       List<FinancialItem> all, List<SipPlan> sips, bool isDark) {
+    final stocks = _selectedCategoryFilter == 'stock';
+    final what = stocks ? 'stocks' : 'funds';
+    final gone = stocks ? 'sold' : 'redeemed';
     final daily = ref.watch(dailyChangeByItemProvider).value ?? const {};
     final q = _query.trim().toLowerCase();
     final shown =
@@ -437,7 +443,7 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
             child: TextField(
               decoration: InputDecoration(
                 isDense: true,
-                hintText: 'Filter funds by name',
+                hintText: 'Filter $what by name',
                 prefixIcon: const Icon(Icons.filter_list_rounded, size: 20),
                 border: const OutlineInputBorder(),
                 suffixIcon: _query.isEmpty
@@ -468,9 +474,9 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
             style: AppTypography.labelSmall.copyWith(color: muted)),
       ),
       if (live.isEmpty && plannedItems.isEmpty && redeemed.isEmpty)
-        const Padding(
-          padding: EdgeInsets.all(AppSpacing.md),
-          child: Center(child: Text('No funds match the filter.')),
+        Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Center(child: Text('No $what match the filter.')),
         ),
       if (live.isNotEmpty || plannedItems.isNotEmpty) ...[
         header('Active', [...live, ...plannedItems]),
@@ -484,12 +490,12 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
               ? Icons.expand_less_rounded
               : Icons.expand_more_rounded),
           label: Text(
-              '${_showRedeemed ? 'Hide' : 'Show'} redeemed (${redeemed.length}) · Cost ${CurrencyFormatter.formatPaiseCompact(redeemed.fold<int>(0, (s, i) => s + i.initialValuePaise))}'),
+              '${_showRedeemed ? 'Hide' : 'Show'} $gone (${redeemed.length}) · Cost ${CurrencyFormatter.formatPaiseCompact(redeemed.fold<int>(0, (s, i) => s + i.initialValuePaise))}'),
           onPressed: () => setState(() => _showRedeemed = !_showRedeemed),
         ),
         if (_showRedeemed) ...[
           const SizedBox(height: AppSpacing.sm),
-          header('Redeemed', redeemed),
+          header(stocks ? 'Sold' : 'Redeemed', redeemed),
           ...redeemed.map(_holdingTile),
         ],
       ],
@@ -516,7 +522,9 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
     final sub = _defaultSub(category);
     ref.read(assetsActiveCategoryProvider.notifier).state = category;
     ref.read(assetsSubCategoryProvider.notifier).state = sub;
+    if (category != _selectedCategoryFilter) _queryCtl.clear();
     setState(() {
+      if (category != _selectedCategoryFilter) _query = '';
       _selectedCategoryFilter = category;
       _subFilter = sub;
     });
