@@ -117,6 +117,32 @@ void main() {
     expect(item.currentValuationPaise, 5000); // just the interest left
   });
 
+  test('money back is not added to the policy value; the heal fixes old values',
+      () async {
+    final id = await open(SavingsPlan(
+        amountPaise: 100000, first: DateTime(2026, 1, 1), frequency: 'yearly'));
+    await db.transactionsDao.recordSavingsEntry(
+        itemId: id,
+        type: 'bonus_received',
+        amountPaise: 5000,
+        date: DateTime(2026, 6, 1));
+    await db.transactionsDao.recordSavingsEntry(
+        itemId: id,
+        type: 'money_back_received',
+        amountPaise: 20000,
+        date: DateTime(2026, 7, 1));
+    var item = (await db.financialItemsDao.getItemById(id))!;
+    final paid = item.initialValuePaise;
+    expect(item.currentValuationPaise, paid + 5000); // bonus only
+
+    // a value saved by an older version, with the money back included
+    await db.financialItemsDao
+        .updateItem(item.copyWith(currentValuationPaise: paid + 25000));
+    await db.healInsuranceValue();
+    item = (await db.financialItemsDao.getItemById(id))!;
+    expect(item.currentValuationPaise, paid + 5000);
+  });
+
   group('money back', () {
     Future<int> policy(MoneyBackPlan? mb, {DateTime? validTill}) =>
         db.transactionsDao.openSavingsAccount(
@@ -154,7 +180,8 @@ void main() {
         DateTime(2035, 1, 15)
       });
       final item = (await db.financialItemsDao.getItemById(id))!;
-      expect(item.currentValuationPaise, 7500000); // refunds count as received
+      expect(item.currentValuationPaise,
+          0); // refunds are cash back: not part of the value
       expect(item.initialValuePaise, 0); // not premiums
     });
 
@@ -221,13 +248,9 @@ void main() {
       final t = (await back(id)).single;
       await db.transactionsDao.updateSavingsEntry(
           transactionId: t.id, amountPaise: 150000, date: t.transactionDate);
-      expect(
-          (await db.financialItemsDao.getItemById(id))!.currentValuationPaise,
-          150000);
+      expect((await back(id)).single.amountPaise, 150000);
       await db.transactionsDao.deleteSavingsEntry(t.id);
-      expect(
-          (await db.financialItemsDao.getItemById(id))!.currentValuationPaise,
-          0);
+      expect(await back(id), isEmpty);
     });
   });
 }

@@ -153,9 +153,19 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(npsAllocations);
         await m.createTable(npsLots);
         await _migrateRetirementCategory();
+        await healInsuranceValue();
       },
     );
   }
+
+  /// An insurance policy is worth premiums paid plus bonus. Versions before
+  /// 0.48.1 also added money back to that; set the value again from the entries
+  /// (safe to run every time).
+  Future<void> healInsuranceValue() => customStatement(
+      'UPDATE financial_items SET current_valuation_paise = initial_value_paise + '
+      '(SELECT COALESCE(SUM(amount_paise), 0) FROM transactions '
+      "WHERE financial_item_id = financial_items.id AND transaction_type IN ('interest_received', 'bonus_received')) "
+      "WHERE sub_type = 'insurance'");
 
   /// Populate core default profile, categories, and settings on fresh database creation.
   Future<void> _seedInitialData() async {

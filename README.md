@@ -2,7 +2,11 @@
 
 > **FinBalance** is an offline-first, multi-profile personal finance and net worth management application for Android and Web, built with Flutter and SQLite (Drift).
 
-### Current Release Focus (0.48.0)
+### Current Release Focus (0.48.1)
+
+- Insurance: money back received is shown on its own and no longer added to "Premiums paid + bonus" (the policy's value).
+
+### Earlier in 0.48.0
 
 - Assets summary card redone for every category (mutual funds, stocks, PPF, NPS, insurance...): Invested, Current value, Overall P&L, Today's P&L, Overall IRR in larger type; amounts in K / L / Cr from 10K with an expand button for full amounts. No summary card for NSC (like FD and RD). Each mutual fund and stock card shows Overall P&L, Today's P&L and IRR.
 

@@ -509,8 +509,9 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
       if (_savingsDepositTypes.contains(t.transactionType)) {
         deposited += t.amountPaise;
       } else if (t.transactionType == 'interest_received' ||
-          t.transactionType == 'bonus_received' ||
-          t.transactionType == 'money_back_received') {
+          t.transactionType == 'bonus_received') {
+        // Money back is cash returned to you: it is shown on its own and does
+        // not add to what the policy is worth.
         interest += t.amountPaise;
       }
     }
