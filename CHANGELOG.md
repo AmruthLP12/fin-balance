@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Assets summary card** (mutual funds, stocks, PPF, NPS, insurance and the other categories) now shows Invested, Current value, Overall P&L (with %), Today's P&L (with %) and Overall IRR, in larger type that is easier to read. Today's P&L shows for holdings that have a daily price (mutual funds, stocks) and a dash otherwise.
 - Amounts show short from ten thousand up (₹12K, ₹1.3L, ₹2.4Cr). The expand button beside the title switches to full amounts, the same switch as on the Overview.
+- **Mutual fund and stock cards** in the list now spell out **Overall P&L**, **Today's P&L** (with %) and **IRR**, next to Invested and Current value. Labels are slightly larger.
 - The summary card is no longer shown for **NSC**, as for FD and RD, which have their own details pages.
 
 ## [0.47.0] - 2026-12-24

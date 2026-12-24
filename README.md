@@ -4,7 +4,7 @@
 
 ### Current Release Focus (0.48.0)
 
-- Assets summary card redone for every category (mutual funds, stocks, PPF, NPS, insurance...): Invested, Current value, Overall P&L, Today's P&L, Overall IRR in larger type; amounts in K / L / Cr from 10K with an expand button for full amounts. No summary card for NSC (like FD and RD).
+- Assets summary card redone for every category (mutual funds, stocks, PPF, NPS, insurance...): Invested, Current value, Overall P&L, Today's P&L, Overall IRR in larger type; amounts in K / L / Cr from 10K with an expand button for full amounts. No summary card for NSC (like FD and RD). Each mutual fund and stock card shows Overall P&L, Today's P&L and IRR.
 
 ### Earlier in 0.47.0
 

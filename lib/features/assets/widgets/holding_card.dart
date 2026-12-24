@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/calculations/financial_calculator.dart';
 import '../../../core/formatting/currency_formatter.dart';
 import '../../../core/formatting/date_formatter.dart';
+import '../../../core/providers/daily_pnl.dart';
 import '../../../core/providers/database_provider.dart';
 import '../../../core/providers/nav_providers.dart';
 import '../../../core/theme/app_colors.dart';
@@ -63,6 +64,7 @@ class HoldingCard extends ConsumerWidget {
       valuationDate: scheme?.latestNavDate,
     );
 
+    final today = ref.watch(dailyChangeByItemProvider).value?[item.id];
     final subtitle = item.subType == 'stock'
         ? '${item.externalCode ?? ''} · ${item.unitCountMicroUnits ~/ 1000000} shares'
         : scheme?.fundHouse ?? _formatSubType(item.subType);
@@ -161,34 +163,92 @@ class HoldingCard extends ConsumerWidget {
             const Divider(height: 1),
             const SizedBox(height: AppSpacing.sm),
 
-            // Compact Metrics Row: Invested | Current Value | IRR / P&L
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _buildCompactMetric(
-                  label: 'INVESTED',
-                  value: CurrencyFormatter.formatPaise(investedPaise),
-                  isDark: isDark,
-                ),
-                _buildCompactMetric(
-                  label: 'CURRENT VALUE',
-                  value: CurrencyFormatter.formatPaise(currentValuationPaise),
-                  valueColor: isDark
-                      ? AppColors.darkTextPrimary
-                      : AppColors.lightTextPrimary,
-                  isDark: isDark,
-                ),
-                _buildCompactMetric(
-                  label: xirr != null ? 'IRR' : 'PROFIT / LOSS',
-                  value: xirr != null
-                      ? '${xirr.toStringAsFixed(1)}%'
-                      : '${isProfit ? '+' : ''}${CurrencyFormatter.formatPaise(profitLossPaise)}',
-                  valueColor: isProfit ? AppColors.asset : AppColors.liability,
-                  isDark: isDark,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                ),
-              ],
-            ),
+            // Compact metrics: Invested | Current Value | IRR / P&L. Funds and
+            // stocks spell out overall P&L, today's P&L and IRR.
+            if (item.subType == 'mutual_fund' || item.subType == 'stock') ...[
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _buildCompactMetric(
+                    label: 'INVESTED',
+                    value: CurrencyFormatter.formatPaise(investedPaise),
+                    isDark: isDark,
+                  ),
+                  _buildCompactMetric(
+                    label: 'CURRENT VALUE',
+                    value: CurrencyFormatter.formatPaise(currentValuationPaise),
+                    valueColor: isDark
+                        ? AppColors.darkTextPrimary
+                        : AppColors.lightTextPrimary,
+                    isDark: isDark,
+                  ),
+                  _buildCompactMetric(
+                    label: 'OVERALL P&L',
+                    value:
+                        '${isProfit ? '+' : ''}${CurrencyFormatter.formatPaise(profitLossPaise)}',
+                    valueColor:
+                        isProfit ? AppColors.asset : AppColors.liability,
+                    isDark: isDark,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _buildCompactMetric(
+                    label: "TODAY'S P&L",
+                    value: today == null
+                        ? '—'
+                        : '${today.paise >= 0 ? '+' : ''}${CurrencyFormatter.formatPaise(today.paise)} (${today.pct.toStringAsFixed(2)}%)',
+                    valueColor: today == null
+                        ? null
+                        : (today.paise >= 0
+                            ? AppColors.asset
+                            : AppColors.liability),
+                    isDark: isDark,
+                  ),
+                  _buildCompactMetric(
+                    label: 'IRR',
+                    value: xirr == null ? '—' : '${xirr.toStringAsFixed(1)}%',
+                    valueColor: xirr == null
+                        ? null
+                        : (xirr >= 0 ? AppColors.asset : AppColors.liability),
+                    isDark: isDark,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                  ),
+                ],
+              ),
+            ] else
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _buildCompactMetric(
+                    label: 'INVESTED',
+                    value: CurrencyFormatter.formatPaise(investedPaise),
+                    isDark: isDark,
+                  ),
+                  _buildCompactMetric(
+                    label: 'CURRENT VALUE',
+                    value: CurrencyFormatter.formatPaise(currentValuationPaise),
+                    valueColor: isDark
+                        ? AppColors.darkTextPrimary
+                        : AppColors.lightTextPrimary,
+                    isDark: isDark,
+                  ),
+                  _buildCompactMetric(
+                    label: xirr != null ? 'IRR' : 'PROFIT / LOSS',
+                    value: xirr != null
+                        ? '${xirr.toStringAsFixed(1)}%'
+                        : '${isProfit ? '+' : ''}${CurrencyFormatter.formatPaise(profitLossPaise)}',
+                    valueColor:
+                        isProfit ? AppColors.asset : AppColors.liability,
+                    isDark: isDark,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                  ),
+                ],
+              ),
             if (item.maturityDate != null &&
                 _datedDeposits.contains(item.subType)) ...[
               const SizedBox(height: AppSpacing.sm),
@@ -262,7 +322,7 @@ class HoldingCard extends ConsumerWidget {
                     color: isDark
                         ? AppColors.darkTextMuted
                         : AppColors.lightTextMuted,
-                    fontSize: 9,
+                    fontSize: 10,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.5,
                   ),
