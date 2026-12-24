@@ -2,7 +2,15 @@
 
 > **FinBalance** is an offline-first, multi-profile personal finance and net worth management application for Android and Web, built with Flutter and SQLite (Drift).
 
-### Current Release Focus (0.48.1)
+### Current Release Focus (0.49.1)
+
+- Overview: the Assets chart groups like Portfolio (all mutual funds as one slice, all stocks as one, deposits by type) instead of one slice per holding.
+
+### Earlier in 0.49.0
+
+- Insurance: new policy type "Term insurance". Premiums are recorded, but a term policy has no value, so it is left out of assets and the overview. The details page says "Term insurance" and shows premiums paid.
+
+### Earlier in 0.48.1
 
 - Insurance: money back received is shown on its own and no longer added to "Premiums paid + bonus" (the policy's value).
 

@@ -5,6 +5,18 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.49.1] - 2026-12-25
+
+### Changed
+
+- **Overview Assets chart** now groups like the Portfolio chart: all mutual funds as one slice, all stocks as one, deposits by type, other assets as one.
+
+## [0.49.0] - 2026-12-25
+
+### Added
+
+- **Term insurance** policy type in the Add insurance form. Premiums are still added automatically, but the policy is cover only: it is not counted in assets, net worth or the overview. The details page shows a "Term insurance" tag and the premiums paid.
+
 ## [0.48.1] - 2026-12-25
 
 ### Fixed

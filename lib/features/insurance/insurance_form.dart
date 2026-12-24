@@ -36,6 +36,7 @@ class _InsuranceFormScreenState extends ConsumerState<InsuranceFormScreen> {
   final _notes = TextEditingController();
   String _frequency = 'yearly';
   bool _moneyBack = false;
+  bool _term = false;
   final _mb = MoneyBackDraft();
   DateTime _first = DateTime.now();
   DateTime? _validTill;
@@ -120,6 +121,7 @@ class _InsuranceFormScreenState extends ConsumerState<InsuranceFormScreen> {
             frequency: _frequency,
           ),
           moneyBack: _moneyBack ? _mb.plan(_validTill!) : null,
+          term: _term,
         );
         // Premiums dated up to today are added now.
         await applyDueDepositTransactions(ref.read(databaseProvider));
@@ -257,16 +259,32 @@ class _InsuranceFormScreenState extends ConsumerState<InsuranceFormScreen> {
             ),
             if (!_editing) ...[
               const SizedBox(height: AppSpacing.md),
-              DropdownButtonFormField<bool>(
-                initialValue: _moneyBack,
+              DropdownButtonFormField<String>(
+                initialValue: _term
+                    ? 'term'
+                    : _moneyBack
+                        ? 'money'
+                        : 'normal',
                 decoration: const InputDecoration(
                     labelText: 'Policy type', border: OutlineInputBorder()),
                 items: const [
-                  DropdownMenuItem(value: false, child: Text('Normal')),
-                  DropdownMenuItem(value: true, child: Text('Money back')),
+                  DropdownMenuItem(value: 'normal', child: Text('Normal')),
+                  DropdownMenuItem(value: 'money', child: Text('Money back')),
+                  DropdownMenuItem(
+                      value: 'term', child: Text('Term insurance')),
                 ],
-                onChanged: (v) => setState(() => _moneyBack = v ?? false),
+                onChanged: (v) => setState(() {
+                  _moneyBack = v == 'money';
+                  _term = v == 'term';
+                }),
               ),
+              if (_term)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                      'Cover only: premiums are recorded but the policy has no value, so it is not counted in assets or the overview.',
+                      style: Theme.of(context).textTheme.bodySmall),
+                ),
               if (_moneyBack) ...[
                 const SizedBox(height: AppSpacing.md),
                 MoneyBackFields(draft: _mb, validTill: _validTill),

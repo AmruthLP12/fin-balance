@@ -515,9 +515,11 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
         interest += t.amountPaise;
       }
     }
+    // Term insurance has no value to own, so it stays out of assets.
+    final term = item.interestRateType == 'term';
     await db.financialItemsDao.updateItem(item.copyWith(
-      initialValuePaise: deposited,
-      currentValuationPaise: deposited + interest,
+      initialValuePaise: term ? 0 : deposited,
+      currentValuationPaise: term ? 0 : deposited + interest,
       updatedAt: DateTime.now().toUtc(),
     ));
   }
@@ -605,6 +607,7 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
     SavingsPlan? plan,
     String? policyNo,
     MoneyBackPlan? moneyBack,
+    bool term = false,
   }) async {
     return transaction(() async {
       final categoryId = await db.categoriesDao.categoryIdForSubType(subType);
@@ -619,6 +622,8 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
               Value(bank == null || bank.trim().isEmpty ? null : bank.trim()),
           startDate: Value(openedOn),
           maturityDate: Value(maturityDate),
+          // term insurance is cover only: premiums are a cost, not an asset
+          interestRateType: term ? const Value('term') : const Value.absent(),
           // an insurance policy's number
           externalCode: policyNo == null || policyNo.trim().isEmpty
               ? const Value.absent()

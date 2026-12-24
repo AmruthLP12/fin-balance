@@ -114,12 +114,13 @@ void main() {
       expect(find.text('60.0%'), findsOneWidget);
       expect(find.text('40.0%'), findsOneWidget);
 
-      // Assets chart: one slice per holding
+      // Assets chart: same grouping as Portfolio (all funds as one slice)
       await tester.tap(find.text('Assets').first);
       await tester.pumpAndSettle();
       expect(find.byType(PieChart), findsOneWidget);
-      // Assets tab: only the assets list below the chart
-      expect(find.text('Mutual Funds'), findsOneWidget);
+      // the chart legend and the assets list below both say Mutual Funds
+      expect(find.text('Mutual Funds'), findsWidgets);
+      expect(find.text('Nippon Small Cap Fund'), findsNothing);
       expect(find.text('Loans'), findsNothing);
 
       await tester.tap(find.text('Liabilities').first);

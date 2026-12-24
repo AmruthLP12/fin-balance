@@ -62,6 +62,10 @@ class SavingsDetailsScreen extends ConsumerWidget {
         .toList()
       ..sort((a, b) => b.startDate.compareTo(a.startDate));
     final insurance = item.subType == 'insurance';
+    final term = insurance && item.interestRateType == 'term';
+    final premiums = entries
+        .where((t) => t.transactionType == _depositType)
+        .fold<int>(0, (s, t) => s + t.amountPaise);
     final interest = entries
         .where((t) => t.transactionType == _interestType)
         .fold<int>(0, (s, t) => s + t.amountPaise);
@@ -109,25 +113,45 @@ class SavingsDetailsScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(insurance ? 'Premiums paid + bonus' : 'Balance',
+                if (term)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 6),
+                    child: Chip(
+                        label: Text('Term insurance'),
+                        visualDensity: VisualDensity.compact),
+                  ),
+                Text(
+                    term
+                        ? 'Premiums paid'
+                        : insurance
+                            ? 'Premiums paid + bonus'
+                            : 'Balance',
                     style: AppTypography.labelSmall),
                 const SizedBox(height: 4),
-                Text(CurrencyFormatter.formatPaise(item.currentValuationPaise),
+                Text(
+                    CurrencyFormatter.formatPaise(
+                        term ? premiums : item.currentValuationPaise),
                     style: AppTypography.headlineMedium.copyWith(
                         color: AppColors.asset, fontWeight: FontWeight.bold)),
                 const SizedBox(height: AppSpacing.sm),
-                _row(insurance ? 'Premiums paid' : 'Deposited',
-                    CurrencyFormatter.formatPaise(item.initialValuePaise)),
-                if (insurance) ...[
+                if (!term)
+                  _row(insurance ? 'Premiums paid' : 'Deposited',
+                      CurrencyFormatter.formatPaise(item.initialValuePaise)),
+                if (term)
+                  _row('Counted in assets', 'No (cover only)')
+                else if (insurance) ...[
                   _row('Bonus received so far',
                       CurrencyFormatter.formatPaise(bonus)),
                   _row('Money back received so far',
                       CurrencyFormatter.formatPaise(moneyBack)),
+                ],
+                if (insurance) ...[
                   if (item.externalCode != null)
                     _row('Policy number', item.externalCode!),
                 ],
-                _row('Interest credited so far',
-                    CurrencyFormatter.formatPaise(interest)),
+                if (!term)
+                  _row('Interest credited so far',
+                      CurrencyFormatter.formatPaise(interest)),
                 if (item.bankName != null) _row('Bank', item.bankName!),
                 if (item.startDate != null)
                   _row(insurance ? 'Started' : 'Opened',

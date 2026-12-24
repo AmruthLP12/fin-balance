@@ -374,7 +374,6 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     required int totalAssetsPaise,
     required int totalLiabilitiesPaise,
   }) {
-    final assetRows = _bySlice(activeAssets);
     final liabilityRows = _bySlice(activeLiabilities,
         groups: liabilityGroups, own: const {'loans'});
     final portfolioAssets = _byType(activeAssets);
@@ -437,7 +436,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
             isDark: isDark,
             title: 'Assets',
             emptyTitle: 'No Assets Yet',
-            entries: assetRows,
+            entries: portfolioAssets,
             total: totalAssetsPaise,
             centerLabel: 'Assets',
             centerPaise: totalAssetsPaise,
