@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../../../core/providers/text_style_provider.dart';
 import '../../../data/backup/backup_service.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../../../core/providers/nav_auto_refresh.dart';
@@ -236,6 +237,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: _showThemePicker,
+                ),
+                ListTile(
+                  leading: const Icon(Icons.text_fields_rounded),
+                  title: const Text('Font and text size',
+                      style: AppTypography.titleMedium),
+                  subtitle: Text(
+                    '${ref.watch(textStyleProvider).font} · ${ref.watch(textStyleProvider).size}',
+                    style: AppTypography.bodyMedium,
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: _showTextPicker,
                 ),
               ],
             ),
@@ -656,6 +668,62 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       case ThemeMode.dark:
         return 'Dark Theme';
     }
+  }
+
+  void _showTextPicker() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius:
+            BorderRadius.vertical(top: Radius.circular(AppSpacing.radiusLg)),
+      ),
+      builder: (_) => Consumer(builder: (context, ref, _) {
+        final cur = ref.watch(textStyleProvider);
+        final notifier = ref.read(textStyleProvider.notifier);
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Font', style: AppTypography.titleMedium),
+                const SizedBox(height: AppSpacing.sm),
+                Wrap(spacing: AppSpacing.sm, children: [
+                  for (final f in fontChoices.keys)
+                    ChoiceChip(
+                      label: Text(f),
+                      selected: cur.font == f,
+                      onSelected: (_) => notifier.set(font: f),
+                    ),
+                ]),
+                const SizedBox(height: AppSpacing.md),
+                const Text('Text size', style: AppTypography.titleMedium),
+                const SizedBox(height: AppSpacing.sm),
+                Wrap(spacing: AppSpacing.sm, children: [
+                  for (final z in sizeChoices.keys)
+                    ChoiceChip(
+                      label: Text(z),
+                      selected: cur.size == z,
+                      onSelected: (_) => notifier.set(size: z),
+                    ),
+                ]),
+                const SizedBox(height: AppSpacing.md),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    icon: const Icon(Icons.restart_alt_rounded),
+                    label: const Text('Reset to default'),
+                    onPressed: cur.isDefault ? null : notifier.reset,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      }),
+    );
   }
 
   void _showThemePicker() {
