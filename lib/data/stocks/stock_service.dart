@@ -78,6 +78,18 @@ class StockPriceClient {
     return out;
   }
 
+  /// Every close from [from] on, oldest first (the service caps one answer at
+  /// 3,000 days, about 12 years).
+  Future<List<StockClose>> history(String symbol, DateTime from) async {
+    final r = await _api!.get<List<dynamic>>('/prices/history',
+        queryParameters: {'symbol': symbol, 'from': _iso(from)});
+    return [
+      for (final m in r.data ?? const [])
+        StockClose(
+            symbol, _isoDate(m['date'] as String), (m['close'] as num).round()),
+    ];
+  }
+
   /// The close on [date], or the last trading day before it (holiday, weekend).
   /// Null when the service has nothing in the 10 days up to [date].
   Future<StockClose?> closeOnOrBefore(String symbol, DateTime date) async {

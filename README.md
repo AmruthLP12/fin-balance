@@ -2,7 +2,12 @@
 
 > **FinBalance** is an offline-first, multi-profile personal finance and net worth management application for Android and Web, built with Flutter and SQLite (Drift).
 
-### Current Release Focus (0.45.0)
+### Current Release Focus (0.46.0)
+
+- Stock page now matches the mutual fund page: Overview, Transactions and Performance History tabs (price chart and trailing returns).
+- Short and long term capital gains for both mutual funds and stocks (units held more than 365 days are long term, oldest sold first), with Units in hand and Units redeemed cards on the Overview.
+
+### Earlier in 0.45.0
 
 - Stocks & ETFs: search NSE stocks and ETFs, record buys and sells (quantity, price, charges), see average price, value, profit / loss, IRR and today's change. Prices come from the FinBalance price service (end-of-day closes) and refresh with the NAVs.
 

@@ -322,12 +322,12 @@ void main() {
       expect(find.text('TOTAL INVESTED'), findsOneWidget);
       expect(find.text('₹50,000.00'), findsWidgets);
       expect(find.text('PROFIT / LOSS'), findsOneWidget);
-      expect(find.text('+₹4,320.00'), findsOneWidget);
+      expect(find.text('+₹4,320.00'), findsWidgets);
       expect(find.text('ABSOLUTE RETURN'), findsOneWidget);
       expect(find.text('+8.64%'), findsOneWidget);
       expect(find.text('XIRR / IRR'), findsOneWidget);
       expect(find.text('Units Held'), findsOneWidget);
-      expect(find.text('1000.0000'), findsOneWidget);
+      expect(find.text('1000.0000'), findsWidgets);
       expect(find.text('Latest NAV'), findsOneWidget);
       expect(find.textContaining('₹54.3200'), findsOneWidget);
 

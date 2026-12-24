@@ -5,6 +5,18 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.46.0] - 2026-12-24
+
+### Added
+
+- **Capital gains, for mutual funds and stocks.** The Overview tab now shows **Units in hand** (cost, value, P&L, average price, units held more than a year), **Units redeemed** (cost, proceeds, P&L) and **Capital gains**: short term (held 365 days or less) and long term (more than 365 days), each with units held, unrealised gain and realised gain. Sales use the oldest units first.
+- **Stock page like the mutual fund page.** Overview, Transactions (All / Purchases / Sales, edit and delete) and Performance History (closing price chart with 1M / 3M / 6M / 1Y / ALL and trailing returns). The + button adds a trade; the menu removes the holding.
+
+### Changed
+
+- The mutual fund Overview value card is now the same card the stock page uses.
+- Gains by the oldest-units-first rule can differ slightly from the holding's average-cost P&L after a partial sale.
+
 ## [0.45.0] - 2026-12-22
 
 ### Added

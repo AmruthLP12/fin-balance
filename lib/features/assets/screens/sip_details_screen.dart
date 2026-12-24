@@ -2,7 +2,6 @@ import 'package:drift/drift.dart' as drift;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/calculations/financial_calculator.dart';
 import '../../../core/calculations/investment_lifecycle_summary.dart';
 import '../../../core/formatting/currency_formatter.dart';
 import '../../../core/scheduling/investment_schedule_service.dart';
@@ -17,6 +16,7 @@ import '../../../core/widgets/fin_card.dart';
 import '../../../core/widgets/status_badge.dart';
 import '../../../database/app_database.dart';
 import '../../../database/precision/financial_precision.dart';
+import '../widgets/holding_overview_cards.dart';
 import '../widgets/investment_lifecycle_card.dart';
 import 'add_investment_transaction_screen.dart';
 import 'add_sip_schedule_period_screen.dart';
@@ -371,25 +371,8 @@ class _SipDetailsScreenState extends ConsumerState<SipDetailsScreen>
     required List<SipSchedulePeriod> schedulePeriods,
     required List<SipInstallment> installments,
   }) {
-    final investedPaise = holding?.initialValuePaise ?? 0;
-    final currentValuationPaise = holding?.currentValuationPaise ?? 0;
     final unitsHeld =
         FinancialPrecision.microUnitsToUnits(holding?.unitCountMicroUnits ?? 0);
-
-    final pnlPaise = FinancialCalculator.calculateProfitLossPaise(
-      investedPaise: investedPaise,
-      currentValuationPaise: currentValuationPaise,
-    );
-    final absReturn = FinancialCalculator.calculateAbsoluteReturn(
-      investedPaise: investedPaise,
-      currentValuationPaise: currentValuationPaise,
-    );
-    final xirr = FinancialCalculator.calculateHoldingXirr(
-      transactions: transactions,
-      currentValuationPaise: currentValuationPaise,
-    );
-
-    final isProfit = pnlPaise >= 0;
 
     return SingleChildScrollView(
       padding: AppSpacing.scrollPadding(context, bottom: 88),
@@ -399,124 +382,13 @@ class _SipDetailsScreenState extends ConsumerState<SipDetailsScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // 1. Financial Summary Hero Card
-              FinCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'CURRENT VALUATION',
-                          style: AppTypography.labelSmall.copyWith(
-                            color: isDark
-                                ? AppColors.darkTextMuted
-                                : AppColors.lightTextMuted,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                        StatusBadge(
-                          label:
-                              '${isProfit ? '+' : ''}${CurrencyFormatter.formatPaise(pnlPaise)} (${absReturn.toStringAsFixed(2)}%)',
-                          type:
-                              isProfit ? BadgeType.asset : BadgeType.liability,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      CurrencyFormatter.formatPaise(currentValuationPaise),
-                      style: AppTypography.heroAmount.copyWith(
-                        color: isDark
-                            ? AppColors.darkTextPrimary
-                            : AppColors.lightTextPrimary,
-                      ),
-                    ),
-                    if (scheme?.latestNavDate != null) ...[
-                      const SizedBox(height: 2),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.info_outline_rounded,
-                            size: 13,
-                            color: isDark
-                                ? AppColors.darkTextMuted
-                                : AppColors.lightTextMuted,
-                          ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              'Valuation based on cached NAV of ${DateFormatter.formatDate(scheme!.latestNavDate!)}',
-                              style: AppTypography.labelSmall.copyWith(
-                                color: isDark
-                                    ? AppColors.darkTextMuted
-                                    : AppColors.lightTextMuted,
-                                fontSize: 10,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                    const SizedBox(height: AppSpacing.md),
-                    const Divider(height: 1),
-                    const SizedBox(height: AppSpacing.md),
-
-                    // 2x2 Metric Grid
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _metricCell(
-                            label: 'TOTAL INVESTED',
-                            value: CurrencyFormatter.formatPaise(investedPaise),
-                            isDark: isDark,
-                          ),
-                        ),
-                        Expanded(
-                          child: _metricCell(
-                            label: 'PROFIT / LOSS',
-                            value:
-                                '${isProfit ? '+' : ''}${CurrencyFormatter.formatPaise(pnlPaise)}',
-                            valueColor: isProfit
-                                ? AppColors.asset
-                                : AppColors.liability,
-                            isDark: isDark,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _metricCell(
-                            label: 'ABSOLUTE RETURN',
-                            value:
-                                '${absReturn >= 0 ? '+' : ''}${absReturn.toStringAsFixed(2)}%',
-                            valueColor: absReturn >= 0
-                                ? AppColors.asset
-                                : AppColors.liability,
-                            isDark: isDark,
-                          ),
-                        ),
-                        Expanded(
-                          child: _metricCell(
-                            label: 'XIRR / IRR',
-                            value: xirr != null
-                                ? '${xirr >= 0 ? '+' : ''}${xirr.toStringAsFixed(2)}% p.a.'
-                                : '—',
-                            valueColor: xirr != null && xirr >= 0
-                                ? AppColors.asset
-                                : null,
-                            isDark: isDark,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+              // 1. Value, units in hand / redeemed and capital gains (same as stocks)
+              HoldingOverviewCards(
+                holding: holding,
+                transactions: transactions,
+                valuationNote: scheme?.latestNavDate == null
+                    ? null
+                    : 'Valuation based on cached NAV of ${DateFormatter.formatDate(scheme!.latestNavDate!)}',
               ),
               const SizedBox(height: AppSpacing.md),
 
@@ -2511,35 +2383,6 @@ class _SipDetailsScreenState extends ConsumerState<SipDetailsScreen>
   // =========================================================================
   // HELPER METHODS
   // =========================================================================
-
-  Widget _metricCell({
-    required String label,
-    required String value,
-    Color? valueColor,
-    required bool isDark,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: AppTypography.labelSmall.copyWith(
-            color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted,
-            fontSize: 10,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          style: AppTypography.titleMedium.copyWith(
-            fontWeight: FontWeight.bold,
-            color: valueColor,
-          ),
-        ),
-      ],
-    );
-  }
 
   Widget _infoRow(String label, String value, bool isDark) {
     return Padding(
