@@ -784,6 +784,8 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
     int? unitsMicroUnits,
     int? unitPriceMicroPaise,
     String? notes,
+    int?
+        chargesPaise, // only a cash dividend's charges (tax deducted) can change
   }) async {
     if (amountPaise <= 0) throw ArgumentError('Amount must be above zero.');
     return transaction(() async {
@@ -833,11 +835,14 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
       units = units.clamp(0, 1 << 62).toInt();
       invested = invested.clamp(0, 1 << 62).toInt();
 
+      final charges = type == 'dividend_payout' && chargesPaise != null
+          ? chargesPaise
+          : tx.chargesPaise;
       await updateTransaction(tx.copyWith(
         transactionDate: date,
         amountPaise: amountPaise,
-        netAmountPaise:
-            Value(_netAmountFor(type, amountPaise, tx.chargesPaise)),
+        chargesPaise: charges,
+        netAmountPaise: Value(_netAmountFor(type, amountPaise, charges)),
         unitsMicroUnits: Value(unitsMicroUnits),
         unitPriceMicroPaise: Value(unitPriceMicroPaise),
         notes:

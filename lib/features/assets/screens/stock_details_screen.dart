@@ -16,6 +16,7 @@ import '../../../core/widgets/fin_card.dart';
 import '../../../data/stocks/stock_service.dart';
 import '../../../database/app_database.dart';
 import '../widgets/holding_overview_cards.dart';
+import 'stock_dividend_screen.dart';
 import 'stock_trade_screen.dart';
 
 final _stockPricesProvider =
@@ -27,6 +28,7 @@ final _stockPricesProvider =
 
 const _buyTypes = {'investment_purchase'};
 const _sellTypes = {'redemption'};
+const _dividendTypes = {'dividend_payout'};
 
 /// One stock or ETF holding, laid out like a mutual fund's page: Overview,
 /// Transactions and Performance History tabs.
@@ -56,12 +58,41 @@ class _StockDetailsScreenState extends ConsumerState<StockDetailsScreen>
 
   Future<void> _open({Transaction? edit}) => Navigator.of(context)
       .push<bool>(MaterialPageRoute(
-          builder: (_) => StockTradeScreen(
-              symbol: _item.externalCode ?? '',
-              name: _item.name,
-              holding: _item,
-              edit: edit)))
+          builder: (_) =>
+              edit != null && _dividendTypes.contains(edit.transactionType)
+                  ? StockDividendScreen(holding: _item, edit: edit)
+                  : StockTradeScreen(
+                      symbol: _item.externalCode ?? '',
+                      name: _item.name,
+                      holding: _item,
+                      edit: edit)))
       .then((_) {});
+
+  Future<void> _add() async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      builder: (c) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            leading: const Icon(Icons.swap_vert_rounded),
+            title: const Text('Buy or sell shares'),
+            onTap: () => Navigator.pop(c, 'trade'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.payments_outlined),
+            title: const Text('Add dividend'),
+            onTap: () => Navigator.pop(c, 'dividend'),
+          ),
+        ]),
+      ),
+    );
+    if (choice == 'trade') {
+      await _open();
+    } else if (choice == 'dividend' && mounted) {
+      await Navigator.of(context).push<bool>(MaterialPageRoute(
+          builder: (_) => StockDividendScreen(holding: _item)));
+    }
+  }
 
   Future<void> _delete(Transaction t) async {
     final ok = await showDialog<bool>(
@@ -122,7 +153,8 @@ class _StockDetailsScreenState extends ConsumerState<StockDetailsScreen>
             const <Transaction>[])
         .where((t) =>
             _buyTypes.contains(t.transactionType) ||
-            _sellTypes.contains(t.transactionType))
+            _sellTypes.contains(t.transactionType) ||
+            _dividendTypes.contains(t.transactionType))
         .toList()
       ..sort((a, b) => b.transactionDate.compareTo(a.transactionDate));
     final prices = ref.watch(_stockPricesProvider(item.id)).value ?? const [];
@@ -168,8 +200,8 @@ class _StockDetailsScreenState extends ConsumerState<StockDetailsScreen>
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        tooltip: 'Add trade',
-        onPressed: () => _open(),
+        tooltip: 'Add trade or dividend',
+        onPressed: _add,
         child: const Icon(Icons.add_rounded),
       ),
       body: TabBarView(
@@ -233,6 +265,8 @@ class _StockDetailsScreenState extends ConsumerState<StockDetailsScreen>
                     : 'Valuation based on the close of ${DateFormatter.formatDate(latest.valuationDate)}',
               ),
               const SizedBox(height: AppSpacing.md),
+              _dividendCard(item, txs, isDark),
+              const SizedBox(height: AppSpacing.md),
               FinCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -278,6 +312,74 @@ class _StockDetailsScreenState extends ConsumerState<StockDetailsScreen>
     );
   }
 
+  /// Cash dividends, separate from the trades: what came in, and the yield.
+  Widget _dividendCard(FinancialItem item, List<Transaction> txs, bool isDark) {
+    final divs = txs
+        .where((t) => _dividendTypes.contains(t.transactionType))
+        .toList()
+      ..sort((a, b) => b.transactionDate.compareTo(a.transactionDate));
+    int net(Transaction t) => t.amountPaise - t.chargesPaise;
+    final yearAgo = DateTime.now().subtract(const Duration(days: 365));
+    final total = divs.fold<int>(0, (s, t) => s + net(t));
+    final lastYear = divs
+        .where((t) => t.transactionDate.isAfter(yearAgo))
+        .fold<int>(0, (s, t) => s + net(t));
+    String pct(int part, int whole) =>
+        whole > 0 ? '${(part * 100 / whole).toStringAsFixed(2)}%' : '—';
+    Widget metric(String label, String value) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label,
+                style: AppTypography.labelSmall.copyWith(
+                    color: isDark
+                        ? AppColors.darkTextMuted
+                        : AppColors.lightTextMuted,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600)),
+            const SizedBox(height: 2),
+            Text(value,
+                style: AppTypography.titleMedium
+                    .copyWith(fontWeight: FontWeight.bold)),
+          ],
+        );
+    Widget pair(Widget a, Widget b) => Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.md),
+          child: Row(children: [Expanded(child: a), Expanded(child: b)]),
+        );
+    return FinCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Dividends',
+              style: AppTypography.titleMedium
+                  .copyWith(fontWeight: FontWeight.bold)),
+          if (divs.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: AppSpacing.sm),
+              child: Text('No dividends recorded. Use the + button to add one.',
+                  style: AppTypography.labelSmall),
+            )
+          else ...[
+            pair(
+              metric('TOTAL RECEIVED', CurrencyFormatter.formatPaise(total)),
+              metric('LAST 12 MONTHS', CurrencyFormatter.formatPaise(lastYear)),
+            ),
+            pair(
+              metric(
+                  'YIELD ON VALUE', pct(lastYear, item.currentValuationPaise)),
+              metric('YIELD ON COST', pct(lastYear, item.initialValuePaise)),
+            ),
+            pair(
+              metric('DIVIDENDS', '${divs.length}'),
+              metric('LAST DIVIDEND',
+                  '${CurrencyFormatter.formatPaise(net(divs.first))} · ${DateFormatter.formatDate(divs.first.transactionDate)}'),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   // ---- Transactions ----
 
   Widget _chip(String key, String label, bool isDark) {
@@ -312,6 +414,8 @@ class _StockDetailsScreenState extends ConsumerState<StockDetailsScreen>
           return _buyTypes.contains(t.transactionType);
         case 'SALES':
           return _sellTypes.contains(t.transactionType);
+        case 'DIVIDENDS':
+          return _dividendTypes.contains(t.transactionType);
       }
       return true;
     }).toList();
@@ -333,6 +437,7 @@ class _StockDetailsScreenState extends ConsumerState<StockDetailsScreen>
             _chip('ALL', 'All (${all.length})', isDark),
             _chip('PURCHASES', 'Purchases', isDark),
             _chip('SALES', 'Sales', isDark),
+            _chip('DIVIDENDS', 'Dividends', isDark),
           ]),
         ),
         const Divider(height: 1),
@@ -356,8 +461,11 @@ class _StockDetailsScreenState extends ConsumerState<StockDetailsScreen>
   }
 
   Widget _txCard(Transaction tx, bool isDark) {
-    final sale = _sellTypes.contains(tx.transactionType);
-    final color = sale ? AppColors.asset : AppColors.liability;
+    final dividend = _dividendTypes.contains(tx.transactionType);
+    final sale = _sellTypes.contains(tx.transactionType) || dividend;
+    final color = dividend
+        ? AppColors.brandPrimary
+        : (sale ? AppColors.asset : AppColors.liability);
     final muted = isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -384,7 +492,7 @@ class _StockDetailsScreenState extends ConsumerState<StockDetailsScreen>
                           color: color),
                     ),
                     const SizedBox(width: 8),
-                    Text(sale ? 'Sale' : 'Purchase',
+                    Text(dividend ? 'Dividend' : (sale ? 'Sale' : 'Purchase'),
                         style: AppTypography.titleMedium
                             .copyWith(fontWeight: FontWeight.bold)),
                   ]),
@@ -419,9 +527,10 @@ class _StockDetailsScreenState extends ConsumerState<StockDetailsScreen>
               children: [
                 Text(DateFormatter.formatDate(tx.transactionDate),
                     style: AppTypography.labelSmall.copyWith(color: muted)),
-                Text(
-                    'Price: ${CurrencyFormatter.formatPaise(((tx.unitPriceMicroPaise ?? 0) / 10000).round())}',
-                    style: AppTypography.labelSmall),
+                if (!dividend || (tx.unitPriceMicroPaise ?? 0) > 0)
+                  Text(
+                      '${dividend ? 'Per share' : 'Price'}: ${CurrencyFormatter.formatPaise(((tx.unitPriceMicroPaise ?? 0) / 10000).round())}',
+                      style: AppTypography.labelSmall),
                 Text('Shares: ${(tx.unitsMicroUnits ?? 0) ~/ 1000000}',
                     style: AppTypography.labelSmall),
               ],
@@ -432,7 +541,7 @@ class _StockDetailsScreenState extends ConsumerState<StockDetailsScreen>
                 alignment: WrapAlignment.spaceBetween,
                 children: [
                   Text(
-                      'Charges / Fees: ${CurrencyFormatter.formatPaise(tx.chargesPaise)}',
+                      '${dividend ? 'Tax deducted' : 'Charges / Fees'}: ${CurrencyFormatter.formatPaise(tx.chargesPaise)}',
                       style: AppTypography.labelSmall
                           .copyWith(color: muted, fontSize: 11)),
                   if (tx.netAmountPaise != null)

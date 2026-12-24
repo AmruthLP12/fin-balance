@@ -135,4 +135,39 @@ void main() {
     expect(close!.closePaise, 10500);
     expect(close.date, DateTime(2026, 1, 9));
   });
+
+  test('a cash dividend adds income without changing shares, and can be edited',
+      () async {
+    final item = await buy(10, 100);
+    final id = await db.transactionsDao.recordInvestmentTransaction(
+      profileId: 1,
+      financialItemId: item.id,
+      categoryId: 1,
+      transactionType: 'dividend_payout',
+      transactionDate: DateTime(2026, 2, 1),
+      amountPaise: 5000,
+      chargesPaise: 500, // tax deducted
+      unitsMicroUnits: 10 * 1000000,
+    );
+    var after = (await db.financialItemsDao.getItemById(item.id))!;
+    expect(after.unitCountMicroUnits, 10 * 1000000);
+    expect(after.initialValuePaise, 100000);
+    var tx = (await db.transactionsDao.getTransactionById(id))!;
+    expect(tx.netAmountPaise, 4500);
+
+    await db.transactionsDao.updateInvestmentTransaction(
+      transactionId: id,
+      date: DateTime(2026, 2, 2),
+      amountPaise: 6000,
+      unitsMicroUnits: 10 * 1000000,
+      chargesPaise: 600,
+    );
+    tx = (await db.transactionsDao.getTransactionById(id))!;
+    expect((tx.amountPaise, tx.chargesPaise, tx.netAmountPaise),
+        (6000, 600, 5400));
+
+    await db.transactionsDao.deleteInvestmentTransaction(id);
+    after = (await db.financialItemsDao.getItemById(item.id))!;
+    expect(after.unitCountMicroUnits, 10 * 1000000);
+  });
 }

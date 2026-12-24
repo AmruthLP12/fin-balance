@@ -13,12 +13,11 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/empty_state_view.dart';
-import '../../../core/widgets/fin_card.dart';
 import '../../../core/widgets/finbalance_logo.dart';
 import '../../../core/widgets/section_header.dart';
-import '../../../core/widgets/status_badge.dart';
 import '../../../database/app_database.dart';
 import '../../profile/widgets/profile_menu_button.dart';
+import '../widgets/category_summary_card.dart';
 import '../widgets/holding_card.dart';
 import 'mutual_fund_search_screen.dart';
 import 'stock_details_screen.dart';
@@ -123,16 +122,6 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
               0, (sum, i) => sum + i.currentValuationPaise);
           final totalInvestedPaise =
               filteredItems.fold<int>(0, (sum, i) => sum + i.initialValuePaise);
-          final totalPnlPaise = FinancialCalculator.calculateProfitLossPaise(
-            investedPaise: totalInvestedPaise,
-            currentValuationPaise: totalCurrentPaise,
-          );
-          final isProfit = totalPnlPaise >= 0;
-          final totalPnlPercent = FinancialCalculator.calculateAbsoluteReturn(
-            investedPaise: totalInvestedPaise,
-            currentValuationPaise: totalCurrentPaise,
-          );
-
           // Calculate Overall XIRR for filtered holdings
           final filteredItemIds = filteredItems.map((i) => i.id).toSet();
           final matchingTransactions = allTransactions
@@ -151,6 +140,18 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
             transactions: matchingTransactions,
             totalValuationPaise: totalCurrentPaise,
           );
+
+          final showSummary = !(_selectedCategoryFilter == 'other_deposit' &&
+              const {'fixed_deposit', 'recurring_deposit', 'nsc'}
+                  .contains(_subFilter));
+          final dailyChange =
+              ref.watch(dailyChangeByItemProvider).value ?? const {};
+          final dailyItems = filteredItems
+              .where((i) => dailyChange.containsKey(i.id))
+              .toList();
+          final int? todayPaise = dailyItems.isEmpty
+              ? null
+              : dailyItems.fold<int>(0, (s, i) => s + dailyChange[i.id]!.paise);
 
           return GestureDetector(
             behavior: HitTestBehavior.translucent,
@@ -208,186 +209,22 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
                   const SizedBox(height: AppSpacing.sm),
                 ],
 
-                // 2. Compact Portfolio Summary Card (not for FD / RD: each has
-                // its own details page)
-                if (!(_selectedCategoryFilter == 'other_deposit' &&
-                    (_subFilter == 'fixed_deposit' ||
-                        _subFilter == 'recurring_deposit')))
-                  FinCard(
-                    backgroundColor: isDark
-                        ? AppColors.darkSurfaceElevated
-                        : AppColors.lightSurface,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              '${_categoryDisplayName(_selectedCategoryFilter).toUpperCase()} SUMMARY',
-                              style: AppTypography.labelSmall.copyWith(
-                                color: isDark
-                                    ? AppColors.darkTextMuted
-                                    : AppColors.lightTextMuted,
-                                letterSpacing: 0.8,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            StatusBadge(
-                              label: isMoneyLentCategory
-                                  ? '${filteredItems.length} ${filteredItems.length == 1 ? 'Person' : 'People'}'
-                                  : '${filteredItems.length} ${filteredItems.length == 1 ? 'Holding' : 'Holdings'}',
-                              type: BadgeType.neutral,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: AppSpacing.sm,
-                          runSpacing: AppSpacing.xs,
-                          children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'CURRENT VALUE',
-                                  style: AppTypography.labelSmall.copyWith(
-                                    color: isDark
-                                        ? AppColors.darkTextMuted
-                                        : AppColors.lightTextMuted,
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  CurrencyFormatter.formatPaise(
-                                      totalCurrentPaise),
-                                  style: AppTypography.heroAmount.copyWith(
-                                    fontSize: 20,
-                                    color: isDark
-                                        ? AppColors.darkTextPrimary
-                                        : AppColors.lightTextPrimary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  isMoneyLentCategory
-                                      ? 'INTEREST RECORDED'
-                                      : 'OVERALL P&L',
-                                  style: AppTypography.labelSmall.copyWith(
-                                    color: isDark
-                                        ? AppColors.darkTextMuted
-                                        : AppColors.lightTextMuted,
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  isMoneyLentCategory
-                                      ? CurrencyFormatter.formatPaise(
-                                          interestRecordedPaise)
-                                      : '${isProfit ? '+' : ''}${CurrencyFormatter.formatPaise(totalPnlPaise)} (${totalPnlPercent >= 0 ? '+' : ''}${totalPnlPercent.toStringAsFixed(1)}%)',
-                                  style: AppTypography.titleMedium.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: isMoneyLentCategory
-                                        ? AppColors.asset
-                                        : (isProfit
-                                            ? AppColors.asset
-                                            : AppColors.liability),
-                                    fontSize: 14,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        const Divider(height: 1),
-                        const SizedBox(height: AppSpacing.xs),
-                        Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: AppSpacing.md,
-                          runSpacing: 4,
-                          children: [
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  isMoneyLentCategory
-                                      ? 'Lent in total: '
-                                      : 'Invested: ',
-                                  style: AppTypography.labelSmall.copyWith(
-                                    color: isDark
-                                        ? AppColors.darkTextMuted
-                                        : AppColors.lightTextMuted,
-                                  ),
-                                ),
-                                Text(
-                                  CurrencyFormatter.formatPaise(
-                                      totalInvestedPaise),
-                                  style: AppTypography.labelSmall.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: isDark
-                                        ? AppColors.darkTextSecondary
-                                        : AppColors.lightTextSecondary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  isMoneyLentCategory
-                                      ? 'Outstanding: '
-                                      : 'Overall IRR: ',
-                                  style: AppTypography.labelSmall.copyWith(
-                                    color: isDark
-                                        ? AppColors.darkTextMuted
-                                        : AppColors.lightTextMuted,
-                                  ),
-                                ),
-                                Text(
-                                  isMoneyLentCategory
-                                      ? CurrencyFormatter.formatPaise(
-                                          totalCurrentPaise)
-                                      : (overallXirr != null
-                                          ? '${overallXirr.toStringAsFixed(1)}%'
-                                          : '—'),
-                                  style: AppTypography.labelSmall.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: (overallXirr != null &&
-                                            overallXirr >= 0)
-                                        ? AppColors.asset
-                                        : ((overallXirr != null &&
-                                                overallXirr < 0)
-                                            ? AppColors.liability
-                                            : (isDark
-                                                ? AppColors.darkTextSecondary
-                                                : AppColors
-                                                    .lightTextSecondary)),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+                // 2. Summary (not for FD / RD / NSC: each has its own details page)
+                if (showSummary) ...[
+                  CategorySummaryCard(
+                    title: _categoryDisplayName(_selectedCategoryFilter),
+                    holdingsLabel: isMoneyLentCategory
+                        ? '${filteredItems.length} ${filteredItems.length == 1 ? 'Person' : 'People'}'
+                        : '${filteredItems.length} ${filteredItems.length == 1 ? 'Holding' : 'Holdings'}',
+                    investedPaise: totalInvestedPaise,
+                    currentPaise: totalCurrentPaise,
+                    todayPaise: todayPaise,
+                    irr: overallXirr,
+                    lent: isMoneyLentCategory,
+                    interestPaise: interestRecordedPaise,
                   ),
-                if (!(_selectedCategoryFilter == 'other_deposit' &&
-                    (_subFilter == 'fixed_deposit' ||
-                        _subFilter == 'recurring_deposit')))
                   const SizedBox(height: AppSpacing.lg),
+                ],
 
                 // 3. Compact Investment Holdings List
                 SectionHeader(

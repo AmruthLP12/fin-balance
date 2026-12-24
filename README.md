@@ -2,7 +2,15 @@
 
 > **FinBalance** is an offline-first, multi-profile personal finance and net worth management application for Android and Web, built with Flutter and SQLite (Drift).
 
-### Current Release Focus (0.46.0)
+### Current Release Focus (0.48.0)
+
+- Assets summary card redone for every category (mutual funds, stocks, PPF, NPS, insurance...): Invested, Current value, Overall P&L, Today's P&L, Overall IRR in larger type; amounts in K / L / Cr from 10K with an expand button for full amounts. No summary card for NSC (like FD and RD).
+
+### Earlier in 0.47.0
+
+- Stock dividends: add a cash dividend (date, amount, per share, tax deducted) from the + button on a stock; a separate Dividends card shows total received, last 12 months, yield on value and on cost; Dividends filter in Transactions. Dividends count in IRR.
+
+### Earlier in 0.46.0
 
 - Stock page now matches the mutual fund page: Overview, Transactions and Performance History tabs (price chart and trailing returns).
 - Short and long term capital gains for both mutual funds and stocks (units held more than 365 days are long term, oldest sold first), with Units in hand and Units redeemed cards on the Overview.

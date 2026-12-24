@@ -5,6 +5,21 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.48.0] - 2026-12-24
+
+### Changed
+
+- **Assets summary card** (mutual funds, stocks, PPF, NPS, insurance and the other categories) now shows Invested, Current value, Overall P&L (with %), Today's P&L (with %) and Overall IRR, in larger type that is easier to read. Today's P&L shows for holdings that have a daily price (mutual funds, stocks) and a dash otherwise.
+- Amounts show short from ten thousand up (₹12K, ₹1.3L, ₹2.4Cr). The expand button beside the title switches to full amounts, the same switch as on the Overview.
+- The summary card is no longer shown for **NSC**, as for FD and RD, which have their own details pages.
+
+## [0.47.0] - 2026-12-24
+
+### Added
+
+- **Stock dividends.** The + button on a stock page now offers **Add dividend**: date received, dividend per share (optional, fills in the amount from the shares you held that day), amount received, tax deducted and notes. Dividends can be edited and deleted.
+- A separate **Dividends** card on the stock's Overview: total received, last 12 months, yield on value and yield on cost (last 12 months of dividends), number of dividends and the last one. Transactions has a **Dividends** filter. Dividends are counted in the stock's IRR; they do not change shares or cost.
+
 ## [0.46.0] - 2026-12-24
 
 ### Added

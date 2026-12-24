@@ -109,13 +109,19 @@ void main() {
 
       // 2. Verify Compact Portfolio Summary Card
       expect(find.text('MUTUAL FUNDS SUMMARY'), findsOneWidget);
-      expect(find.text('CURRENT VALUE'), findsWidgets);
-      expect(find.text('₹1,25,000.00'), findsWidgets); // Both summary and card
-      expect(find.textContaining('Invested: '), findsOneWidget);
-      expect(find.text('₹1,00,000.00'), findsWidgets);
-      expect(find.textContaining('OVERALL P&L'), findsOneWidget);
-      expect(find.textContaining('+₹25,000.00 (+25.0%)'), findsOneWidget);
-      expect(find.text('+25.0%'), findsOneWidget);
+      for (final l in [
+        'Invested',
+        'Current value',
+        'Overall P&L',
+        "Today's P&L",
+        'Overall IRR'
+      ]) {
+        expect(find.text(l), findsWidgets);
+      }
+      expect(find.text('₹1.3L'), findsWidgets); // 1,25,000 in short form
+      expect(find.text('₹1L'), findsWidgets); // 1,00,000 invested
+      expect(find.text('+₹25K'), findsOneWidget); // overall P&L
+      expect(find.text('+25.0%'), findsWidgets);
 
       // 3. Verify Compact Holding Card (No internal transaction history rendered in card)
       expect(find.byType(HoldingCard), findsOneWidget);
