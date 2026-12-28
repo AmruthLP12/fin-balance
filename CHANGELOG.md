@@ -5,6 +5,19 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.56.0] - 2026-12-29
+
+### Added
+
+- A one-time support card on Overview, shown about 14 days after the app is first opened. "Support" opens the existing Ko-fi / PayPal / UPI options and "Not now" closes it; after either button it never appears again. The state is kept in app settings only.
+
+## [0.55.1] - 2026-12-29
+
+### Changed
+
+- Contact details in Settings and the privacy policy now show naksharatech@gmail.com instead of a placeholder.
+- The privacy policy is now hosted at https://nakshara.vercel.app/finbalance/privacy (the policy text and the in-app link point there).
+
 ## [0.55.0] - 2026-12-29
 
 ### Added

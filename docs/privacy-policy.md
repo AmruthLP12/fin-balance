@@ -2,7 +2,7 @@
 
 **Effective Date:** November 2026  
 **Application Version:** 1.1.0  
-**Hosted URL:** [https://amruthlp.vercel.app/finbalance_policy](https://amruthlp.vercel.app/finbalance_policy)
+**Hosted URL:** [https://nakshara.vercel.app/finbalance/privacy](https://nakshara.vercel.app/finbalance/privacy)
 
 FinBalance ("we", "our", or "the application") is committed to protecting your privacy. This Privacy Policy explains our principles and practices regarding the handling of your information when you use the FinBalance application on Android, Web, or desktop platforms.
 
@@ -144,7 +144,7 @@ By confining all personal financial information to on-device processing and tran
 
 - **Effective Date:** November 2026
 - **Version:** 1.1.0
-- **Hosted Policy:** [https://amruthlp.vercel.app/finbalance_policy](https://amruthlp.vercel.app/finbalance_policy)
+- **Hosted Policy:** [https://nakshara.vercel.app/finbalance/privacy](https://nakshara.vercel.app/finbalance/privacy)
 
 ---
 
@@ -153,5 +153,5 @@ By confining all personal financial information to on-device processing and tran
 For technical support, feedback, and application inquiries:
 
 - **Developer Portfolio:** [https://amruthlp.vercel.app](https://amruthlp.vercel.app)
-- **Hosted Policy Document:** [https://amruthlp.vercel.app/finbalance_policy](https://amruthlp.vercel.app/finbalance_policy)
-- **Contact Details:** Contact details will be provided here.
+- **Hosted Policy Document:** [https://nakshara.vercel.app/finbalance/privacy](https://nakshara.vercel.app/finbalance/privacy)
+- **Contact Details:** [naksharatech@gmail.com](mailto:naksharatech@gmail.com)

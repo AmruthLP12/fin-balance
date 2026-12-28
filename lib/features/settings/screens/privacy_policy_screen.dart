@@ -178,7 +178,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
             number: '14',
             title: 'Effective Date & Version',
             content:
-                '• Effective Date: November 2026\n• Application Version: 1.1.0\n• Hosted URL: https://amruthlp.vercel.app/finbalance_policy',
+                '• Effective Date: November 2026\n• Application Version: 1.1.0\n• Hosted URL: https://nakshara.vercel.app/finbalance/privacy',
             isDark: isDark,
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -231,18 +231,18 @@ class PrivacyPolicyScreen extends StatelessWidget {
                   title: const Text('Hosted Policy Document',
                       style: AppTypography.bodyMedium),
                   subtitle: const Text(
-                      'https://amruthlp.vercel.app/finbalance_policy',
+                      'https://nakshara.vercel.app/finbalance/privacy',
                       style: AppTypography.labelSmall),
                   trailing: const Icon(Icons.open_in_new_rounded, size: 18),
                   onTap: () => openLink(
-                      context, 'https://amruthlp.vercel.app/finbalance_policy'),
+                      context, 'https://nakshara.vercel.app/finbalance/privacy'),
                 ),
                 const ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(Icons.contact_mail_outlined, size: 20),
                   title:
                       Text('Contact Details', style: AppTypography.bodyMedium),
-                  subtitle: Text('Contact details will be provided here.',
+                  subtitle: Text('naksharatech@gmail.com',
                       style: AppTypography.labelSmall),
                 ),
               ],

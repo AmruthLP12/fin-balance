@@ -2,7 +2,16 @@
 
 > **FinBalance** is an offline-first, multi-profile personal finance and net worth management application for Android and Web, built with Flutter and SQLite (Drift).
 
-### Current Release Focus (0.55.0)
+### Current Release Focus (0.56.0)
+
+- Support: one gentle, dismissible card on Overview about two weeks after the first open asks if you want to chip in (Support opens the Ko-fi / PayPal / UPI options; Not now closes it). It shows once and never again; nothing is sent anywhere.
+
+### Earlier in 0.55.1
+
+- Support: the contact email in Settings and the privacy policy is now naksharatech@gmail.com (was a placeholder).
+- Privacy policy now hosted at nakshara.vercel.app/finbalance/privacy.
+
+### Earlier in 0.55.0
 
 - Stocks: BSE-only companies (for example Anjani Foods, Amerise Biosciences) can now be searched, bought and priced like NSE stocks. They come from BSE's daily file through the price service; no app update is needed to see them once the service has loaded them.
 
@@ -436,12 +445,12 @@ make clean
 - **Support & Inquiries:** Accessible in-app under `Settings` $\rightarrow$ `Support` (`Contact details will be provided here.`).
 - **In-App Privacy Policy:** Open `Settings` $\rightarrow$ `Support` $\rightarrow$ `Privacy Policy`.
 - **Privacy Policy Markdown File:** Located in the repository at [`docs/privacy-policy.md`](docs/privacy-policy.md).
-- **Public Privacy Policy URL:** Hosted at [https://amruthlp.vercel.app/finbalance_policy](https://amruthlp.vercel.app/finbalance_policy).
+- **Public Privacy Policy URL:** Hosted at [https://nakshara.vercel.app/finbalance/privacy](https://nakshara.vercel.app/finbalance/privacy).
 
 ### Privacy Policy Hosting Instructions
 
 To host the policy document publicly:
 
-1. Copy or reference `docs/privacy-policy.md` in your Next.js/Vercel project at the route `/finbalance_policy`.
-2. Use standard Markdown rendering (such as `react-markdown` or Next.js MDX) to serve the page at `https://amruthlp.vercel.app/finbalance_policy`.
+1. The page is served by the Nakshara Astro site (`/finbalance/privacy`); copy `docs/privacy-policy.md` into its `src/pages/finbalance/privacy.md` whenever the policy changes.
+2. Public URL: `https://nakshara.vercel.app/finbalance/privacy`.
 3. The content matches the in-app `PrivacyPolicyScreen` identically, detailing the 14 privacy clauses, local-first on-device database architecture, financial data accuracy and market delays disclosures, and network usage limited to public mutual fund NAV data, GitHub release checks for app updates, and links you open, with zero user data transmission.

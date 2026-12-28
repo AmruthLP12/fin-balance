@@ -582,7 +582,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   leading: Icon(Icons.contact_support_outlined),
                   title:
                       Text('Contact Details', style: AppTypography.titleMedium),
-                  subtitle: Text('Contact details will be provided here.',
+                  subtitle: Text('naksharatech@gmail.com',
                       style: AppTypography.bodySmall),
                 ),
               ],

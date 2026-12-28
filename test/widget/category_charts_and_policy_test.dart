@@ -233,7 +233,7 @@ void main() {
       expect(find.text('Developer Portfolio'), findsOneWidget);
       expect(find.text('https://amruthlp.vercel.app'), findsOneWidget);
       expect(
-          find.text('Contact details will be provided here.'), findsOneWidget);
+          find.text('naksharatech@gmail.com'), findsOneWidget);
 
       // Scroll to About section
       await tester.scrollUntilVisible(find.text('Built by Amruth L P'), 300);
@@ -273,8 +273,8 @@ void main() {
 
       // Verify Support section in policy
       await tester.scrollUntilVisible(
-          find.text('https://amruthlp.vercel.app/finbalance_policy'), 300);
-      expect(find.text('https://amruthlp.vercel.app/finbalance_policy'),
+          find.text('https://nakshara.vercel.app/finbalance/privacy'), 300);
+      expect(find.text('https://nakshara.vercel.app/finbalance/privacy'),
           findsOneWidget);
 
       // Verify NO mention of SQLite or MFapi in user copy
