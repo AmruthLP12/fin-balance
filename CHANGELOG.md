@@ -5,6 +5,24 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.54.0] - 2026-12-29
+
+### Added
+
+- **Automatic & Google Drive backup** (Settings > Backup & Restore). Choose Daily, Weekly or Monthly; it runs when the app is opened after that time. Back up to this phone (newest 5 kept in the app folder) and/or to your own Google Drive, in a hidden app-only folder (`drive.appdata` scope, newest 5 kept). Back up now, and restore from the phone list or from Drive.
+- Test that every table (insurance, schedules, term policies) survives export and restore.
+
+### Setup needed for Google Drive (once)
+
+1. Google Cloud Console: create a project, enable the **Google Drive API**.
+2. OAuth consent screen: External, add the scope `.../auth/drive.appdata`, add your Google accounts as test users (or publish).
+3. Credentials: create an **OAuth client ID, type Android**, package `com.finbalance.app`, with the SHA-1 of the key that signs the APK (debug and release keys are different: add both).
+4. Credentials: create an **OAuth client ID, type Web application**. Put it in `prices.env` as `GOOGLE_SERVER_CLIENT_ID=<that web client id>`; `make run`, `make build-debug` and `make build-release` pass the file to Flutter (or use `--dart-define-from-file=prices.env`).
+
+### Privacy
+
+- Privacy policy (docs and in-app) now describes the optional automatic backup and Google Drive upload.
+
 ## [0.53.0] - 2026-12-29
 
 ### Added

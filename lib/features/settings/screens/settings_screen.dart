@@ -29,6 +29,7 @@ import '../../../data/nav/models/nav_models.dart';
 import '../../profile/screens/profile_management_screen.dart';
 import '../../profile/widgets/profile_menu_button.dart';
 import '../../vault/vault_screen.dart';
+import 'backup_screen.dart';
 import 'cas_import_screen.dart';
 import 'privacy_policy_screen.dart';
 
@@ -440,6 +441,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 const Divider(),
                 ListTile(
+                  leading: const Icon(Icons.cloud_sync_outlined),
+                  title: const Text('Automatic & Google Drive backup',
+                      style: AppTypography.titleMedium),
+                  subtitle: const Text(
+                      'Back up on a schedule, restore from this phone or Drive',
+                      style: AppTypography.bodyMedium),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                        builder: (_) => const BackupScreen()),
+                  ),
+                ),
+                const Divider(),
+                ListTile(
                   leading: const Icon(Icons.file_download_outlined),
                   title: const Text('Import Backup',
                       style: AppTypography.titleMedium),
@@ -458,8 +474,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             padding: EdgeInsets.zero,
             child: ListTile(
               leading: const Icon(Icons.key_outlined),
-              title: const Text('Saved logins',
-                  style: AppTypography.titleMedium),
+              title:
+                  const Text('Saved logins', style: AppTypography.titleMedium),
               subtitle: const Text(
                   'Usernames and passwords, locked with fingerprint or PIN',
                   style: AppTypography.bodySmall),

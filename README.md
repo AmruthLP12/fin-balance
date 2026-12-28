@@ -2,7 +2,12 @@
 
 > **FinBalance** is an offline-first, multi-profile personal finance and net worth management application for Android and Web, built with Flutter and SQLite (Drift).
 
-### Current Release Focus (0.53.0)
+### Current Release Focus (0.54.0)
+
+- Backup & restore: automatic backups to the phone and to your own Google Drive (hidden app-only folder), with a Daily / Weekly / Monthly interval, Back up now, and Restore from either. Restore and export tested across all tables.
+- Google Drive needs a Google Cloud OAuth setup and `--dart-define=GOOGLE_SERVER_CLIENT_ID=...` at build time (see CHANGELOG 0.54.0).
+
+### Earlier in 0.53.0
 
 - Mutual fund and stock cards show ATP (average trading price per unit) next to Invested and Current value; Overall P&L moved to the second row with Today's P&L and IRR.
 

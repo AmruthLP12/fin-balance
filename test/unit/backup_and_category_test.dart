@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
+import 'package:finbalance/data/assets/savings_plan.dart';
+import 'package:finbalance/data/assets/recurring_deposit_service.dart';
 import 'package:finbalance/data/backup/backup_service.dart';
 import 'package:finbalance/database/app_database.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -57,6 +59,36 @@ void main() {
     final items = await other.select(other.financialItems).get();
     expect(items.single.name, 'Fund');
     expect(items.single.currentValuationPaise, 500);
+  });
+
+  test('every table, including insurance and schedules, survives a restore',
+      () async {
+    final pid = (await db.profilesDao.getAllProfiles()).first.id;
+    await db.transactionsDao.openSavingsAccount(
+      profileId: pid,
+      subType: 'insurance',
+      name: 'Term',
+      openedOn: DateTime(2026, 1, 1),
+      term: true,
+      plan: SavingsPlan(
+          amountPaise: 100000,
+          first: DateTime(2026, 1, 1),
+          frequency: 'yearly'),
+    );
+    await applyDueDepositTransactions(db, today: DateTime(2026, 12, 1));
+    await seedFund(await db.categoriesDao.mutualFundCategoryId());
+    final bytes = await BackupService(db).export();
+
+    final other = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(other.close);
+    await BackupService(other).restore(bytes);
+    for (final t in db.allTables) {
+      final name = t.actualTableName;
+      final a = await db.customSelect('SELECT * FROM "$name"').get();
+      final b = await other.customSelect('SELECT * FROM "$name"').get();
+      expect([for (final r in b) r.data], [for (final r in a) r.data],
+          reason: name);
+    }
   });
 
   test('restore rejects files that are not backups', () async {

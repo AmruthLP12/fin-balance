@@ -1,5 +1,7 @@
 FLUTTER := /snap/bin/flutter
 DART := /snap/bin/dart
+# prices.env (git-ignored) holds PRICES_API_URL, PRICES_API_KEY and GOOGLE_SERVER_CLIENT_ID.
+ENVFILE := $(if $(wildcard prices.env),--dart-define-from-file=prices.env)
 
 .PHONY: help get analyze format test run build-debug build-release build-web run-web clean
 
@@ -29,13 +31,13 @@ test:
 	$(FLUTTER) test
 
 run:
-	$(FLUTTER) run
+	$(FLUTTER) run $(ENVFILE)
 
 build-debug:
-	$(FLUTTER) build apk --debug
+	$(FLUTTER) build apk --debug $(ENVFILE)
 
 build-release:
-	$(FLUTTER) build apk --release $(if $(wildcard prices.env),--dart-define-from-file=prices.env)
+	$(FLUTTER) build apk --release $(ENVFILE)
 
 build-web:
 	$(FLUTTER) build web

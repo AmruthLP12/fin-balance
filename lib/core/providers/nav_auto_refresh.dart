@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/assets/recurring_deposit_service.dart';
+import '../../data/backup/auto_backup.dart';
 import '../../features/nps/nps_providers.dart';
 import 'database_provider.dart';
 import 'nav_providers.dart';
@@ -42,6 +43,7 @@ class _NavAutoRefreshState extends ConsumerState<NavAutoRefresh>
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkDueDepositInstallments();
+      _autoBackup();
       _check();
     });
   }
@@ -50,6 +52,7 @@ class _NavAutoRefreshState extends ConsumerState<NavAutoRefresh>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _checkDueDepositInstallments();
+      _autoBackup();
       _check();
     }
   }
@@ -60,6 +63,11 @@ class _NavAutoRefreshState extends ConsumerState<NavAutoRefresh>
     _timer?.cancel();
     _depositTimer?.cancel();
     super.dispose();
+  }
+
+  Future<void> _autoBackup() async {
+    if (!NavAutoRefresh.enabled) return;
+    await AutoBackup(ref.read(databaseProvider)).runIfDue();
   }
 
   Future<void> _checkDueDepositInstallments() async {

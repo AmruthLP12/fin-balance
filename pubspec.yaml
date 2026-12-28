@@ -1,7 +1,7 @@
 name: finbalance
 description: "FinBalance — Offline-first personal finance tracker for assets, liabilities, and net worth."
 publish_to: "none"
-version: 0.53.0+103
+version: 0.54.0+104
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
@@ -30,6 +30,7 @@ dependencies:
   local_auth: ^3.0.2
   flutter_secure_storage: ^11.2.0
   cryptography: ^2.9.0
+  google_sign_in: ^7.2.0
 
 dev_dependencies:
   flutter_test:
