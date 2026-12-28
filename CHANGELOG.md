@@ -5,6 +5,24 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.53.0] - 2026-12-29
+
+### Added
+
+- **ATP** (average trading price: invested amount divided by units held) on mutual fund and stock cards, in the first row after Current value. Overall P&L moved to the second row with Today's P&L and IRR.
+
+## [0.52.3] - 2026-12-29
+
+### Fixed
+
+- **Mutual fund and stock lists** no longer share their filter, sort and sold/redeemed toggle. Each tab keeps its own and remembers it when you switch back.
+
+## [0.52.2] - 2026-12-29
+
+### Changed
+
+- **Overview charts** (Portfolio, Assets, Liabilities) list their categories in alphabetical order instead of by size.
+
 ## [0.52.1] - 2026-12-28
 
 ### Fixed

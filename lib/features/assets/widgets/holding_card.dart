@@ -39,6 +39,7 @@ class HoldingCard extends ConsumerWidget {
       currentValuationPaise: currentValuationPaise,
     );
     final isProfit = profitLossPaise >= 0;
+    final units = item.unitCountMicroUnits; // ATP = invested / units held
 
     final absoluteReturn = FinancialCalculator.calculateAbsoluteReturn(
       investedPaise: investedPaise,
@@ -183,11 +184,11 @@ class HoldingCard extends ConsumerWidget {
                     isDark: isDark,
                   ),
                   _buildCompactMetric(
-                    label: 'OVERALL P&L',
-                    value:
-                        '${isProfit ? '+' : ''}${CurrencyFormatter.formatPaise(profitLossPaise)}',
-                    valueColor:
-                        isProfit ? AppColors.asset : AppColors.liability,
+                    label: 'ATP',
+                    value: units > 0
+                        ? CurrencyFormatter.formatPaise(
+                            (investedPaise * 1000000 / units).round())
+                        : '—',
                     isDark: isDark,
                     crossAxisAlignment: CrossAxisAlignment.end,
                   ),
@@ -197,6 +198,14 @@ class HoldingCard extends ConsumerWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
+                  _buildCompactMetric(
+                    label: 'OVERALL P&L',
+                    value:
+                        '${isProfit ? '+' : ''}${CurrencyFormatter.formatPaise(profitLossPaise)}',
+                    valueColor:
+                        isProfit ? AppColors.asset : AppColors.liability,
+                    isDark: isDark,
+                  ),
                   _buildCompactMetric(
                     label: "TODAY'S P&L",
                     value: today == null
@@ -208,6 +217,7 @@ class HoldingCard extends ConsumerWidget {
                             ? AppColors.asset
                             : AppColors.liability),
                     isDark: isDark,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                   ),
                   _buildCompactMetric(
                     label: 'IRR',

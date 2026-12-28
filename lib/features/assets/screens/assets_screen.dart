@@ -35,19 +35,37 @@ class AssetsScreen extends ConsumerStatefulWidget {
   ConsumerState<AssetsScreen> createState() => _AssetsScreenState();
 }
 
+class _ListView {
+  String query = '';
+  final ctl = TextEditingController();
+  String sortBy = 'name';
+  bool ascending = true;
+  bool showRedeemed = false;
+}
+
 class _AssetsScreenState extends ConsumerState<AssetsScreen> {
   // Category navigation filter: defaults to 'mutual_fund' as in reference
   String _selectedCategoryFilter = 'mutual_fund';
   String _subFilter = 'all'; // sub-category chip inside Deposits
-  String _query = ''; // mutual fund name filter
-  final _queryCtl = TextEditingController();
-  String _sortBy = 'name';
-  bool _ascending = true;
-  bool _showRedeemed = false;
+  // Filter, sort and sold/redeemed toggle are kept per tab (funds, stocks).
+  final _views = <String, _ListView>{};
+  _ListView get _v =>
+      _views.putIfAbsent(_selectedCategoryFilter, _ListView.new);
+  String get _query => _v.query;
+  set _query(String x) => _v.query = x;
+  TextEditingController get _queryCtl => _v.ctl;
+  String get _sortBy => _v.sortBy;
+  set _sortBy(String x) => _v.sortBy = x;
+  bool get _ascending => _v.ascending;
+  set _ascending(bool x) => _v.ascending = x;
+  bool get _showRedeemed => _v.showRedeemed;
+  set _showRedeemed(bool x) => _v.showRedeemed = x;
 
   @override
   void dispose() {
-    _queryCtl.dispose();
+    for (final v in _views.values) {
+      v.ctl.dispose();
+    }
     super.dispose();
   }
 
@@ -522,9 +540,7 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
     final sub = _defaultSub(category);
     ref.read(assetsActiveCategoryProvider.notifier).state = category;
     ref.read(assetsSubCategoryProvider.notifier).state = sub;
-    if (category != _selectedCategoryFilter) _queryCtl.clear();
     setState(() {
-      if (category != _selectedCategoryFilter) _query = '';
       _selectedCategoryFilter = category;
       _subFilter = sub;
     });

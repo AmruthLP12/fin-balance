@@ -2,7 +2,19 @@
 
 > **FinBalance** is an offline-first, multi-profile personal finance and net worth management application for Android and Web, built with Flutter and SQLite (Drift).
 
-### Current Release Focus (0.52.1)
+### Current Release Focus (0.53.0)
+
+- Mutual fund and stock cards show ATP (average trading price per unit) next to Invested and Current value; Overall P&L moved to the second row with Today's P&L and IRR.
+
+### Earlier in 0.52.3
+
+- Assets: the name filter, sort and sold/redeemed toggle are kept separately for Mutual Funds and Stocks.
+
+### Earlier in 0.52.2
+
+- Overview charts list their categories in alphabetical order.
+
+### Earlier in 0.52.1
 
 - Term insurance now shows its numbers (premiums paid as invested and value) on the Assets tab card and summary, while staying out of net worth, the Overview totals and charts, and the family totals.
 

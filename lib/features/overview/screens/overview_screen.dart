@@ -487,6 +487,9 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     );
   }
 
+  static int _byName(MapEntry<String, int> a, MapEntry<String, int> b) =>
+      a.key.toLowerCase().compareTo(b.key.toLowerCase());
+
   /// Items in the `own` groups get a slice each (named by what the user
   /// entered); every other group is one total slice.
   List<MapEntry<String, int>> _bySlice(List<FinancialItem> items,
@@ -503,7 +506,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
       }
     }
     return [...rows, ...totals.entries]
-      ..sort((a, b) => b.value.compareTo(a.value));
+      ..sort(_byName);
   }
 
   /// Grouped view for the Portfolio chart: Mutual Funds and Stocks as one
@@ -521,7 +524,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
               : g.label;
       totals[label] = (totals[label] ?? 0) + i.currentValuationPaise;
     }
-    return totals.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    return totals.entries.toList()..sort(_byName);
   }
 
   /// Donut plus legend for a list of (label, amount) rows.
