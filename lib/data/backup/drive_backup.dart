@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:google_sign_in/google_sign_in.dart';
 
 /// Web client id of the Google Cloud project, passed at build time:
@@ -19,35 +20,49 @@ class DriveBackupFile {
 /// Backups in the app's own hidden Drive folder (the `drive.appdata` scope):
 /// the app sees only the files it made, never the rest of the user's Drive.
 class DriveBackup {
-  DriveBackup({Dio? dio, Future<Map<String, String>?> Function(bool)? headers})
+  DriveBackup(
+      {Dio? dio,
+      Future<Map<String, String>?> Function(bool)? headers,
+      this.prompt = false})
       : _dio = dio ?? Dio(),
         _headers = headers ?? _googleHeaders;
 
   final Dio _dio;
+
+  /// True when the user just tapped something: Google may then ask them to
+  /// pick an account. Automatic backups never ask.
+  final bool prompt;
   final Future<Map<String, String>?> Function(bool prompt) _headers;
 
   static const _scope = 'https://www.googleapis.com/auth/drive.appdata';
   static const _api = 'https://www.googleapis.com/drive/v3';
   static const keep = 5; // newest backups kept in Drive
 
-  static bool get configured => _serverClientId.isNotEmpty;
+  // Android only: the web build has no Google Drive backup.
+  static bool get configured => !kIsWeb && _serverClientId.isNotEmpty;
   static String? signedInEmail;
-  static bool _ready = false;
+  static Future<void>? _ready;
 
-  static Future<void> _init() async {
-    if (_ready) return;
-    await GoogleSignIn.instance.initialize(serverClientId: _serverClientId);
-    _ready = true;
-  }
+  /// One shared call: the screen asks twice at once (quiet check + sign-in),
+  /// and the plugin must be initialised only once.
+  static Future<void> _init() => _ready ??=
+      GoogleSignIn.instance.initialize(serverClientId: _serverClientId);
+
+  static GoogleSignInAccount? _account; // kept for the whole app run
+  static bool _triedQuiet = false;
 
   static Future<Map<String, String>?> _googleHeaders(bool prompt) async {
     await _init();
-    var account =
-        await GoogleSignIn.instance.attemptLightweightAuthentication();
+    var account = _account;
+    if (account == null && !_triedQuiet) {
+      _triedQuiet = true; // one quiet try per app run, not one per tap
+      account = await GoogleSignIn.instance.attemptLightweightAuthentication();
+    }
     if (account == null && prompt) {
       account = await GoogleSignIn.instance.authenticate(scopeHint: [_scope]);
     }
     if (account == null) return null;
+    _account = account;
     signedInEmail = account.email;
     return account.authorizationClient
         .authorizationHeaders([_scope], promptIfNecessary: prompt);
@@ -59,23 +74,14 @@ class DriveBackup {
     return signedInEmail;
   }
 
-  /// The account that is already signed in, without asking. Null if none.
-  Future<String?> silentEmail() async {
-    try {
-      await _headers(false);
-      return signedInEmail;
-    } catch (_) {
-      return null;
-    }
-  }
-
   Future<void> signOut() async {
     await _init();
     await GoogleSignIn.instance.signOut();
+    _account = null;
     signedInEmail = null;
   }
 
-  Future<Options> _opts({bool prompt = false, ResponseType? type}) async {
+  Future<Options> _opts({ResponseType? type}) async {
     final h = await _headers(prompt);
     if (h == null) throw StateError('Sign in with Google first.');
     return Options(headers: h, responseType: type);

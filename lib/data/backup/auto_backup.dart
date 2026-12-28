@@ -36,6 +36,11 @@ class AutoBackup {
 
   Future<bool> flag(String k) async => await _get(k) == 'true';
   Future<void> setFlag(String k, bool v) => _set(k, '$v');
+
+  /// The Google account signed in for Drive (shown without asking Google).
+  Future<String?> driveEmail() => _get('drive_email');
+  Future<void> setDriveEmail(String? e) => _set('drive_email', e ?? '');
+
   static const localKey = 'autobackup_local';
   static const driveKey = 'autobackup_drive';
 
@@ -100,6 +105,19 @@ class AutoBackup {
   /// Called on app open / resume. Never throws: a failed backup is retried at
   /// the next open.
   Future<void> runIfDue() async {
+    // Opening Google's account picker also "resumes" the app: don't start twice.
+    if (_running) return;
+    _running = true;
+    try {
+      await _runIfDue();
+    } finally {
+      _running = false;
+    }
+  }
+
+  static bool _running = false;
+
+  Future<void> _runIfDue() async {
     final days = await intervalDays();
     try {
       final local = await flag(localKey) && _due(await last('local'), days);

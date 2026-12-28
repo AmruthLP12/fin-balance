@@ -24,7 +24,8 @@ class BackupScreen extends ConsumerStatefulWidget {
 }
 
 class _BackupScreenState extends ConsumerState<BackupScreen> {
-  late final AutoBackup _auto = AutoBackup(ref.read(databaseProvider));
+  late final AutoBackup _auto =
+      AutoBackup(ref.read(databaseProvider), drive: DriveBackup(prompt: true));
   bool _local = false, _drive = false, _busy = false;
   int _days = 7;
   String? _email;
@@ -44,8 +45,10 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     final ll = await _auto.last('local');
     final ld = await _auto.last('drive');
     final files = await _auto.localFiles();
-    final email =
-        DriveBackup.configured ? await _auto.drive.silentEmail() : null;
+    final stored = await _auto.driveEmail();
+    final email = DriveBackup.configured && stored != null && stored.isNotEmpty
+        ? stored
+        : null;
     if (!mounted) return;
     setState(() {
       _local = local;
@@ -75,12 +78,16 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
 
   Future<void> _signIn() => _guard(() async {
         final email = await _auto.drive.signIn();
-        if (email != null) await _auto.setFlag(AutoBackup.driveKey, true);
+        if (email != null) {
+          await _auto.setDriveEmail(email);
+          await _auto.setFlag(AutoBackup.driveKey, true);
+        }
       });
 
   Future<void> _signOut() => _guard(() async {
         await _auto.drive.signOut();
         await _auto.setFlag(AutoBackup.driveKey, false);
+        await _auto.setDriveEmail(null);
       });
 
   Future<void> _now({required bool local, required bool toDrive}) =>
@@ -182,7 +189,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
           FinCard(
             child: !DriveBackup.configured
                 ? const Text(
-                    'Google sign-in is not set up in this build of the app.')
+                    'Google Drive backup works in the Android app, once Google sign-in is set up in the build.')
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

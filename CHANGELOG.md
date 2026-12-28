@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Automatic & Google Drive backup** (Settings > Backup & Restore). Choose Daily, Weekly or Monthly; it runs when the app is opened after that time. Back up to this phone (newest 5 kept in the app folder) and/or to your own Google Drive, in a hidden app-only folder (`drive.appdata` scope, newest 5 kept). Back up now, and restore from the phone list or from Drive.
+- Google account is asked for once (kept while the app runs, shown from a saved email); automatic backup no longer starts twice when Google's picker pauses and resumes the app.
 - Test that every table (insurance, schedules, term policies) survives export and restore.
 
 ### Setup needed for Google Drive (once)

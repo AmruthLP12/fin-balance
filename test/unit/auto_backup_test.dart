@@ -55,6 +55,13 @@ void main() {
     expect(drive.uploaded.length, 2);
   });
 
+  test('two checks at once (app resumes while a dialog opens) back up once',
+      () async {
+    await auto.setFlag(AutoBackup.driveKey, true);
+    await Future.wait([auto.runIfDue(), auto.runIfDue(), auto.runIfDue()]);
+    expect(drive.uploaded.length, 1);
+  });
+
   test('keeps the newest 5 phone copies, and one restores', () async {
     for (var i = 0; i < 7; i++) {
       await File('${dir.path}/finbalance_backup_2026-01-0${i + 1}_1000.json')
