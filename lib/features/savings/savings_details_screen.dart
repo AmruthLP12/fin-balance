@@ -138,7 +138,7 @@ class SavingsDetailsScreen extends ConsumerWidget {
                   _row(insurance ? 'Premiums paid' : 'Deposited',
                       CurrencyFormatter.formatPaise(item.initialValuePaise)),
                 if (term)
-                  _row('Counted in assets', 'No (cover only)')
+                  _row('Counted in net worth', 'No (cover only)')
                 else if (insurance) ...[
                   _row('Bonus received so far',
                       CurrencyFormatter.formatPaise(bonus)),

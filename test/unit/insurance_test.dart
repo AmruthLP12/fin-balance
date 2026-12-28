@@ -143,7 +143,8 @@ void main() {
     expect(item.currentValuationPaise, paid + 5000);
   });
 
-  test('term insurance keeps premiums but has no value in assets', () async {
+  test('term insurance shows its premiums (left out of overview totals)',
+      () async {
     final id = await db.transactionsDao.openSavingsAccount(
       profileId: profile,
       subType: 'insurance',
@@ -158,9 +159,16 @@ void main() {
     await applyDueDepositTransactions(db, today: DateTime(2026, 12, 1));
     final item = (await db.financialItemsDao.getItemById(id))!;
     expect(item.interestRateType, 'term');
-    expect(item.currentValuationPaise, 0);
-    expect(item.initialValuePaise, 0);
-    expect((await entries(id)).length, 1); // the premium is still recorded
+    expect(item.isTermInsurance, true);
+    expect(item.initialValuePaise, 100000); // the card shows the premiums
+    expect(item.currentValuationPaise, 100000);
+
+    // a term policy saved by 0.49.0 held 0: opening the app fills it in
+    await db.financialItemsDao.updateItem(
+        item.copyWith(initialValuePaise: 0, currentValuationPaise: 0));
+    await db.healInsuranceValue();
+    expect((await db.financialItemsDao.getItemById(id))!.currentValuationPaise,
+        100000);
   });
 
   group('money back', () {

@@ -29,7 +29,9 @@ class ProfileSelectionScreen extends ConsumerWidget {
     final profilesAsync = ref.watch(allProfilesProvider);
     final householdAssetsAsync = ref.watch(householdAssetsProvider);
     final householdLiabilitiesAsync = ref.watch(householdLiabilitiesProvider);
-    final householdAssets = householdAssetsAsync.value ?? <FinancialItem>[];
+    final householdAssets = (householdAssetsAsync.value ?? <FinancialItem>[])
+        .where((a) => !a.isTermInsurance)
+        .toList();
     final householdLiabilities =
         householdLiabilitiesAsync.value ?? <FinancialItem>[];
 
@@ -531,9 +533,8 @@ class ProfileSelectionScreen extends ConsumerWidget {
                   ? '—'
                   : money(
                       '${v > 0 ? '+' : v < 0 ? '-' : ''}${CurrencyFormatter.formatPaiseCompact(v.abs())}'),
-              style: AppTypography.bodyMedium
-                  .copyWith(
-                      fontSize: 16, fontWeight: FontWeight.w600, color: color),
+              style: AppTypography.bodyMedium.copyWith(
+                  fontSize: 16, fontWeight: FontWeight.w600, color: color),
             ),
           ],
         ),

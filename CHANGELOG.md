@@ -5,6 +5,12 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.52.1] - 2026-12-28
+
+### Fixed
+
+- **Term insurance** shows its numbers again on the Assets tab (invested and value are the premiums paid, no profit or loss) but is still left out of net worth, the Overview totals and charts, and the family totals. Policies saved by 0.49.0 are filled in when the app opens.
+
 ## [0.52.0] - 2026-12-28
 
 ### Added

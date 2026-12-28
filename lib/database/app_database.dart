@@ -161,7 +161,16 @@ class AppDatabase extends _$AppDatabase {
   /// An insurance policy is worth premiums paid plus bonus. Versions before
   /// 0.48.1 also added money back to that; set the value again from the entries
   /// (safe to run every time).
-  Future<void> healInsuranceValue() => customStatement(
+  Future<void> healInsuranceValue() async {
+    // Term insurance (0.49.0 stored it as 0) keeps its premiums as its numbers.
+    await customStatement(
+        'UPDATE financial_items SET initial_value_paise = (SELECT COALESCE(SUM(amount_paise), 0) FROM transactions '
+        "WHERE financial_item_id = financial_items.id AND transaction_type = 'investment_purchase') "
+        "WHERE sub_type = 'insurance' AND interest_rate_type = 'term'");
+    await _healPolicyValue();
+  }
+
+  Future<void> _healPolicyValue() => customStatement(
       'UPDATE financial_items SET current_valuation_paise = initial_value_paise + '
       '(SELECT COALESCE(SUM(amount_paise), 0) FROM transactions '
       "WHERE financial_item_id = financial_items.id AND transaction_type IN ('interest_received', 'bonus_received')) "
@@ -440,4 +449,11 @@ class AppDatabase extends _$AppDatabase {
       }
     }
   }
+}
+
+extension FinancialItemTerm on FinancialItem {
+  /// Term insurance is cover only: its numbers show on the Assets tab but it is
+  /// left out of net worth, the Overview totals and charts.
+  bool get isTermInsurance =>
+      subType == 'insurance' && interestRateType == 'term';
 }

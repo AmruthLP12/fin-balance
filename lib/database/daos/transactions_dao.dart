@@ -515,11 +515,9 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
         interest += t.amountPaise;
       }
     }
-    // Term insurance has no value to own, so it stays out of assets.
-    final term = item.interestRateType == 'term';
     await db.financialItemsDao.updateItem(item.copyWith(
-      initialValuePaise: term ? 0 : deposited,
-      currentValuationPaise: term ? 0 : deposited + interest,
+      initialValuePaise: deposited,
+      currentValuationPaise: deposited + interest,
       updatedAt: DateTime.now().toUtc(),
     ));
   }

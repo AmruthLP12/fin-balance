@@ -282,7 +282,7 @@ class _InsuranceFormScreenState extends ConsumerState<InsuranceFormScreen> {
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
-                      'Cover only: premiums are recorded but the policy has no value, so it is not counted in assets or the overview.',
+                      'Cover only: premiums are recorded and shown on the Assets tab, but the policy is not counted in net worth or the Overview totals and charts.',
                       style: Theme.of(context).textTheme.bodySmall),
                 ),
               if (_moneyBack) ...[

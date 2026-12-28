@@ -110,7 +110,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     final profileName = profile?.name ?? 'My Profile';
 
     final activeAssets = (assetsAsync.value ?? <FinancialItem>[])
-        .where((a) => a.status == 'active')
+        .where((a) => a.status == 'active' && !a.isTermInsurance)
         .toList();
     final activeLiabilities = (liabilitiesAsync.value ?? <FinancialItem>[])
         .where((a) => a.status == 'active')
