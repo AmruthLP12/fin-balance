@@ -2,7 +2,11 @@
 
 > **FinBalance** is an offline-first, multi-profile personal finance and net worth management application for Android and Web, built with Flutter and SQLite (Drift).
 
-### Current Release Focus (0.51.0)
+### Current Release Focus (0.52.0)
+
+- Insurance money back: set a number of refunds instead of relying on the valid-until date. When filled it ends the plan after that many refunds; when empty the valid-until date still ends it.
+
+### Earlier in 0.51.0
 
 - Stocks tab now has the same name filter, sort (name, cost, value, 1 day P&L %, return %) and a collapsed Sold section as mutual funds.
 

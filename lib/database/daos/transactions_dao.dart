@@ -700,10 +700,12 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
     final item = await db.financialItemsDao.getItemById(itemId);
     if (item == null) throw ArgumentError('Policy does not exist.');
     final first = DateTime(plan.first.year, plan.first.month, plan.first.day);
-    final end = plan.until ?? item.maturityDate;
+    if ((plan.installments ?? 1) < 1) {
+      throw ArgumentError('Number of refunds must be at least 1.');
+    }
+    final end = plan.end ?? item.maturityDate;
     if (end == null) {
-      throw ArgumentError(
-          'Set the valid-until date first: money back ends then.');
+      throw ArgumentError('Set the valid-until date or the number of refunds.');
     }
     if (end.isBefore(first)) {
       throw ArgumentError('The valid-until date is before the first refund.');

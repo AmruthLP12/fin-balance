@@ -255,6 +255,24 @@ void main() {
           throwsArgumentError);
     });
 
+    test('a number of refunds ends the plan, whatever the valid-until date',
+        () async {
+      final id = await policy(
+          MoneyBackPlan(
+              amountPaise: 100000,
+              first: DateTime(2025, 1, 15),
+              every: 1,
+              unit: MoneyBackUnit.years,
+              installments: 3),
+          validTill: null);
+      await applyDueDepositTransactions(db, today: DateTime(2040, 1, 1));
+      expect((await back(id)).map((t) => t.transactionDate).toSet(), {
+        DateTime(2025, 1, 15),
+        DateTime(2026, 1, 15),
+        DateTime(2027, 1, 15)
+      });
+    });
+
     test('a refund can be edited and deleted like any entry', () async {
       final id = await policy(
           MoneyBackPlan(

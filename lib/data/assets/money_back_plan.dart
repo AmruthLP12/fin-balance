@@ -10,13 +10,15 @@ String unitLabel(MoneyBackUnit u, int n) => switch (u) {
     };
 
 /// Money an insurance policy pays back, on [first] and then every
-/// [every] [unit] until [until] (the policy's valid-until date, inclusive).
+/// [every] [unit], for [installments] refunds or until [until] (the policy's
+/// valid-until date, inclusive).
 class MoneyBackPlan {
   final int amountPaise;
   final DateTime first;
   final int every;
   final MoneyBackUnit unit;
   final DateTime? until;
+  final int? installments;
 
   const MoneyBackPlan({
     required this.amountPaise,
@@ -24,7 +26,19 @@ class MoneyBackPlan {
     required this.every,
     required this.unit,
     this.until,
+    this.installments,
   });
+
+  /// Date of the last refund: the Nth when [installments] is set, else [until].
+  DateTime? get end {
+    final n = installments;
+    if (n == null) return until;
+    var d = first;
+    for (var i = 1; i < n; i++) {
+      d = nextMoneyBackDate(d, first.day, frequency);
+    }
+    return d;
+  }
 
   /// Stored in the schedule's `frequency`, e.g. `every_5_years`.
   String get frequency => 'every_${every}_${unit.name}';

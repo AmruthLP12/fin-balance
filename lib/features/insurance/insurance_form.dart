@@ -120,7 +120,7 @@ class _InsuranceFormScreenState extends ConsumerState<InsuranceFormScreen> {
             until: _validTill,
             frequency: _frequency,
           ),
-          moneyBack: _moneyBack ? _mb.plan(_validTill!) : null,
+          moneyBack: _moneyBack ? _mb.plan(_validTill) : null,
           term: _term,
         );
         // Premiums dated up to today are added now.

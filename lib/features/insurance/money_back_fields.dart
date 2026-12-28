@@ -9,6 +9,7 @@ import '../../database/precision/financial_precision.dart';
 class MoneyBackDraft extends ChangeNotifier {
   final amount = TextEditingController();
   final every = TextEditingController(text: '1');
+  final count = TextEditingController(); // number of refunds, optional
   MoneyBackUnit unit = MoneyBackUnit.years;
   DateTime? first;
 
@@ -16,6 +17,8 @@ class MoneyBackDraft extends ChangeNotifier {
     unit = u;
     notifyListeners();
   }
+
+  void refresh() => notifyListeners();
 
   void setFirst(DateTime d) {
     first = d;
@@ -30,8 +33,14 @@ class MoneyBackDraft extends ChangeNotifier {
     if (first == null) return 'Pick the date of the first refund';
     if (n == null || n < 1) return 'Enter how often the money comes back';
     if (a == null || a <= 0) return 'Enter the money-back amount';
+    final c = count.text.trim();
+    if (c.isNotEmpty) {
+      // a number of refunds replaces the valid-until date
+      final k = int.tryParse(c);
+      return k == null || k < 1 ? 'Number of refunds must be 1 or more' : null;
+    }
     if (validTill == null) {
-      return 'Set the valid-until date: money back ends on it';
+      return 'Set the valid-until date or the number of refunds';
     }
     if (validTill.isBefore(first!)) {
       return 'The valid-until date is before the first refund';
@@ -39,19 +48,21 @@ class MoneyBackDraft extends ChangeNotifier {
     return null;
   }
 
-  MoneyBackPlan plan(DateTime validTill) => MoneyBackPlan(
+  MoneyBackPlan plan(DateTime? validTill) => MoneyBackPlan(
         amountPaise:
             FinancialPrecision.rupeesToPaise(double.parse(amount.text.trim())),
         first: DateTime(first!.year, first!.month, first!.day),
         every: int.parse(every.text.trim()),
         unit: unit,
         until: validTill,
+        installments: int.tryParse(count.text.trim()),
       );
 
   @override
   void dispose() {
     amount.dispose();
     every.dispose();
+    count.dispose();
     super.dispose();
   }
 }
@@ -122,12 +133,23 @@ class MoneyBackFields extends StatelessWidget {
                 prefixText: '₹ ',
                 border: OutlineInputBorder()),
           ),
+          const SizedBox(height: AppSpacing.md),
+          TextField(
+            controller: draft.count,
+            onChanged: (_) => draft.refresh(),
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+                labelText: 'Number of refunds (optional)',
+                border: OutlineInputBorder()),
+          ),
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-                validTill == null
-                    ? 'Refunds end on the valid-until date.'
-                    : 'Refunds end on ${DateFormatter.formatDate(validTill!)} (the valid-until date).',
+                draft.count.text.trim().isNotEmpty
+                    ? 'Refunds stop after ${draft.count.text.trim()}, whatever the valid-until date.'
+                    : validTill == null
+                        ? 'Leave empty to end on the valid-until date.'
+                        : 'Leave empty to end on ${DateFormatter.formatDate(validTill!)} (the valid-until date).',
                 style: const TextStyle(fontSize: 12)),
           ),
         ],
@@ -169,7 +191,7 @@ Future<MoneyBackPlan?> showMoneyBackDialog(BuildContext context,
               onPressed: () {
                 final e = draft.error(validTill);
                 if (e != null) return setState(() => error = e);
-                Navigator.pop(c, draft.plan(validTill!));
+                Navigator.pop(c, draft.plan(validTill));
               },
               child: const Text('Save'),
             ),

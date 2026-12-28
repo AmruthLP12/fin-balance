@@ -5,6 +5,12 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.52.0] - 2026-12-28
+
+### Added
+
+- **Number of refunds** for insurance money back (in the Add insurance form and the Money back plan dialog). The plan stops after that many refunds and no longer needs a valid-until date. Leave it empty to end on the valid-until date as before.
+
 ## [0.51.0] - 2026-12-25
 
 ### Added
