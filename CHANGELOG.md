@@ -5,6 +5,12 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.55.0] - 2026-12-29
+
+### Added
+
+- **BSE-only stocks** (about 2,300 companies that are not on NSE) in the stock search and prices. The price service has a new job that loads BSE's daily file for companies whose ISIN is not on NSE. NSE-listed stocks keep their NSE price. The stock page shows "NSE / BSE closing prices" instead of a fixed NSE label.
+
 ## [0.54.0] - 2026-12-29
 
 ### Added

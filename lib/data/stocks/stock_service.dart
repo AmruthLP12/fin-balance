@@ -10,7 +10,7 @@ import '../../database/precision/financial_precision.dart';
 const _pricesUrl = String.fromEnvironment('PRICES_API_URL');
 const _pricesKey = String.fromEnvironment('PRICES_API_KEY');
 
-/// A search result: an NSE stock or ETF.
+/// A search result: an NSE or BSE stock or ETF.
 class StockHit {
   const StockHit(this.symbol, this.name);
   final String symbol;
@@ -37,7 +37,7 @@ DateTime _isoDate(String s) {
 String _iso(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-/// Reads NSE end-of-day prices from the price service.
+/// Reads NSE and BSE end-of-day prices from the price service.
 class StockPriceClient {
   StockPriceClient({Dio? api})
       : _api = api ??

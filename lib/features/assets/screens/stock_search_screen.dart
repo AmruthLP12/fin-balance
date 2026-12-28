@@ -8,7 +8,7 @@ import '../../../core/widgets/empty_state_view.dart';
 import '../../../core/widgets/fin_card.dart';
 import 'stock_trade_screen.dart';
 
-/// Search NSE stocks and ETFs by symbol or name; tapping one opens the buy form.
+/// Search NSE and BSE stocks and ETFs by symbol or name; tapping one opens the buy form.
 class StockSearchScreen extends ConsumerStatefulWidget {
   const StockSearchScreen({super.key});
 
@@ -71,7 +71,7 @@ class _StockSearchScreenState extends ConsumerState<StockSearchScreen> {
     if (_query.length < 2) {
       return const EmptyStateView(
         icon: Icons.manage_search_rounded,
-        title: 'Search NSE stocks and ETFs',
+        title: 'Search NSE and BSE stocks and ETFs',
         description:
             'Type at least 2 characters of the symbol or company name. Prices are end-of-day closes.',
       );

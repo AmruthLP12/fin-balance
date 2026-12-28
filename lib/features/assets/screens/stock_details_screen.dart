@@ -277,7 +277,7 @@ class _StockDetailsScreenState extends ConsumerState<StockDetailsScreen>
                     const SizedBox(height: AppSpacing.sm),
                     row('Name', item.name),
                     row('Symbol', item.externalCode ?? '—'),
-                    row('Exchange', 'NSE'),
+                    row('Prices', 'NSE / BSE closing prices'),
                     row('Shares Held',
                         '${item.unitCountMicroUnits ~/ 1000000}'),
                     row(

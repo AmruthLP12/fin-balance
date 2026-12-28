@@ -2,7 +2,11 @@
 
 > **FinBalance** is an offline-first, multi-profile personal finance and net worth management application for Android and Web, built with Flutter and SQLite (Drift).
 
-### Current Release Focus (0.54.0)
+### Current Release Focus (0.55.0)
+
+- Stocks: BSE-only companies (for example Anjani Foods, Amerise Biosciences) can now be searched, bought and priced like NSE stocks. They come from BSE's daily file through the price service; no app update is needed to see them once the service has loaded them.
+
+### Earlier in 0.54.0
 
 - Backup & restore: automatic backups to the phone and to your own Google Drive (hidden app-only folder), with a Daily / Weekly / Monthly interval, Back up now, and Restore from either. Restore and export tested across all tables.
 - Google Drive needs a Google Cloud OAuth setup and `--dart-define=GOOGLE_SERVER_CLIENT_ID=...` at build time (see CHANGELOG 0.54.0).
@@ -62,7 +66,7 @@
 
 ### Earlier in 0.45.0
 
-- Stocks & ETFs: search NSE stocks and ETFs, record buys and sells (quantity, price, charges), see average price, value, profit / loss, IRR and today's change. Prices come from the FinBalance price service (end-of-day closes) and refresh with the NAVs.
+- Stocks & ETFs: search NSE and BSE stocks and ETFs, record buys and sells (quantity, price, charges), see average price, value, profit / loss, IRR and today's change. Prices come from the FinBalance price service (end-of-day closes) and refresh with the NAVs.
 
 ### Earlier in 0.44.7
 
