@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart' show DateUtils;
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart';
 
@@ -74,7 +75,8 @@ class NpsNavClient {
   final Dio? _api;
 
   /// Who answered the last lookup: 'service' (our price service), 'npsnav'
-  /// (the service failed or had nothing) or 'npsnav-unset' (this build has no
+  /// (the service failed or had nothing), 'npsnav-newer' (npsnav.in had a newer
+  /// NAV than the service) or 'npsnav-unset' (this build has no
   /// service configured). Shown on the NPS page so you can tell.
   String lastSource = '';
   final _history = <String, List<dynamic>>{}; // so a date change is instant
@@ -161,31 +163,41 @@ class NpsNavClient {
         date: _isoDate(rows[0]['date'] as String),
       );
     });
-    if (mine != null) return mine;
-
-    final rows = _history[code] ??= await _data('/historical/$code');
-    if (rows.length < 2) return null;
+    // Ask npsnav.in too and keep whichever is newer: either one can lag.
+    final List<dynamic> rows;
+    try {
+      rows = _history[code] ??= await _data('/historical/$code');
+    } catch (_) {
+      if (mine != null) return mine;
+      rethrow;
+    }
+    if (rows.length < 2) return mine;
     final p =
         (rows[0]['date'] as String).split('-'); // DD-MM-YYYY, newest first
-    return (
+    final theirs = (
       latest: _micro(rows[0]['nav'] as num),
       prev: _micro(rows[1]['nav'] as num),
       date: DateTime(int.parse(p[2]), int.parse(p[1]), int.parse(p[0])),
     );
+    if (mine != null && !theirs.date.isAfter(mine.date)) return mine;
+    if (mine != null) lastSource = 'npsnav-newer';
+    return theirs;
   }
 
   /// The NAV in force on [date] (the latest one on or before it), or null.
   Future<int?> navOn(String code, DateTime date) async {
-    final mine = await _ours((api) async {
+    final mine = await _ours<({int? nav, DateTime? date})>((api) async {
       final to = '${date.year.toString().padLeft(4, '0')}-'
           '${date.month.toString().padLeft(2, '0')}-'
           '${date.day.toString().padLeft(2, '0')}';
       final rows = await _list(api, '/nps/history', {'code': code, 'to': to});
       if (rows.isNotEmpty) {
         // A NAV much older than the date is a gap in our data, not the NAV in
-        // force: ask npsnav.in instead.
-        final gap = date.difference(_isoDate(rows[0]['date'] as String)).inDays;
-        return gap > 10 ? null : (nav: _micro(rows[0]['nav'] as num));
+        // force: only npsnav.in can answer then.
+        final on = _isoDate(rows[0]['date'] as String);
+        return date.difference(on).inDays > 10
+            ? null
+            : (nav: _micro(rows[0]['nav'] as num), date: on);
       }
       // Nothing on or before the date. If our database holds this scheme's whole
       // history and it starts later, the scheme did not exist yet: that is the
@@ -197,18 +209,29 @@ class NpsNavClient {
       return first['backfilled'] == true &&
               start != null &&
               _isoDate(start).isAfter(date)
-          ? (nav: null)
+          ? (nav: null, date: null)
           : null;
     });
-    if (mine != null) return mine.nav;
-
-    final rows = _history[code] ??= await _data('/historical/$code');
-    for (final e in rows) {
-      final p = (e['date'] as String).split('-'); // DD-MM-YYYY, newest first
-      final d = DateTime(int.parse(p[2]), int.parse(p[1]), int.parse(p[0]));
-      if (!d.isAfter(date)) return _micro(e['nav'] as num);
+    if (mine != null) {
+      // Nothing can be newer than a NAV of the very day asked for.
+      final on = mine.date;
+      if (on == null || DateUtils.isSameDay(on, date)) return mine.nav;
     }
-    return null;
+
+    try {
+      final rows = _history[code] ??= await _data('/historical/$code');
+      for (final e in rows) {
+        final p = (e['date'] as String).split('-'); // DD-MM-YYYY, newest first
+        final d = DateTime(int.parse(p[2]), int.parse(p[1]), int.parse(p[0]));
+        if (d.isAfter(date)) continue;
+        return mine != null && !d.isAfter(mine.date!)
+            ? mine.nav
+            : _micro(e['nav'] as num);
+      }
+    } catch (_) {
+      if (mine == null) rethrow;
+    }
+    return mine?.nav;
   }
 }
 
@@ -239,8 +262,8 @@ class NpsService {
                 // the schemes you hold (the refresh time is not a NAV date).
                 navDate: const Value(null)),
         ]));
-    await db.appSettingsDao.setSetting('nps_nav_source', client.lastSource);
     await _stampNavDates();
+    await db.appSettingsDao.setSetting('nps_nav_source', client.lastSource);
     final items = await (db.select(db.financialItems)
           ..where((t) => t.subType.equals('nps')))
         .get();
@@ -263,7 +286,8 @@ class NpsService {
         final d = await client.lastTwo(code);
         if (d == null) continue;
         await (db.update(db.npsSchemes)..where((t) => t.code.equals(code)))
-            .write(NpsSchemesCompanion(navDate: Value(d.date)));
+            .write(NpsSchemesCompanion(
+                navMicro: Value(d.latest), navDate: Value(d.date)));
         await db.appSettingsDao.setSetting('nps_day_$code',
             '${d.latest}|${d.prev}|${d.date.toIso8601String()}|$today');
       } catch (_) {} // offline for this one: leave it undated

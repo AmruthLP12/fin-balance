@@ -2,7 +2,13 @@
 
 > **FinBalance** is an offline-first, multi-profile personal finance and net worth management application for Android and Web, built with Flutter and SQLite (Drift).
 
-### Current Release Focus (0.56.0)
+### Current Release Focus (0.56.1)
+
+- NAVs: every source is asked and the newest NAV wins (mutual funds: MFapi, TIGZIG, AMFI; NPS: the price service and npsnav.in).
+- Mutual fund NAVs also come from the price service (AMFI's latest), so the whole AMFI file is downloaded only when the service is missing or behind.
+- Holding cards: Current value and ATP are shown in whole rupees.
+
+### Earlier in 0.56.0
 
 - Support: one gentle, dismissible card on Overview about two weeks after the first open asks if you want to chip in (Support opens the Ko-fi / PayPal / UPI options; Not now closes it). It shows once and never again; nothing is sent anywhere.
 

@@ -255,19 +255,24 @@ class NavSyncService {
           includeHistoricalNav: needFullHistory,
         );
         if (details != null) {
+          final other = await _newestNav(schemeCode, skip: provider);
+          final own = details.latestNav;
+          final otherIsNewer = other != null &&
+              (own == null || other.record.date.isAfter(own.date));
+          final latest = otherIsNewer ? other.record : own;
+
           // Check if remote NAV is older than cached NAV (prevent regression)
           final isOlderNav = cachedScheme?.latestNavDate != null &&
-              details.latestNav != null &&
-              details.latestNav!.date.isBefore(cachedScheme!.latestNavDate!);
+              latest != null &&
+              latest.date.isBefore(cachedScheme!.latestNavDate!);
 
           final navMicroPaiseToStore = isOlderNav
               ? cachedScheme.latestNavMicroPaise
-              : (details.latestNav?.navMicroPaise ??
-                  cachedScheme?.latestNavMicroPaise);
+              : (latest?.navMicroPaise ?? cachedScheme?.latestNavMicroPaise);
 
           final navDateToStore = isOlderNav
               ? cachedScheme.latestNavDate
-              : (details.latestNav?.date ?? cachedScheme?.latestNavDate);
+              : (latest?.date ?? cachedScheme?.latestNavDate);
 
           // 3. Cache scheme details and latest NAV in database
           await _mutualFundDao.upsertScheme(
@@ -329,6 +334,17 @@ class NavSyncService {
             ]);
           }
 
+          if (otherIsNewer) {
+            await _mutualFundDao.upsertNavRecords(schemeCode, [
+              NavHistoryCompanion(
+                schemeCode: Value(schemeCode),
+                navDate: Value(other.record.date),
+                navMicroPaise: Value(other.record.navMicroPaise),
+                sourceProvider: Value(other.from.providerId),
+              ),
+            ]);
+          }
+
           // 5. Propagate updated NAV to any portfolio holdings across all profiles
           if (navMicroPaiseToStore != null && navDateToStore != null) {
             await _mutualFundDao.syncHoldingsValuation(
@@ -344,9 +360,11 @@ class NavSyncService {
                 historyKey, DateTime.now().toUtc().toIso8601String());
           }
 
-          if (includeHistoricalNav && !needFullHistory) {
+          if (otherIsNewer || (includeHistoricalNav && !needFullHistory)) {
             final fresh = await _mutualFundDao.getSchemeByCode(schemeCode);
-            if (fresh != null) return await _detailFromCache(fresh, true);
+            if (fresh != null) {
+              return await _detailFromCache(fresh, includeHistoricalNav);
+            }
           }
           return details;
         }
@@ -361,6 +379,26 @@ class NavSyncService {
     }
 
     return null;
+  }
+
+  /// Asks every source and keeps the newest NAV: any one of them can lag by
+  /// days, or have today's before the others. On a tie the earlier source wins.
+  Future<({NavRecord record, NavProvider from})?> _newestNav(int schemeCode,
+      {NavProvider? skip}) async {
+    ({NavRecord record, NavProvider from})? newest;
+    for (final provider in _providers) {
+      if (provider == skip) continue;
+      try {
+        final record = await provider.getLatestNav(schemeCode);
+        if (record == null) continue;
+        if (newest == null || record.date.isAfter(newest.record.date)) {
+          newest = (record: record, from: provider);
+        }
+      } catch (_) {
+        // Continue to the next source
+      }
+    }
+    return newest;
   }
 
   /// Synchronize the latest NAV for a specific individual scheme.
@@ -386,63 +424,56 @@ class NavSyncService {
       );
     }
 
-    for (final provider in _providers) {
-      try {
-        final navRecord = await provider.getLatestNav(schemeCode);
-        if (navRecord != null) {
-          // Do not overwrite a newer NAV with an older NAV
-          final isOlder = cachedScheme?.latestNavDate != null &&
-              navRecord.date.isBefore(cachedScheme!.latestNavDate!);
+    final newest = await _newestNav(schemeCode);
+    if (newest != null) {
+      final (record: navRecord, from: provider) = newest;
+      // Do not overwrite a newer NAV with an older NAV
+      final isOlder = cachedScheme?.latestNavDate != null &&
+          navRecord.date.isBefore(cachedScheme!.latestNavDate!);
 
-          final navMicro = isOlder
-              ? cachedScheme.latestNavMicroPaise
-              : navRecord.navMicroPaise;
-          final navDate = isOlder ? cachedScheme.latestNavDate : navRecord.date;
+      final navMicro = isOlder
+          ? cachedScheme.latestNavMicroPaise ?? navRecord.navMicroPaise
+          : navRecord.navMicroPaise;
+      final navDate = isOlder ? cachedScheme.latestNavDate! : navRecord.date;
 
-          if (navMicro == null || navDate == null) continue;
+      // 1. Update scheme master
+      await _mutualFundDao.upsertScheme(
+        MutualFundSchemesCompanion(
+          schemeCode: Value(schemeCode),
+          schemeName: Value(schemeName),
+          latestNavMicroPaise: Value(navMicro),
+          latestNavDate: Value(navDate),
+          lastSyncedAt: Value(DateTime.now().toUtc()),
+          updatedAt: Value(DateTime.now().toUtc()),
+        ),
+      );
 
-          // 1. Update scheme master
-          await _mutualFundDao.upsertScheme(
-            MutualFundSchemesCompanion(
-              schemeCode: Value(schemeCode),
-              schemeName: Value(schemeName),
-              latestNavMicroPaise: Value(navMicro),
-              latestNavDate: Value(navDate),
-              lastSyncedAt: Value(DateTime.now().toUtc()),
-              updatedAt: Value(DateTime.now().toUtc()),
-            ),
-          );
+      // 2. Insert into NavHistory (prevent duplicate entries)
+      await _mutualFundDao.upsertNavRecords(schemeCode, [
+        NavHistoryCompanion(
+          schemeCode: Value(schemeCode),
+          navDate: Value(navRecord.date),
+          navMicroPaise: Value(navRecord.navMicroPaise),
+          sourceProvider: Value(provider.providerId),
+        ),
+      ]);
 
-          // 2. Insert into NavHistory (prevent duplicate entries)
-          await _mutualFundDao.upsertNavRecords(schemeCode, [
-            NavHistoryCompanion(
-              schemeCode: Value(schemeCode),
-              navDate: Value(navRecord.date),
-              navMicroPaise: Value(navRecord.navMicroPaise),
-              sourceProvider: Value(provider.providerId),
-            ),
-          ]);
+      // 3. Propagate updated valuation to all profile holdings
+      await _mutualFundDao.syncHoldingsValuation(
+        schemeCode: schemeCode,
+        latestNavMicroPaise: navMicro,
+        navDate: navDate,
+        source: provider.providerId,
+      );
 
-          // 3. Propagate updated valuation to all profile holdings
-          await _mutualFundDao.syncHoldingsValuation(
-            schemeCode: schemeCode,
-            latestNavMicroPaise: navMicro,
-            navDate: navDate,
-            source: provider.providerId,
-          );
-
-          return SchemeNavSyncResult(
-            schemeCode: schemeCode,
-            schemeName: schemeName,
-            success: true,
-            navMicroPaise: navMicro,
-            navDate: navDate,
-            provider: provider.providerName,
-          );
-        }
-      } catch (e) {
-        // Continue to fallback provider
-      }
+      return SchemeNavSyncResult(
+        schemeCode: schemeCode,
+        schemeName: schemeName,
+        success: true,
+        navMicroPaise: navMicro,
+        navDate: navDate,
+        provider: provider.providerName,
+      );
     }
 
     return SchemeNavSyncResult(

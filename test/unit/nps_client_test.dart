@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:finbalance/data/nav/nav_sync_service.dart';
 import 'package:finbalance/data/nps/nps_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -50,10 +51,16 @@ void main() {
     },
   };
 
-  test('our service is asked first and npsnav is not touched', () async {
+  test('both are asked and the newer NAV wins: ours here', () async {
+    final fresh = NavSyncService.expectedNavDate();
     final ours = _Fake({
       '/nps/latest': [
-        {'code': 'SM1', 'date': '2026-12-14', 'nav': 52.5, 'prevNav': 50.0}
+        {
+          'code': 'SM1',
+          'date': fresh.toIso8601String().substring(0, 10),
+          'nav': 52.5,
+          'prevNav': 50.0
+        }
       ],
     });
     final theirs = _Fake(npsnav);
@@ -61,8 +68,21 @@ void main() {
     final d = (await c.lastTwo('SM1'))!;
     expect(d.latest, 52500000);
     expect(d.prev, 50000000);
-    expect(d.date, DateTime(2026, 12, 14)); // newer than npsnav has
-    expect(theirs.calls, isEmpty);
+    expect(d.date, fresh);
+    expect(theirs.calls, ['/historical/SM1']);
+  });
+
+  test('an old NAV from our service is replaced by a newer npsnav one',
+      () async {
+    final ours = _Fake({
+      '/nps/latest': [
+        {'code': 'SM1', 'date': '2026-12-01', 'nav': 45.0, 'prevNav': 44.0}
+      ],
+    });
+    final c = NpsNavClient(dio: _dio(_Fake(npsnav)), api: _dio(ours));
+    final d = (await c.lastTwo('SM1'))!;
+    expect(d.latest, 50000000);
+    expect(d.date, DateTime(2026, 12, 11));
   });
 
   test('falls back to npsnav when our service errors or has nothing', () async {
@@ -104,8 +124,9 @@ void main() {
     final c = NpsNavClient(dio: _dio(theirs), api: _dio(ours));
     final list = await c.schemes();
     expect(list.single.navMicro, 52500000);
+    // ours and npsnav both end on the 11th: ours is kept
     expect(await c.navOn('SM1', DateTime(2026, 12, 12)), 50000000);
-    expect(theirs.calls, isEmpty);
+    expect(theirs.calls, ['/historical/SM1']);
   });
 
   test('lastSource says who answered the scheme list', () async {

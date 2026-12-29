@@ -16,7 +16,11 @@ class _FakeClient extends NpsNavClient {
   Future<({int latest, int prev, DateTime date})?> lastTwo(String code) async {
     lastTwoCalls++;
     if (offline) throw StateError('offline');
-    return (latest: 50000000, prev: 48000000, date: DateTime(2026, 12, 9));
+    return (
+      latest: code == 'E' ? navE : 20000000,
+      prev: 48000000,
+      date: DateTime(2026, 12, 9)
+    );
   }
 
   @override

@@ -1,4 +1,6 @@
 import 'package:drift/native.dart';
+import 'package:finbalance/data/nav/models/nav_models.dart';
+import 'package:finbalance/data/nav/nav_provider.dart';
 import 'package:finbalance/data/nav/nav_sync_service.dart';
 import 'package:finbalance/database/app_database.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,4 +45,38 @@ void main() {
             scheme(DateTime(2026, 12, 10), DateTime(2026, 12, 12, 9)), sat),
         isFalse);
   });
+
+  test('a lagging first source does not hide a newer NAV from the next',
+      () async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final fresh = NavSyncService.expectedNavDate();
+    final old = fresh.subtract(const Duration(days: 4));
+    final svc = NavSyncService(
+        mutualFundDao: db.mutualFundDao,
+        financialItemsDao: db.financialItemsDao,
+        providers: [_Fixed(old, 100), _Fixed(fresh, 200)]);
+    final res = await svc.syncSchemeNav(1);
+    expect(res.navDate, fresh);
+    expect(res.navMicroPaise, 200);
+  });
+}
+
+class _Fixed implements NavProvider {
+  _Fixed(this.date, this.nav);
+  final DateTime date;
+  final int nav;
+
+  @override
+  String get providerId => 'fixed';
+
+  @override
+  String get providerName => 'Fixed';
+
+  @override
+  Future<NavRecord?> getLatestNav(int schemeCode) async =>
+      NavRecord(date: date, navMicroPaise: nav);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

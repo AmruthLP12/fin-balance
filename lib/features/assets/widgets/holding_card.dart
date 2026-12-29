@@ -177,7 +177,8 @@ class HoldingCard extends ConsumerWidget {
                   ),
                   _buildCompactMetric(
                     label: 'CURRENT VALUE',
-                    value: CurrencyFormatter.formatPaise(currentValuationPaise),
+                    value: CurrencyFormatter.formatWhole(
+                        currentValuationPaise / 100),
                     valueColor: isDark
                         ? AppColors.darkTextPrimary
                         : AppColors.lightTextPrimary,
@@ -186,8 +187,8 @@ class HoldingCard extends ConsumerWidget {
                   _buildCompactMetric(
                     label: 'ATP',
                     value: units > 0
-                        ? CurrencyFormatter.formatPaise(
-                            (investedPaise * 1000000 / units).round())
+                        ? CurrencyFormatter.formatWhole(
+                            investedPaise * 10000 / units)
                         : '—',
                     isDark: isDark,
                     crossAxisAlignment: CrossAxisAlignment.end,

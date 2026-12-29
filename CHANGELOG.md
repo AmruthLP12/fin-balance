@@ -5,6 +5,18 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.56.1] - 2026-12-29
+
+### Fixed
+
+- **Mutual fund NAVs stuck on an old date.** MFapi can lag by days and its answer used to end the search. Every source (MFapi, TIGZIG, AMFI) is now asked and the newest NAV is used. The AMFI file is downloaded once per refresh, not once per fund.
+- **NPS NAVs stuck on an old date.** The price service and npsnav.in are both asked and the newer NAV is used, for today's NAVs and for past dates. The NPS page says when npsnav.in had the newer one. The privacy policy says both are asked.
+
+### Changed
+
+- Mutual fund NAVs are also asked from the price service, which now stores AMFI's latest NAVs. The app downloads AMFI's whole file only when the service has no NAV for a fund or an old one. The privacy policy says the service receives your funds' scheme codes.
+- Current value and ATP on mutual fund and stock cards are rounded to whole rupees.
+
 ## [0.56.0] - 2026-12-29
 
 ### Added

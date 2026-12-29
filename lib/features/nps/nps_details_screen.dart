@@ -107,6 +107,8 @@ class NpsDetailsScreen extends ConsumerWidget {
                       'NAV source',
                       switch (src) {
                         'service' => 'FinBalance price service',
+                        'npsnav-newer' =>
+                          'npsnav.in (newer than the price service)',
                         'npsnav-unset' =>
                           'npsnav.in (price service not set up in this build)',
                         _ => 'npsnav.in (price service unavailable)',
