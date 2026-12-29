@@ -51,4 +51,15 @@ void main() {
       expect((await p.getLatestNav(1))!.rawNav, '20.0');
     }
   });
+
+  test('history comes from the service when it has it', () async {
+    final p = AmfiProvider(
+        dio: _dio(_Fake(file)),
+        api: _dio(_Fake(jsonEncode([
+          {'date': '2026-12-28', 'nav': '12.5'},
+          {'date': '2026-12-24', 'nav': '12.0'},
+        ]))));
+    final d = await p.getSchemeDetails(1, includeHistoricalNav: true);
+    expect(d!.navHistory.map((r) => r.rawNav), ['12.5', '12.0']);
+  });
 }

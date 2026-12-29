@@ -2,7 +2,11 @@
 
 > **FinBalance** is an offline-first, multi-profile personal finance and net worth management application for Android and Web, built with Flutter and SQLite (Drift).
 
-### Current Release Focus (0.56.1)
+### Current Release Focus (0.56.2)
+
+- Fund history falls back to the price service's stored history when MFapi cannot give it.
+
+### Earlier in 0.56.1
 
 - NAVs: every source is asked and the newest NAV wins (mutual funds: MFapi, TIGZIG, AMFI; NPS: the price service and npsnav.in).
 - Mutual fund NAVs also come from the price service (AMFI's latest), so the whole AMFI file is downloaded only when the service is missing or behind.

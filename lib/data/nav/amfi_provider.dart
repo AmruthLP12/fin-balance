@@ -138,6 +138,9 @@ class AmfiProvider implements NavProvider {
     if (schemeCode <= 0) return null;
 
     try {
+      final past = includeHistoricalNav
+          ? await _historyFromService(schemeCode)
+          : const <NavRecord>[];
       final text = await _navAll();
       if (text == null) return null;
 
@@ -177,7 +180,7 @@ class AmfiProvider implements NavProvider {
               planType: MutualFundSearchResult.detectPlanType(name),
               optionType: MutualFundSearchResult.detectOptionType(name),
               latestNav: navRecord,
-              navHistory: [navRecord],
+              navHistory: past.length > 1 ? past : [navRecord],
             );
           }
         }
@@ -199,6 +202,25 @@ class AmfiProvider implements NavProvider {
     final theirs = (await getSchemeDetails(schemeCode))?.latestNav;
     if (theirs == null) return mine;
     return mine != null && mine.date.isAfter(theirs.date) ? mine : theirs;
+  }
+
+  /// Past NAVs, newest first, as far back as the service has loaded them.
+  Future<List<NavRecord>> _historyFromService(int schemeCode) async {
+    try {
+      final r = await _api?.get<dynamic>('/mf/history',
+          queryParameters: {'code': '$schemeCode'});
+      return [
+        for (final row in (r?.data as List?) ?? const <dynamic>[])
+          NavRecord(
+            date: DateTime.parse((row as Map)['date'] as String),
+            navMicroPaise:
+                FinancialPrecision.navStringToMicroPaise(row['nav'] as String),
+            rawNav: row['nav'] as String,
+          )
+      ];
+    } catch (_) {
+      return const [];
+    }
   }
 
   Future<NavRecord?> _fromService(int schemeCode) async {

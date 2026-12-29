@@ -261,6 +261,29 @@ class NavSyncService {
               (own == null || other.record.date.isAfter(own.date));
           final latest = otherIsNewer ? other.record : own;
 
+          // MFapi sometimes answers with the latest NAV but no history: ask the
+          // others for it.
+          var past = details.navHistory;
+          var pastFrom = provider;
+          if (needFullHistory && past.length <= 1) {
+            for (final backup in _providers) {
+              if (backup == provider) continue;
+              try {
+                final more = (await backup.getSchemeDetails(schemeCode,
+                            includeHistoricalNav: true))
+                        ?.navHistory ??
+                    const <NavRecord>[];
+                if (more.length > 1) {
+                  past = more;
+                  pastFrom = backup;
+                  break;
+                }
+              } catch (_) {
+                // Continue to the next source
+              }
+            }
+          }
+
           // Check if remote NAV is older than cached NAV (prevent regression)
           final isOlderNav = cachedScheme?.latestNavDate != null &&
               latest != null &&
@@ -313,13 +336,13 @@ class NavSyncService {
           );
 
           // 4. Cache historical NAV datapoints into NavHistory
-          if (details.navHistory.isNotEmpty) {
-            final companions = details.navHistory.map((rec) {
+          if (past.isNotEmpty) {
+            final companions = past.map((rec) {
               return NavHistoryCompanion(
                 schemeCode: Value(schemeCode),
                 navDate: Value(rec.date),
                 navMicroPaise: Value(rec.navMicroPaise),
-                sourceProvider: Value(provider.providerId),
+                sourceProvider: Value(pastFrom.providerId),
               );
             }).toList();
             await _mutualFundDao.upsertNavRecords(schemeCode, companions);
@@ -355,12 +378,14 @@ class NavSyncService {
             );
           }
 
-          if (details.navHistory.length > 1) {
+          if (past.length > 1 && pastFrom.providerId != 'amfi') {
             await _mutualFundDao.db.appSettingsDao.setSetting(
                 historyKey, DateTime.now().toUtc().toIso8601String());
           }
 
-          if (otherIsNewer || (includeHistoricalNav && !needFullHistory)) {
+          if (otherIsNewer ||
+              pastFrom != provider ||
+              (includeHistoricalNav && !needFullHistory)) {
             final fresh = await _mutualFundDao.getSchemeByCode(schemeCode);
             if (fresh != null) {
               return await _detailFromCache(fresh, includeHistoricalNav);
