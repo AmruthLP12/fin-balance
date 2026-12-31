@@ -5,6 +5,12 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.56.3] - 2026-12-31
+
+### Changed
+
+- Mutual fund and stock cards show whole numbers: amounts, P&L, ATP, IRR and percentages drop their decimals (rounded down, not to the nearest). Stored values and totals are unchanged.
+
 ## [0.56.2] - 2026-12-29
 
 ### Added

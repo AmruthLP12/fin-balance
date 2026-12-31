@@ -129,7 +129,7 @@ class HoldingCard extends ConsumerWidget {
                       )
                     : StatusBadge(
                         label:
-                            '${isProfit ? '+' : ''}${absoluteReturn.toStringAsFixed(1)}%',
+                            '${isProfit ? '+' : ''}${item.subType == 'mutual_fund' || item.subType == 'stock' ? absoluteReturn.truncate() : absoluteReturn.toStringAsFixed(1)}%',
                         type: isProfit ? BadgeType.asset : BadgeType.liability,
                       ),
                 if (onDelete != null)
@@ -172,13 +172,12 @@ class HoldingCard extends ConsumerWidget {
                 children: [
                   _buildCompactMetric(
                     label: 'INVESTED',
-                    value: CurrencyFormatter.formatPaise(investedPaise),
+                    value: _down(investedPaise / 100),
                     isDark: isDark,
                   ),
                   _buildCompactMetric(
                     label: 'CURRENT VALUE',
-                    value: CurrencyFormatter.formatWhole(
-                        currentValuationPaise / 100),
+                    value: _down(currentValuationPaise / 100),
                     valueColor: isDark
                         ? AppColors.darkTextPrimary
                         : AppColors.lightTextPrimary,
@@ -186,10 +185,8 @@ class HoldingCard extends ConsumerWidget {
                   ),
                   _buildCompactMetric(
                     label: 'ATP',
-                    value: units > 0
-                        ? CurrencyFormatter.formatWhole(
-                            investedPaise * 10000 / units)
-                        : '—',
+                    value:
+                        units > 0 ? _down(investedPaise * 10000 / units) : '—',
                     isDark: isDark,
                     crossAxisAlignment: CrossAxisAlignment.end,
                   ),
@@ -202,7 +199,7 @@ class HoldingCard extends ConsumerWidget {
                   _buildCompactMetric(
                     label: 'OVERALL P&L',
                     value:
-                        '${isProfit ? '+' : ''}${CurrencyFormatter.formatPaise(profitLossPaise)}',
+                        '${isProfit ? '+' : ''}${_down(profitLossPaise / 100)}',
                     valueColor:
                         isProfit ? AppColors.asset : AppColors.liability,
                     isDark: isDark,
@@ -211,7 +208,7 @@ class HoldingCard extends ConsumerWidget {
                     label: "TODAY'S P&L",
                     value: today == null
                         ? '—'
-                        : '${today.paise >= 0 ? '+' : ''}${CurrencyFormatter.formatPaise(today.paise)} (${today.pct.toStringAsFixed(2)}%)',
+                        : '${today.paise >= 0 ? '+' : ''}${_down(today.paise / 100)} (${today.pct.truncate()}%)',
                     valueColor: today == null
                         ? null
                         : (today.paise >= 0
@@ -222,7 +219,7 @@ class HoldingCard extends ConsumerWidget {
                   ),
                   _buildCompactMetric(
                     label: 'IRR',
-                    value: xirr == null ? '—' : '${xirr.toStringAsFixed(1)}%',
+                    value: xirr == null ? '—' : '${xirr.truncate()}%',
                     valueColor: xirr == null
                         ? null
                         : (xirr >= 0 ? AppColors.asset : AppColors.liability),
@@ -288,6 +285,10 @@ class HoldingCard extends ConsumerWidget {
       ),
     );
   }
+
+  /// Whole rupees with the paise dropped, not rounded: 1736.90 → ₹1,736.
+  static String _down(double rupees) =>
+      CurrencyFormatter.formatWhole(rupees.truncate().toDouble());
 
   /// Deposits that run to a maturity date.
   static const _datedDeposits = {

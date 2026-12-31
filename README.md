@@ -2,7 +2,11 @@
 
 > **FinBalance** is an offline-first, multi-profile personal finance and net worth management application for Android and Web, built with Flutter and SQLite (Drift).
 
-### Current Release Focus (0.56.2)
+### Current Release Focus (0.56.3)
+
+- **Whole numbers on fund and stock cards:** amounts, P&L, ATP, IRR and percentages are shown without decimals, rounded down.
+
+### Earlier in 0.56.2
 
 - Fund history falls back to the price service's stored history when MFapi cannot give it.
 
