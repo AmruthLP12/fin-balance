@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -13,6 +12,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/empty_state_view.dart';
 import '../../../core/widgets/fin_card.dart';
+import '../../../core/widgets/history_chart.dart';
 import '../../../data/stocks/stock_service.dart';
 import '../../../database/app_database.dart';
 import '../widgets/holding_overview_cards.dart';
@@ -195,7 +195,7 @@ class _StockDetailsScreenState extends ConsumerState<StockDetailsScreen>
           tabs: const [
             Tab(text: 'Overview'),
             Tab(text: 'Transactions'),
-            Tab(text: 'Performance History'),
+            Tab(text: 'Performance'),
           ],
         ),
       ),
@@ -605,13 +605,6 @@ class _StockDetailsScreenState extends ConsumerState<StockDetailsScreen>
       for (final c in closes)
         if (from == null || !c.date.isBefore(from)) c
     ];
-    final spots = [
-      for (var i = 0; i < shown.length; i++)
-        FlSpot(i.toDouble(), shown[i].closePaise / 100)
-    ];
-    final lo = shown.map((c) => c.closePaise).reduce(math.min) / 100;
-    final hi = shown.map((c) => c.closePaise).reduce(math.max) / 100;
-    final pad = (hi - lo) * 0.1 + 0.01;
     final muted = isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted;
 
     int? closeBefore(int daysAgo) {
@@ -689,60 +682,21 @@ class _StockDetailsScreenState extends ConsumerState<StockDetailsScreen>
         ),
         const SizedBox(height: AppSpacing.sm),
         FinCard(
-          child: SizedBox(
-            height: 260,
-            child: LineChart(
-              LineChartData(
-                minY: lo - pad,
-                maxY: hi + pad,
-                gridData: const FlGridData(show: false),
-                borderData: FlBorderData(show: false),
-                titlesData: const FlTitlesData(
-                  topTitles: AxisTitles(),
-                  rightTitles: AxisTitles(),
-                  bottomTitles: AxisTitles(),
-                  leftTitles: AxisTitles(
-                      sideTitles:
-                          SideTitles(showTitles: true, reservedSize: 44)),
+          child: shown.length < 2
+              ? const SizedBox(
+                  height: 260,
+                  child:
+                      Center(child: Text('Not enough prices for this range')))
+              : HistoryChart(
+                  points: [
+                    for (final c in shown)
+                      (date: c.date, value: c.closePaise / 100)
+                  ],
+                  dataFrom: closes.first.date,
+                  tooltip: (i) =>
+                      '${CurrencyFormatter.formatPaise(shown[i].closePaise)}\n'
+                      '${DateFormatter.formatDate(shown[i].date)}',
                 ),
-                lineTouchData: LineTouchData(
-                  touchTooltipData: LineTouchTooltipData(
-                    getTooltipItems: (touched) => [
-                      for (final s in touched)
-                        LineTooltipItem(
-                          '₹${s.y.toStringAsFixed(2)}\n${DateFormatter.formatDate(shown[s.x.toInt()].date)}',
-                          const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 11),
-                        ),
-                    ],
-                  ),
-                ),
-                lineBarsData: [
-                  LineChartBarData(
-                    spots: spots,
-                    isCurved: true,
-                    curveSmoothness: 0.2,
-                    color: AppColors.brandPrimary,
-                    barWidth: 2.5,
-                    dotData: const FlDotData(show: false),
-                    belowBarData: BarAreaData(
-                      show: true,
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          AppColors.brandPrimary.withValues(alpha: 0.25),
-                          AppColors.brandPrimary.withValues(alpha: 0.0),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
         ),
         const SizedBox(height: AppSpacing.md),
         FinCard(

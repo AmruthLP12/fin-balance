@@ -1,5 +1,4 @@
 import 'package:drift/drift.dart' as drift;
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/calculations/investment_lifecycle_summary.dart';
@@ -13,6 +12,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/empty_state_view.dart';
 import '../../../core/widgets/fin_card.dart';
+import '../../../core/widgets/history_chart.dart';
 import '../../../core/widgets/status_badge.dart';
 import '../../../database/app_database.dart';
 import '../../../database/precision/financial_precision.dart';
@@ -300,7 +300,7 @@ class _SipDetailsScreenState extends ConsumerState<SipDetailsScreen>
           tabs: const [
             Tab(text: 'Overview'),
             Tab(text: 'Transactions'),
-            Tab(text: 'Performance History'),
+            Tab(text: 'Performance'),
           ],
         ),
       ),
@@ -1572,173 +1572,32 @@ class _SipDetailsScreenState extends ConsumerState<SipDetailsScreen>
                     final sortedNavs = List<NavHistoryData>.from(navs)
                       ..sort((a, b) => a.navDate.compareTo(b.navDate));
 
-                    final spots = <FlSpot>[];
-                    double minVal = double.infinity;
-                    double maxVal = double.negativeInfinity;
+                    final points = [
+                      for (final n in sortedNavs)
+                        (
+                          date: n.navDate,
+                          value: _computeUnitsAtDate(
+                                  n.navDate, totalUnits, transactions) *
+                              FinancialPrecision.microPaiseToNav(
+                                  n.navMicroPaise),
+                        )
+                    ];
+                    final all = ref
+                            .watch(schemeNavHistoryRangeProvider(
+                                (schemeCode: _schemeCode!, range: 'ALL')))
+                            .value ??
+                        sortedNavs;
+                    final dataFrom = all
+                        .map((n) => n.navDate)
+                        .reduce((a, b) => a.isBefore(b) ? a : b);
 
-                    for (int i = 0; i < sortedNavs.length; i++) {
-                      final item = sortedNavs[i];
-                      final unitsAtDate = _computeUnitsAtDate(
-                        item.navDate,
-                        totalUnits,
-                        transactions,
-                      );
-                      final navRupees = FinancialPrecision.microPaiseToNav(
-                          item.navMicroPaise);
-                      final valRupees = unitsAtDate * navRupees;
-
-                      if (valRupees < minVal) minVal = valRupees;
-                      if (valRupees > maxVal) maxVal = valRupees;
-
-                      spots.add(FlSpot(i.toDouble(), valRupees));
-                    }
-
-                    if (minVal == maxVal) {
-                      minVal = (minVal * 0.95).clamp(0.0, double.infinity);
-                      maxVal = maxVal * 1.05;
-                    }
-
-                    final yRange = maxVal - minVal;
-                    final yMin =
-                        (minVal - yRange * 0.1).clamp(0.0, double.infinity);
-                    final yMax = maxVal + yRange * 0.1;
-
-                    return SizedBox(
-                      height: 300,
-                      child: LineChart(
-                        LineChartData(
-                          minX: 0,
-                          maxX: (sortedNavs.length - 1).toDouble(),
-                          minY: yMin,
-                          maxY: yMax,
-                          gridData: FlGridData(
-                            show: true,
-                            drawVerticalLine: false,
-                            horizontalInterval:
-                                (yRange / 4).clamp(1.0, double.infinity),
-                            getDrawingHorizontalLine: (value) => FlLine(
-                              color: isDark
-                                  ? AppColors.darkBorder.withValues(alpha: 0.5)
-                                  : AppColors.lightBorder
-                                      .withValues(alpha: 0.5),
-                              strokeWidth: 1,
-                              dashArray: [4, 4],
-                            ),
-                          ),
-                          titlesData: FlTitlesData(
-                            topTitles: const AxisTitles(
-                                sideTitles: SideTitles(showTitles: false)),
-                            rightTitles: const AxisTitles(
-                                sideTitles: SideTitles(showTitles: false)),
-                            leftTitles: AxisTitles(
-                              sideTitles: SideTitles(
-                                showTitles: true,
-                                reservedSize: 55,
-                                interval:
-                                    (yRange / 4).clamp(1.0, double.infinity),
-                                getTitlesWidget: (value, meta) {
-                                  return Padding(
-                                    padding: const EdgeInsets.only(right: 6.0),
-                                    child: Text(
-                                      '₹${_formatShortAmount(value)}',
-                                      style: AppTypography.labelSmall.copyWith(
-                                        color: isDark
-                                            ? AppColors.darkTextMuted
-                                            : AppColors.lightTextMuted,
-                                        fontSize: 10,
-                                      ),
-                                      textAlign: TextAlign.end,
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                            bottomTitles: AxisTitles(
-                              sideTitles: SideTitles(
-                                showTitles: true,
-                                reservedSize: 24,
-                                interval: (sortedNavs.length / 4)
-                                    .clamp(1.0, double.infinity),
-                                getTitlesWidget: (value, meta) {
-                                  final idx = value.toInt();
-                                  if (idx < 0 || idx >= sortedNavs.length) {
-                                    return const SizedBox();
-                                  }
-                                  final date = sortedNavs[idx].navDate;
-                                  return Padding(
-                                    padding: const EdgeInsets.only(top: 4.0),
-                                    child: Text(
-                                      '${date.day}/${date.month}',
-                                      style: AppTypography.labelSmall.copyWith(
-                                        color: isDark
-                                            ? AppColors.darkTextMuted
-                                            : AppColors.lightTextMuted,
-                                        fontSize: 10,
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                          ),
-                          borderData: FlBorderData(show: false),
-                          lineTouchData: LineTouchData(
-                            enabled: true,
-                            touchTooltipData: LineTouchTooltipData(
-                              getTooltipItems: (touchedSpots) {
-                                return touchedSpots.map((spot) {
-                                  final idx = spot.x.toInt();
-                                  if (idx >= 0 && idx < sortedNavs.length) {
-                                    final item = sortedNavs[idx];
-                                    final dateStr =
-                                        DateFormatter.formatDate(item.navDate);
-                                    final valStr =
-                                        CurrencyFormatter.formatPaise(
-                                            FinancialPrecision.rupeesToPaise(
-                                                spot.y));
-                                    final navRupees =
-                                        FinancialPrecision.microPaiseToNav(
-                                            item.navMicroPaise);
-                                    return LineTooltipItem(
-                                      '$valStr\n$dateStr\nNAV: ₹${navRupees.toStringAsFixed(2)}',
-                                      const TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 11,
-                                      ),
-                                    );
-                                  }
-                                  return null;
-                                }).toList();
-                              },
-                            ),
-                          ),
-                          lineBarsData: [
-                            LineChartBarData(
-                              spots: spots,
-                              isCurved: true,
-                              curveSmoothness: 0.2,
-                              color: AppColors.brandPrimary,
-                              barWidth: 2.5,
-                              isStrokeCapRound: true,
-                              dotData: const FlDotData(show: false),
-                              belowBarData: BarAreaData(
-                                show: true,
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    AppColors.brandPrimary
-                                        .withValues(alpha: 0.25),
-                                    AppColors.brandPrimary
-                                        .withValues(alpha: 0.0),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                    return HistoryChart(
+                      points: points,
+                      dataFrom: dataFrom,
+                      tooltip: (i) =>
+                          '${CurrencyFormatter.formatPaise(FinancialPrecision.rupeesToPaise(points[i].value))}\n'
+                          '${DateFormatter.formatDate(points[i].date)}\n'
+                          'NAV: ₹${FinancialPrecision.microPaiseToNav(sortedNavs[i].navMicroPaise).toStringAsFixed(2)}',
                     );
                   },
                   loading: () => const SizedBox(
@@ -2439,17 +2298,6 @@ class _SipDetailsScreenState extends ConsumerState<SipDetailsScreen>
     }
     if (microUnits <= 0) return totalUnits;
     return FinancialPrecision.microUnitsToUnits(microUnits);
-  }
-
-  String _formatShortAmount(double value) {
-    if (value >= 10000000) {
-      return '${(value / 10000000).toStringAsFixed(1)}Cr';
-    } else if (value >= 100000) {
-      return '${(value / 100000).toStringAsFixed(1)}L';
-    } else if (value >= 1000) {
-      return '${(value / 1000).toStringAsFixed(1)}K';
-    }
-    return value.toStringAsFixed(0);
   }
 
   FinancialItem _emptyPlaceholderHolding(SipPlan sip, int profileId) {

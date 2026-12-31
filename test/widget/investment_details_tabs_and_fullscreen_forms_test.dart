@@ -137,7 +137,7 @@ void main() {
       // Check TabBar with 3 tabs
       expect(find.text('Overview'), findsOneWidget);
       expect(find.text('Transactions'), findsOneWidget);
-      expect(find.text('Performance History'), findsOneWidget);
+      expect(find.text('Performance'), findsOneWidget);
 
       // --- Tab 1: Overview ---
       expect(find.text('CURRENT VALUATION'), findsOneWidget);
@@ -160,7 +160,7 @@ void main() {
       expect(find.text('One-time Purchase'), findsOneWidget);
 
       // --- Tab 3: Switch to Performance History Tab ---
-      await tester.tap(find.text('Performance History'));
+      await tester.tap(find.text('Performance'));
       await tester.pumpAndSettle();
 
       expect(find.text('Portfolio Valuation Over Time'), findsOneWidget);

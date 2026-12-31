@@ -350,7 +350,7 @@ void main() {
       expect(find.textContaining('1000.0000'), findsOneWidget);
 
       // 4. Tab 3: Performance History Graph
-      await tester.tap(find.text('Performance History'));
+      await tester.tap(find.text('Performance'));
       await tester.pumpAndSettle();
 
       expect(find.text('1M'), findsOneWidget);

@@ -5,6 +5,17 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.57.1] - 2026-12-31
+
+### Changed
+
+- Fund and stock performance charts show the dates on screen, the first and last value, and how far back the data goes. Date labels carry the year (day and month for short ranges, month for long ones), and value labels no longer overlap.
+- The "Performance History" tab is now "Performance", so it fits on a phone.
+
+### Fixed
+
+- The chart's touch label stays inside the screen.
+
 ## [0.57.0] - 2026-12-31
 
 ### Added
