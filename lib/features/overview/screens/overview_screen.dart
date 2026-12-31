@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/asset_categories.dart';
 import '../../../core/formatting/currency_formatter.dart';
+import '../../../core/formatting/date_formatter.dart';
 import '../../../core/providers/database_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -13,10 +14,20 @@ import '../../../core/widgets/finbalance_logo.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../core/widgets/status_badge.dart';
 import '../../../database/app_database.dart';
+import '../../liabilities/loan_calculator.dart';
 import '../../profile/widgets/profile_menu_button.dart';
 import '../widgets/holdings_list_card.dart';
 import '../widgets/portfolio_summary_card.dart';
 import '../widgets/support_prompt_card.dart';
+
+/// One chart slice; `end` is the nearest upcoming maturity / loan end in it.
+typedef _Slice = ({String label, int paise, DateTime? end});
+
+const _chartSorts = {
+  'name': 'Name (A–Z)',
+  'percent': 'Percent (largest first)',
+  'closing': 'Closing soon',
+};
 
 /// FinBalance Overview / Net Worth Dashboard dynamically scoped to active financial profile.
 class OverviewScreen extends ConsumerStatefulWidget {
@@ -36,6 +47,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
   int _touchedIndex = -1;
   int _selectedChartIndex =
       0; // 0: Portfolio (default), 1: Assets, 2: Liabilities
+  String _chartSort = 'name';
 
   static const List<Color> _chartPalette = [
     AppColors.brandPrimary,
@@ -72,6 +84,10 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
   Future<void> _loadSelectedChartPreference() async {
     try {
       final db = ref.read(databaseProvider);
+      final sort = await db.appSettingsDao.getSetting('dashboard_chart_sort');
+      if (_chartSorts.containsKey(sort) && mounted) {
+        setState(() => _chartSort = sort!);
+      }
       final saved = await db.appSettingsDao.getSetting('dashboard_chart_tab');
       if (saved != null && mounted) {
         final parsed = int.tryParse(saved);
@@ -93,6 +109,19 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
       final db = ref.read(databaseProvider);
       await db.appSettingsDao
           .setSetting('dashboard_chart_tab', index.toString());
+    } catch (_) {}
+  }
+
+  Future<void> _onChartSorted(String sort) async {
+    setState(() {
+      _chartSort = sort;
+      _touchedIndex = -1;
+    });
+    try {
+      await ref
+          .read(databaseProvider)
+          .appSettingsDao
+          .setSetting('dashboard_chart_sort', sort);
     } catch (_) {}
   }
 
@@ -379,8 +408,9 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     final liabilityRows = _bySlice(activeLiabilities,
         groups: liabilityGroups, own: const {'loans'});
     final portfolioAssets = _byType(activeAssets);
-    final portfolioLiabilities = _byType(activeLiabilities,
-        groups: liabilityGroups, perType: const {'loans'});
+    // All loans are one slice here, all other borrowings another.
+    final portfolioLiabilities =
+        _byType(activeLiabilities, groups: liabilityGroups, perType: const {});
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -489,52 +519,85 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     );
   }
 
-  static int _byName(MapEntry<String, int> a, MapEntry<String, int> b) =>
-      a.key.toLowerCase().compareTo(b.key.toLowerCase());
+  static int _byName(_Slice a, _Slice b) =>
+      a.label.toLowerCase().compareTo(b.label.toLowerCase());
+
+  static int _byChoice(String sort, _Slice a, _Slice b) {
+    if (sort == 'percent') return b.paise.compareTo(a.paise);
+    // Closing soon: slices with no upcoming date go last.
+    if (a.end == null || b.end == null) {
+      return a.end == b.end ? _byName(a, b) : (a.end == null ? 1 : -1);
+    }
+    return a.end!.compareTo(b.end!);
+  }
+
+  static DateTime? _upcomingEnd(FinancialItem i) {
+    final end = i.itemType == 'liability'
+        ? LoanCalculator.maturityDate(i)
+        : i.maturityDate;
+    final now = DateTime.now();
+    return end == null || end.isBefore(DateTime(now.year, now.month, now.day))
+        ? null
+        : end;
+  }
+
+  static void _add(Map<String, _Slice> totals, String label, FinancialItem i) {
+    final old = totals[label];
+    final end = _upcomingEnd(i);
+    final was = old?.end;
+    totals[label] = (
+      label: label,
+      paise: (old?.paise ?? 0) + i.currentValuationPaise,
+      end: was == null || (end != null && end.isBefore(was)) ? end : was,
+    );
+  }
 
   /// Items in the `own` groups get a slice each (named by what the user
   /// entered); every other group is one total slice.
-  List<MapEntry<String, int>> _bySlice(List<FinancialItem> items,
+  List<_Slice> _bySlice(List<FinancialItem> items,
       {List<CategoryGroup> groups = assetGroups,
       Set<String> own = const {'mutual_fund', 'stock', 'other_deposit'}}) {
-    final rows = <MapEntry<String, int>>[];
-    final totals = <String, int>{};
+    final rows = <_Slice>[];
+    final totals = <String, _Slice>{};
     for (final i in items) {
       final g = groupOf(i.subType, groups);
       if (own.contains(g.value)) {
-        rows.add(MapEntry(i.name, i.currentValuationPaise));
+        rows.add((
+          label: i.name,
+          paise: i.currentValuationPaise,
+          end: _upcomingEnd(i)
+        ));
       } else {
-        totals[g.label] = (totals[g.label] ?? 0) + i.currentValuationPaise;
+        _add(totals, g.label, i);
       }
     }
-    return [...rows, ...totals.entries]
-      ..sort(_byName);
+    return [...rows, ...totals.values]..sort(_byName);
   }
 
   /// Grouped view for the Portfolio chart: Mutual Funds and Stocks as one
-  /// total each, deposits and loans one slice per type (FD, RD, Home Loan...),
-  /// everything else one total per group (Other Assets, Other Borrowings).
-  List<MapEntry<String, int>> _byType(List<FinancialItem> items,
+  /// total each, deposits one slice per type (FD, RD...), everything else one
+  /// total per group (Loans, Other Assets, Other Borrowings).
+  List<_Slice> _byType(List<FinancialItem> items,
       {List<CategoryGroup> groups = assetGroups,
       Set<String> perType = const {'other_deposit'}}) {
-    final totals = <String, int>{};
+    final totals = <String, _Slice>{};
     for (final i in items) {
       final g = groupOf(i.subType, groups);
       final label =
           perType.contains(g.value) && g.children.any((c) => c.$1 == i.subType)
               ? categoryLabel(i.subType)
               : g.label;
-      totals[label] = (totals[label] ?? 0) + i.currentValuationPaise;
+      _add(totals, label, i);
     }
-    return totals.entries.toList()..sort(_byName);
+    return totals.values.toList()..sort(_byName);
   }
 
-  /// Donut plus legend for a list of (label, amount) rows.
+  /// Donut plus legend for a list of slices, in the chosen order.
   Widget _buildAllocationCard({
     required bool isDark,
     required String title,
     required String emptyTitle,
-    required List<MapEntry<String, int>> entries,
+    required List<_Slice> entries,
     required int total,
     required String centerLabel,
     required int centerPaise,
@@ -550,14 +613,39 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
         ),
       );
     }
-    Color color(int i) => colors?[i] ?? _assetColor(i);
+    // Colours are fixed before sorting, so a slice keeps its colour.
+    final rows = [
+      for (var i = 0; i < entries.length; i++)
+        (slice: entries[i], color: colors?[i] ?? _assetColor(i))
+    ];
+    if (_chartSort != 'name') {
+      rows.sort((a, b) => _byChoice(_chartSort, a.slice, b.slice));
+    }
     return FinCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title,
-              style: AppTypography.titleMedium
-                  .copyWith(fontWeight: FontWeight.w700, fontSize: 14)),
+          Row(
+            children: [
+              Expanded(
+                child: Text(title,
+                    style: AppTypography.titleMedium
+                        .copyWith(fontWeight: FontWeight.w700, fontSize: 14)),
+              ),
+              PopupMenuButton<String>(
+                tooltip: 'Sort chart',
+                icon: const Icon(Icons.sort_rounded, size: 18),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+                initialValue: _chartSort,
+                onSelected: _onChartSorted,
+                itemBuilder: (_) => [
+                  for (final e in _chartSorts.entries)
+                    PopupMenuItem(value: e.key, child: Text(e.value)),
+                ],
+              ),
+            ],
+          ),
           if (showKey)
             Padding(
               padding: const EdgeInsets.only(top: 6),
@@ -614,12 +702,12 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
                             },
                           ),
                           sections: [
-                            for (var i = 0; i < entries.length; i++)
+                            for (var i = 0; i < rows.length; i++)
                               PieChartSectionData(
-                                color: color(i),
-                                value: entries[i].value.toDouble(),
-                                title: entries[i].value / total >= 0.08
-                                    ? '${(entries[i].value / total * 100).toStringAsFixed(0)}%'
+                                color: rows[i].color,
+                                value: rows[i].slice.paise.toDouble(),
+                                title: rows[i].slice.paise / total >= 0.08
+                                    ? '${(rows[i].slice.paise / total * 100).toStringAsFixed(0)}%'
                                     : '',
                                 radius: i == _touchedIndex ? 42 : 34,
                                 titleStyle: const TextStyle(
@@ -660,7 +748,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
                   flex: 6,
                   child: ListView.separated(
                     shrinkWrap: true,
-                    itemCount: entries.length,
+                    itemCount: rows.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 8),
                     itemBuilder: (context, i) => Row(
                       children: [
@@ -668,24 +756,40 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
                             width: 10,
                             height: 10,
                             decoration: BoxDecoration(
-                                color: color(i), shape: BoxShape.circle)),
+                                color: rows[i].color, shape: BoxShape.circle)),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Text(entries[i].key,
-                              style: AppTypography.bodySmall.copyWith(
-                                  fontWeight: FontWeight.w500, fontSize: 12),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(rows[i].slice.label,
+                                  style: AppTypography.bodySmall.copyWith(
+                                      fontWeight: FontWeight.w500,
+                                      fontSize: 12),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis),
+                              if (_chartSort == 'closing' &&
+                                  rows[i].slice.end != null)
+                                Text(
+                                    DateFormatter.formatDate(
+                                        rows[i].slice.end!),
+                                    style: AppTypography.labelSmall.copyWith(
+                                        color: isDark
+                                            ? AppColors.darkTextMuted
+                                            : AppColors.lightTextMuted,
+                                        fontSize: 10)),
+                            ],
+                          ),
                         ),
                         const SizedBox(width: 4),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            Text(_money(entries[i].value),
+                            Text(_money(rows[i].slice.paise),
                                 style: AppTypography.bodySmall.copyWith(
                                     fontWeight: FontWeight.w600, fontSize: 12)),
                             Text(
-                                '${(entries[i].value / total * 100).toStringAsFixed(1)}%',
+                                '${(rows[i].slice.paise / total * 100).toStringAsFixed(1)}%',
                                 style: AppTypography.labelSmall.copyWith(
                                     fontWeight: FontWeight.w600,
                                     color: isDark

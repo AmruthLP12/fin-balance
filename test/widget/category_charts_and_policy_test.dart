@@ -133,6 +133,75 @@ void main() {
     });
   });
 
+  group('Portfolio chart loans and sorting', () {
+    testWidgets('loans are one slice; percent and closing-soon reorder rows',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(500, 1000));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final pId = await db.profilesDao.createProfile(
+        const FinancialProfilesCompanion(
+          name: drift.Value('Arun'),
+          relationship: drift.Value('Self'),
+          isDefault: drift.Value(true),
+        ),
+      );
+      await db.appSettingsDao.setSetting('active_profile_id', pId.toString());
+      final category = (await db.select(db.financialCategories).get()).first;
+
+      Future<void> add(String type, String subType, int paise, [int? days]) =>
+          db.financialItemsDao.insertItem(FinancialItemsCompanion(
+            profileId: drift.Value(pId),
+            name: drift.Value(subType),
+            itemType: drift.Value(type),
+            subType: drift.Value(subType),
+            categoryId: drift.Value(category.id),
+            currentValuationPaise: drift.Value(paise),
+            status: const drift.Value('active'),
+            // Loans end at start + tenure; deposits store a maturity date.
+            startDate: drift.Value(DateTime.now()),
+            tenureDays: drift.Value(type == 'liability' ? days : null),
+            maturityDate: drift.Value(type == 'asset' && days != null
+                ? DateTime.now().add(Duration(days: days))
+                : null),
+          ));
+      await add('asset', 'gold', 6000000);
+      await add('asset', 'fixed_deposit', 1000000, 30);
+      await add('liability', 'home_loan', 2000000, 900);
+      await add('liability', 'vehicle_loan', 1000000, 500);
+
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          hasSelectedInitialProfileProvider.overrideWith((ref) => true),
+        ],
+        child: const FinBalanceApp(),
+      ));
+      await tester.pumpAndSettle();
+
+      // Top to bottom position of each slice's share in the legend.
+      double y(String share) => tester.getTopLeft(find.text(share)).dy;
+      expect(find.text('Home Loan'), findsNothing);
+      expect(find.text('30.0%'), findsOneWidget); // both loans together
+
+      Future<void> sortBy(String label) async {
+        await tester.tap(find.byTooltip('Sort chart'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+      }
+
+      await sortBy('Percent (largest first)');
+      expect(y('60.0%') < y('30.0%') && y('30.0%') < y('10.0%'), isTrue);
+
+      await sortBy('Closing soon'); // FD, then loans, gold has no date
+      expect(y('10.0%') < y('30.0%') && y('30.0%') < y('60.0%'), isTrue);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 100));
+    });
+  });
+
   group('Profile Avatar Popup Menu Tests', () {
     testWidgets(
         'Tapping profile avatar opens menu with Switch, Manage, and Add options',
@@ -232,8 +301,7 @@ void main() {
       expect(find.text('Support'), findsOneWidget);
       expect(find.text('Developer Portfolio'), findsOneWidget);
       expect(find.text('https://amruthlp.vercel.app'), findsOneWidget);
-      expect(
-          find.text('naksharatech@gmail.com'), findsOneWidget);
+      expect(find.text('naksharatech@gmail.com'), findsOneWidget);
 
       // Scroll to About section
       await tester.scrollUntilVisible(find.text('Built by Amruth L P'), 300);

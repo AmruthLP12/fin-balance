@@ -5,6 +5,16 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.57.0] - 2026-12-31
+
+### Added
+
+- A sort button on the Overview charts: name (A–Z), percent (largest first) or closing soon (nearest maturity or loan end date, shown under each name; slices without a date go last). The choice is remembered.
+
+### Changed
+
+- The Portfolio chart shows all loans as one "Loans" slice instead of one per loan type. The Assets and Liabilities charts are unchanged.
+
 ## [0.56.3] - 2026-12-31
 
 ### Changed
