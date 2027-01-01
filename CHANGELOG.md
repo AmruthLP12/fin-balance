@@ -5,6 +5,13 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.59.0] - 2027-01-01
+
+### Added
+
+- An All / NSE / BSE filter on the stocks list. BSE means the stock is not listed on NSE; stocks listed on both use NSE prices. The price service says which is which, so the filter appears once the API has the new `/symbols/exchange` endpoint deployed and prices have refreshed.
+- The share's market price (latest close and its date) on each stock card, and a price card with the day's change at the top of the stock page. The card and page also name the exchange.
+
 ## [0.58.0] - 2027-01-01
 
 ### Added

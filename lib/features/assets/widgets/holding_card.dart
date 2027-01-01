@@ -6,6 +6,7 @@ import '../../../core/formatting/date_formatter.dart';
 import '../../../core/providers/daily_pnl.dart';
 import '../../../core/providers/database_provider.dart';
 import '../../../core/providers/nav_providers.dart';
+import '../../../core/providers/stock_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
@@ -66,8 +67,16 @@ class HoldingCard extends ConsumerWidget {
     );
 
     final today = ref.watch(dailyChangeByItemProvider).value?[item.id];
-    final subtitle = item.subType == 'stock'
-        ? '${item.externalCode ?? ''} · ${item.unitCountMicroUnits ~/ 1000000} shares'
+    final isStock = item.subType == 'stock';
+    final exchange = isStock
+        ? (ref.watch(stockExchangeProvider).value ??
+            const {})[item.externalCode]
+        : null;
+    final price = isStock
+        ? (ref.watch(latestStockPriceProvider).value ?? const {})[item.id]
+        : null;
+    final subtitle = isStock
+        ? '${item.externalCode ?? ''}${exchange == null ? '' : ' · $exchange'} · ${item.unitCountMicroUnits ~/ 1000000} shares'
         : scheme?.fundHouse ?? _formatSubType(item.subType);
     final linkedSips =
         ref.watch(sipsByHoldingProvider(item.id)).value ?? const <SipPlan>[];
@@ -163,6 +172,20 @@ class HoldingCard extends ConsumerWidget {
             const SizedBox(height: AppSpacing.sm),
             const Divider(height: 1),
             const SizedBox(height: AppSpacing.sm),
+
+            // The share's market price (latest close), with paise.
+            if (price != null) ...[
+              Text(
+                'Price ${CurrencyFormatter.formatPaise(price.paise)}'
+                '  ·  ${DateFormatter.formatDate(price.date)}',
+                style: AppTypography.labelMedium.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: isDark
+                        ? AppColors.darkTextPrimary
+                        : AppColors.lightTextPrimary),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
 
             // Compact metrics: Invested | Current Value | IRR / P&L. Funds and
             // stocks spell out overall P&L, today's P&L and IRR.

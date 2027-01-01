@@ -218,6 +218,42 @@ class _StockDetailsScreenState extends ConsumerState<StockDetailsScreen>
 
   // ---- Overview ----
 
+  /// The share's market price: the latest close and its change from the one
+  /// before.
+  Widget _priceCard(int priceMicro, DateTime date,
+      ({int paise, double pct})? day, String? exchange, bool isDark) {
+    final muted = isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted;
+    return FinCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+              '${exchange == null ? '' : '$exchange '}price · close of ${DateFormatter.formatDate(date)}',
+              style: AppTypography.labelSmall.copyWith(color: muted)),
+          const SizedBox(height: 4),
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 10,
+            children: [
+              Text(
+                  CurrencyFormatter.formatPaise(
+                      paiseFromPriceMicro(priceMicro)),
+                  style: AppTypography.titleLarge
+                      .copyWith(fontWeight: FontWeight.bold)),
+              if (day != null)
+                Text('${day.pct >= 0 ? '+' : ''}${day.pct.toStringAsFixed(2)}%',
+                    style: AppTypography.bodyMedium.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: day.paise >= 0
+                            ? AppColors.asset
+                            : AppColors.liability)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _overview(
       FinancialItem item,
       List<Transaction> txs,
@@ -247,6 +283,7 @@ class _StockDetailsScreenState extends ConsumerState<StockDetailsScreen>
             ],
           ),
         );
+    final exchange = ref.watch(stockExchangeProvider).value?[item.externalCode];
     return SingleChildScrollView(
       padding: AppSpacing.scrollPadding(context, bottom: 88),
       child: Center(
@@ -255,6 +292,10 @@ class _StockDetailsScreenState extends ConsumerState<StockDetailsScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (price != null) ...[
+                _priceCard(price, latest!.valuationDate, day, exchange, isDark),
+                const SizedBox(height: AppSpacing.md),
+              ],
               HoldingOverviewCards(
                 holding: item,
                 transactions: txs,
@@ -278,7 +319,7 @@ class _StockDetailsScreenState extends ConsumerState<StockDetailsScreen>
                     const SizedBox(height: AppSpacing.sm),
                     row('Name', item.name),
                     row('Symbol', item.externalCode ?? '—'),
-                    row('Prices', 'NSE / BSE closing prices'),
+                    row('Prices', '${exchange ?? 'NSE / BSE'} closing prices'),
                     row('Shares Held',
                         '${item.unitCountMicroUnits ~/ 1000000}'),
                     row(

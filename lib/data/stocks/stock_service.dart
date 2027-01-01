@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart';
 
@@ -63,6 +65,20 @@ class StockPriceClient {
     ];
   }
 
+  /// Symbol -> 'NSE' or 'BSE' (BSE means not listed on NSE).
+  Future<Map<String, String>> exchanges(List<String> symbols) async {
+    final out = <String, String>{};
+    for (var i = 0; i < symbols.length; i += 100) {
+      final chunk = symbols.skip(i).take(100).join(',');
+      final r = await _api!.get<List<dynamic>>('/symbols/exchange',
+          queryParameters: {'symbols': chunk});
+      for (final m in r.data ?? const []) {
+        out[m['symbol'] as String] = m['exchange'] as String;
+      }
+    }
+    return out;
+  }
+
   /// Closes after [after], oldest first, for up to 100 symbols per request.
   Future<List<StockClose>> since(List<String> symbols, DateTime after) async {
     final out = <StockClose>[];
@@ -107,6 +123,9 @@ class StockPriceClient {
   }
 }
 
+/// App setting holding a JSON map of held symbol -> exchange.
+const stockExchangesKey = 'stock_exchanges';
+
 /// Keeps stock holdings valued at the latest close and remembers the last few
 /// closes (in the holding's valuation history) for the daily change.
 class StockSyncService {
@@ -139,6 +158,15 @@ class StockSyncService {
     final closes = await _client.since(
         symbols, DateTime(now.year, now.month, now.day - 10));
     _last = now;
+    try {
+      final found = await _client.exchanges(symbols);
+      if (found.isNotEmpty) {
+        await _db.appSettingsDao
+            .setSetting(stockExchangesKey, jsonEncode(found));
+      }
+    } on DioException {
+      // Only the NSE / BSE labels depend on this; prices still update.
+    }
 
     final bySymbol = <String, List<StockClose>>{};
     for (final c in closes) {

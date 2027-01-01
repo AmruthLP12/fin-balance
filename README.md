@@ -2,7 +2,11 @@
 
 > **FinBalance** is an offline-first, multi-profile personal finance and net worth management application for Android and Web, built with Flutter and SQLite (Drift).
 
-### Current Release Focus (0.58.0)
+### Current Release Focus (0.59.0)
+
+- **Stocks:** All / NSE / BSE filter, and the share's latest closing price on the card and the stock page.
+
+### Earlier in 0.58.0
 
 - **Full-screen performance chart:** zoom, drag, returns %, high / low and your average price.
 

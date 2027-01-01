@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/calculations/financial_calculator.dart';
 import '../../../core/formatting/currency_formatter.dart';
 import '../../../core/providers/database_provider.dart';
+import '../../../core/providers/stock_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
@@ -51,6 +52,10 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
   final _views = <String, _ListView>{};
   _ListView get _v =>
       _views.putIfAbsent(_selectedCategoryFilter, _ListView.new);
+
+  /// Stocks list: 'All', 'NSE' or 'BSE' (BSE = not listed on NSE).
+  String _exchange = 'All';
+
   String get _query => _v.query;
   set _query(String x) => _v.query = x;
   TextEditingController get _queryCtl => _v.ctl;
@@ -397,9 +402,15 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
     final what = stocks ? 'stocks' : 'funds';
     final gone = stocks ? 'sold' : 'redeemed';
     final daily = ref.watch(dailyChangeByItemProvider).value ?? const {};
+    final exchanges = stocks
+        ? ref.watch(stockExchangeProvider).value ?? const <String, String>{}
+        : const <String, String>{};
     final q = _query.trim().toLowerCase();
-    final shown =
-        all.where((i) => q.isEmpty || i.name.toLowerCase().contains(q));
+    final shown = all.where((i) =>
+        (q.isEmpty || i.name.toLowerCase().contains(q)) &&
+        (!stocks ||
+            _exchange == 'All' ||
+            exchanges[i.externalCode] == _exchange));
     final now = DateTime.now();
     bool planned(FinancialItem i) =>
         i.currentValuationPaise == 0 &&
@@ -485,6 +496,19 @@ class _AssetsScreenState extends ConsumerState<AssetsScreen> {
           ),
         ],
       ),
+      // Hidden until the price service has said which exchange is which.
+      if (exchanges.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.xs),
+          child: Wrap(spacing: AppSpacing.xs, children: [
+            for (final e in const ['All', 'NSE', 'BSE'])
+              ChoiceChip(
+                label: Text(e),
+                selected: _exchange == e,
+                onSelected: (_) => setState(() => _exchange = e),
+              ),
+          ]),
+        ),
       Padding(
         padding: const EdgeInsets.only(top: 2, bottom: AppSpacing.sm),
         child: Text(

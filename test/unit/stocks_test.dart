@@ -81,14 +81,20 @@ void main() {
       () async {
     final item = await buy(10, 100);
     final fake = _Fake({
+      '/symbols/exchange': [
+        {'symbol': 'TCS', 'exchange': 'NSE'}
+      ],
       '/prices/since': [
         {'symbol': 'TCS', 'date': '2026-01-08', 'close': 10000},
         {'symbol': 'TCS', 'date': '2026-01-09', 'close': 10500},
       ],
     });
     final n = await StockSyncService(db, _client(fake)).refresh(force: true);
+    expect(
+        await db.appSettingsDao.getSetting(stockExchangesKey), '{"TCS":"NSE"}');
     expect(n, 1);
-    expect(fake.calls.single.queryParameters['symbols'], 'TCS');
+    final since = fake.calls.singleWhere((c) => c.path == '/prices/since');
+    expect(since.queryParameters['symbols'], 'TCS');
 
     final updated = (await db.financialItemsDao.getItemById(item.id))!;
     expect(updated.currentValuationPaise, 10 * 10500);
@@ -115,7 +121,8 @@ void main() {
     ];
     expect(await svc.refresh(), 1);
     expect(await svc.refresh(), 0); // throttled
-    expect(fake.calls.length, 1);
+    // one run: the exchange lookup and the prices
+    expect(fake.calls.length, 2);
   });
 
   test('search and close-on-date read the service', () async {
