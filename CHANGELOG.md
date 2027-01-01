@@ -5,6 +5,12 @@ All notable changes to the FinBalance application will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.58.0] - 2027-01-01
+
+### Added
+
+- Full-screen view of the fund and stock performance charts: pinch to zoom, drag to move, tap or long-press to read a day, double tap to reset. Switch between NAV / price and returns %, show the High / Low lines and your average buy price, and pick 1M to 5Y or ALL. The return, low, average and high of what is on screen are shown below the chart.
+
 ## [0.57.1] - 2026-12-31
 
 ### Changed

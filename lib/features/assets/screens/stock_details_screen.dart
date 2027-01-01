@@ -12,6 +12,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/empty_state_view.dart';
 import '../../../core/widgets/fin_card.dart';
+import '../../../core/widgets/full_screen_chart.dart';
 import '../../../core/widgets/history_chart.dart';
 import '../../../data/stocks/stock_service.dart';
 import '../../../database/app_database.dart';
@@ -590,14 +591,15 @@ class _StockDetailsScreenState extends ConsumerState<StockDetailsScreen>
                     title: 'No price history',
                     description:
                         'Price history comes from the price service, so it needs a connection.')
-                : _performanceBody(closes, isDark),
+                : _performanceBody(item, closes, isDark),
           ),
         ),
       ),
     );
   }
 
-  Widget _performanceBody(List<StockClose> closes, bool isDark) {
+  Widget _performanceBody(
+      FinancialItem item, List<StockClose> closes, bool isDark) {
     final last = closes.last;
     final days = _ranges[_range]!;
     final from = days == 0 ? null : last.date.subtract(Duration(days: days));
@@ -693,6 +695,24 @@ class _StockDetailsScreenState extends ConsumerState<StockDetailsScreen>
                       (date: c.date, value: c.closePaise / 100)
                   ],
                   dataFrom: closes.first.date,
+                  onFullScreen: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => FullScreenChart(
+                        title: item.name,
+                        priceLabel: 'Price',
+                        points: [
+                          for (final c in closes)
+                            (date: c.date, value: c.closePaise / 100)
+                        ],
+                        averageBuy: item.unitCountMicroUnits > 0
+                            ? item.initialValuePaise *
+                                10000 /
+                                item.unitCountMicroUnits
+                            : null,
+                      ),
+                    ),
+                  ),
                   tooltip: (i) =>
                       '${CurrencyFormatter.formatPaise(shown[i].closePaise)}\n'
                       '${DateFormatter.formatDate(shown[i].date)}',

@@ -21,8 +21,12 @@ class HistoryChart extends StatelessWidget {
 
   final String Function(int index) tooltip;
 
+  /// Opens the full-screen view; no button when null.
+  final VoidCallback? onFullScreen;
+
   const HistoryChart({
     super.key,
+    this.onFullScreen,
     required this.points,
     required this.dataFrom,
     required this.tooltip,
@@ -49,12 +53,23 @@ class HistoryChart extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          '${DateFormatter.formatDate(first.date)} – '
-          '${DateFormatter.formatDate(last.date)}',
-          style: AppTypography.titleMedium
-              .copyWith(fontWeight: FontWeight.w700, fontSize: 14),
-        ),
+        Row(children: [
+          Expanded(
+            child: Text(
+              '${DateFormatter.formatDate(first.date)} – '
+              '${DateFormatter.formatDate(last.date)}',
+              style: AppTypography.titleMedium
+                  .copyWith(fontWeight: FontWeight.w700, fontSize: 14),
+            ),
+          ),
+          if (onFullScreen != null)
+            IconButton(
+              tooltip: 'Full screen',
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.fullscreen_rounded),
+              onPressed: onFullScreen,
+            ),
+        ]),
         const SizedBox(height: 2),
         Text('${money(first.value)} to ${money(last.value)}',
             style: AppTypography.bodySmall),

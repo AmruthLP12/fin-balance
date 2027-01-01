@@ -12,6 +12,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/empty_state_view.dart';
 import '../../../core/widgets/fin_card.dart';
+import '../../../core/widgets/full_screen_chart.dart';
 import '../../../core/widgets/history_chart.dart';
 import '../../../core/widgets/status_badge.dart';
 import '../../../database/app_database.dart';
@@ -1594,6 +1595,30 @@ class _SipDetailsScreenState extends ConsumerState<SipDetailsScreen>
                     return HistoryChart(
                       points: points,
                       dataFrom: dataFrom,
+                      onFullScreen: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => FullScreenChart(
+                            title: scheme?.schemeName ??
+                                holding?.name ??
+                                'Mutual fund',
+                            priceLabel: 'NAV',
+                            points: [
+                              for (final n in [
+                                ...all
+                              ]..sort((a, b) => a.navDate.compareTo(b.navDate)))
+                                (
+                                  date: n.navDate,
+                                  value: FinancialPrecision.microPaiseToNav(
+                                      n.navMicroPaise),
+                                )
+                            ],
+                            averageBuy: holding != null && totalUnits > 0
+                                ? holding.initialValuePaise / 100 / totalUnits
+                                : null,
+                          ),
+                        ),
+                      ),
                       tooltip: (i) =>
                           '${CurrencyFormatter.formatPaise(FinancialPrecision.rupeesToPaise(points[i].value))}\n'
                           '${DateFormatter.formatDate(points[i].date)}\n'
